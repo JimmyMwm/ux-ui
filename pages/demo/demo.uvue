@@ -4,684 +4,90 @@
     <u-navbar :title="navTitle" left-arrow :auto-back="true" :placeholder="true" :fixed="true"></u-navbar>
 
     <scroll-view class="page-scroll" direction="vertical" :scroll-top="scrollTop" @scroll="onPageScroll">
-      <view v-if="tab === 'home'">
-      <view class="section">
-        <text class="cat-title">基础</text>
-        <view class="collapse-head" @click="paletteOpen = !paletteOpen">
-          <text class="section-title">Color 色板（theme）</text>
-          <u-icon :name="paletteOpen ? 'chevron-up' : 'chevron-down'" size="32rpx" :color="theme.colorTextMuted"></u-icon>
+            <view v-if="tab === 'home'">
+        <view class="shop-search">
+          <u-icon name="search" size="32rpx" color="#66717F"></u-icon>
+          <text class="shop-search-text">搜索商品、品牌</text>
         </view>
-        <view v-if="paletteOpen">
-        <view class="preset-switch">
-          <u-subsection :list="presetTabs" :current="presetIndex" @change="onPresetChange"></u-subsection>
+        <view class="shop-banner">
+          <image class="shop-banner-img" src="/static/ux-ui/swiper-1.png" mode="aspectFill"></image>
+          <view class="shop-banner-copy">
+            <text class="shop-banner-title">新品上市</text>
+            <text class="shop-banner-sub">全场低至 5 折</text>
+          </view>
         </view>
-        <view class="card">
-          <view class="row wrap">
-            <view v-for="(item, index) in colorSwatches" :key="index" class="swatch">
-              <view class="swatch-color" :style="swatchStyle(item.color)"></view>
-              <text class="swatch-name">{{ item.name }}</text>
-              <text class="swatch-hex">{{ item.color }}</text>
+        <view class="shop-cats">
+          <view v-for="(item, index) in shopCats" :key="index" class="shop-cat">
+            <view class="shop-cat-icon" :style="bgStyle(item.color)">
+              <u-icon :name="item.icon" size="36rpx" color="#ffffff"></u-icon>
+            </view>
+            <text class="shop-cat-text">{{ item.name }}</text>
+          </view>
+        </view>
+        <view class="shop-goods">
+          <view v-for="(item, index) in shopGoods" :key="index" class="shop-good">
+            <view class="shop-good-thumb" :style="bgStyle(item.color)">
+              <text class="shop-good-mark">{{ item.mark }}</text>
+            </view>
+            <text class="shop-good-name">{{ item.name }}</text>
+            <view class="shop-good-row">
+              <text class="shop-good-price">¥{{ item.price }}</text>
+              <text class="shop-good-sold">已售 {{ item.sold }}</text>
             </view>
           </view>
         </view>
-        </view>
-      </view>
-      <view class="section">
-        <text class="section-title">按钮 u-button</text>
-        <view class="card">
-          <view class="row wrap">
-            <view class="chip"><u-button text="主要按钮" type="primary" @click="onPrimaryClick"></u-button></view>
-            <view class="chip"><u-button text="成功" type="success"></u-button></view>
-            <view class="chip"><u-button text="警告" type="warning"></u-button></view>
-            <view class="chip"><u-button text="危险" type="error"></u-button></view>
-            <view class="chip"><u-button text="信息" type="info"></u-button></view>
-            <view class="chip"><u-button text="默认" type="default"></u-button></view>
-          </view>
-          <u-gap height="16"></u-gap>
-          <view class="row wrap">
-            <view class="chip"><u-button text="镂空" type="primary" :plain="true"></u-button></view>
-            <view class="chip"><u-button text="禁用" type="primary" :disabled="true"></u-button></view>
-            <view class="chip"><u-button text="加载" type="primary" :loading="true"></u-button></view>
-            <view class="chip"><u-button text="细边" type="primary" :plain="true" :hairline="true"></u-button></view>
-          </view>
-          <u-gap height="16"></u-gap>
-          <view class="row wrap">
-            <view class="chip"><u-button text="大" type="primary" size="large"></u-button></view>
-            <view class="chip"><u-button text="中" type="primary" size="normal"></u-button></view>
-            <view class="chip"><u-button text="小" type="primary" size="small"></u-button></view>
-            <view class="chip"><u-button text="迷你" type="primary" size="mini"></u-button></view>
-          </view>
-          <u-gap height="16"></u-gap>
-          <u-button text="通栏圆角按钮" type="primary" :block="true" shape="circle" @click="showSimpleToast"></u-button>
-        </view>
       </view>
 
-      <view class="section">
-        <text class="section-title">图标 / 文本 / 图片 / 栅格</text>
-        <view class="card">
-          <view class="row wrap">
-            <view class="chip"><u-icon name="star" size="36" color="#c88800"></u-icon></view>
-            <view class="chip"><u-icon name="heart" size="36" color="#dc3d3d"></u-icon></view>
-            <view class="chip"><u-icon name="search" size="36"></u-icon></view>
-            <view class="chip"><u-icon name="setting" size="36"></u-icon></view>
-            <view class="chip"><u-icon name="bell" size="36"></u-icon></view>
+      <view v-if="tab === 'category'">
+        <view class="shop-search">
+          <u-icon name="search" size="32rpx" color="#66717F"></u-icon>
+          <text class="shop-search-text">搜索分类</text>
+        </view>
+        <view class="cat-wrap">
+          <view class="cat-side">
+            <view v-for="(item, index) in shopCats" :key="index" class="cat-side-item" :class="catActive === index ? 'cat-side-item--on' : ''" @click="catActive = index">
+              <text class="cat-side-text" :class="catActive === index ? 'cat-side-text--on' : ''">{{ item.name }}</text>
+            </view>
           </view>
-          <u-gap height="12"></u-gap>
-          <u-text text="主标题文本" :bold="true" size="32"></u-text>
-          <u-text text="这是一段可裁切的说明文字，用来演示 u-text 的类型与字号。" type="info" size="24"></u-text>
-          <u-gap height="12"></u-gap>
-          <u-row :gutter="16" align="start">
-            <u-col :span="6">
-              <u-image src="" width="320" height="160" :radius="12" error-text="占位图"></u-image>
-            </u-col>
-            <u-col :span="6">
-              <view class="grid-demo-box">
-                <text class="hint">u-row + u-col · span 6 · 12 分栏对半</text>
+          <view class="cat-main">
+            <view v-for="(item, index) in shopGoods" :key="index" class="cat-good">
+              <view class="cat-good-thumb" :style="bgStyle(item.color)">
+                <text class="shop-good-mark">{{ item.mark }}</text>
               </view>
-            </u-col>
-          </u-row>
-        </view>
-      </view>
-      <view class="section">
-        <text class="section-title">标签 / 徽标 / 头像</text>
-        <view class="card">
-          <view class="row wrap">
-            <view class="chip" v-for="item in tags" :key="item">
-              <u-tag :text="item" type="primary" :closable="true" @close="closeTag(item)"></u-tag>
+              <text class="cat-good-name">{{ item.name }}</text>
+              <text class="cat-good-price">¥{{ item.price }}</text>
             </view>
-            <view class="chip"><u-tag text="成功" type="success" :plain="true"></u-tag></view>
-            <view class="chip"><u-tag text="警告" type="warning" size="mini"></u-tag></view>
-            <view class="chip"><u-tag text="圆角" type="error" shape="circle"></u-tag></view>
-          </view>
-          <u-gap height="24"></u-gap>
-          <view class="row">
-            <view class="badge-demo">
-              <u-avatar text="UX" size="default" shape="circle"></u-avatar>
-              <u-badge :value="12" :max="99" :absolute="true"></u-badge>
-            </view>
-            <view class="badge-demo">
-              <u-avatar text="A" size="default" shape="square" bg-color="#1f8a44"></u-avatar>
-              <u-badge :dot="true" :absolute="true"></u-badge>
-            </view>
-            <u-badge :value="108" :max="99"></u-badge>
           </view>
         </view>
       </view>
 
-      <view class="section">
-        <text class="cat-title">表单</text>
-      </view>
-      <view class="section">
-        <text class="section-title">表单校验 u-form</text>
-        <view class="card">
-          <u-form ref="formRef" :model="formModel" :rules="formRules" label-width="150">
-            <u-form-item label="姓名" prop="name" :required="true">
-              <u-input v-model="formModel.name" placeholder="请输入姓名" :border="false" :clearable="true"></u-input>
-            </u-form-item>
-            <u-form-item label="密码" prop="password" :required="true">
-              <u-input v-model="formModel.password" placeholder="至少 6 位" :password="true" :border="false" :clearable="true" @confirm="submitForm"></u-input>
-            </u-form-item>
-            <u-form-item label="简介" prop="intro">
-              <u-textarea v-model="formModel.intro" placeholder="选填，最多 80 字" :maxlength="80" :count="true" :auto-height="true"></u-textarea>
-            </u-form-item>
-            <u-form-item label="性别" prop="gender" :required="true">
-              <u-radio-group v-model="formModel.gender" placement="row">
-                <u-radio name="male" label="男"></u-radio>
-                <u-radio name="female" label="女"></u-radio>
-              </u-radio-group>
-            </u-form-item>
-            <u-form-item label="协议" prop="agree" :required="true">
-              <u-checkbox-group v-model="formModel.agree">
-                <u-checkbox name="tos" label="同意使用协议"></u-checkbox>
-              </u-checkbox-group>
-            </u-form-item>
-            <u-form-item label="通知" prop="notify" :border-bottom="false">
-              <u-switch v-model="formModel.notify" :active-color="theme.colorPrimary"></u-switch>
-            </u-form-item>
-          </u-form>
-          <u-gap height="20"></u-gap>
-          <view class="row">
-            <u-button text="提交校验" type="primary" :block="true" @click="submitForm"></u-button>
+      <view v-if="tab === 'cart'">
+        <view class="cart-head">
+          <text class="cart-title">购物车</text>
+          <text class="cart-count">共 {{ cartGoods.length }} 件</text>
+        </view>
+        <view class="cart-list">
+          <view v-for="(item, index) in cartGoods" :key="index" class="cart-item">
+            <view class="cart-thumb" :style="bgStyle(item.color)">
+              <text class="shop-good-mark">{{ item.mark }}</text>
+            </view>
+            <view class="cart-info">
+              <text class="cart-name">{{ item.name }}</text>
+              <text class="cart-price">¥{{ item.price }}</text>
+            </view>
+            <u-number-box v-model="item.count"></u-number-box>
           </view>
-          <u-gap height="16"></u-gap>
-          <u-button text="重置表单" type="default" :block="true" :plain="true" @click="resetForm"></u-button>
+        </view>
+        <view class="cart-footer">
+          <view class="cart-total">
+            <text class="cart-total-label">合计</text>
+            <text class="cart-total-num">¥{{ cartTotal }}</text>
+          </view>
+          <u-button text="去结算" type="primary" @click="onCheckout"></u-button>
         </view>
       </view>
 
-      <view class="section">
-        <text class="section-title">搜索 / 评分 / 步进 / 滑块 / 字段</text>
-        <view class="card">
-          <u-search v-model="searchVal" placeholder="搜索组件" @search="onSearch"></u-search>
-          <u-gap height="16"></u-gap>
-          <u-field v-model="fieldVal" label="昵称" placeholder="请输入昵称" :required="true" :clearable="true"></u-field>
-          <u-gap height="16"></u-gap>
-          <view class="row">
-            <text class="hint">评分</text>
-            <u-gap width="16"></u-gap>
-            <u-rate v-model="rateVal"></u-rate>
-          </view>
-          <u-gap height="16"></u-gap>
-          <view class="row">
-            <text class="hint">数量</text>
-            <u-gap width="16"></u-gap>
-            <u-number-box v-model="numVal" :min="1" :max="9"></u-number-box>
-          </view>
-          <u-gap height="16"></u-gap>
-          <u-slider v-model="sliderVal" :show-value="true"></u-slider>
-          <u-gap height="16"></u-gap>
-          <u-select v-model="selectVal" :options="selectOptions" title="选择水果" placeholder="请选择水果"></u-select>
-          <u-gap height="16"></u-gap>
-          <view class="row">
-            <text class="hint">验证码</text>
-            <u-gap width="16"></u-gap>
-            <u-code :seconds="10"></u-code>
-          </view>
-        </view>
-      </view>
-      <view class="section">
-        <text class="section-title">上传 / 数字键盘</text>
-        <view class="card">
-          <u-upload v-model:file-list="uploadList" :max-count="3"></u-upload>
-          <u-gap height="16"></u-gap>
-          <text class="hint">已输入：{{ keyboardVal || '无' }}</text>
-          <u-gap height="12"></u-gap>
-          <view class="row wrap">
-            <view class="chip"><u-button text="数字键盘" size="small" type="primary" :plain="true" @click="openKeyboard('number', true, false)"></u-button></view>
-            <view class="chip"><u-button text="身份证" size="small" type="primary" :plain="true" @click="openKeyboard('idcard')"></u-button></view>
-            <view class="chip"><u-button text="车牌号" size="small" type="primary" :plain="true" @click="openKeyboard('car')"></u-button></view>
-            <view class="chip"><u-button text="无小数点" size="small" type="default" :plain="true" @click="openKeyboard('number', false, false)"></u-button></view>
-            <view class="chip"><u-button text="乱序" size="small" type="default" :plain="true" @click="openKeyboard('number', true, true)"></u-button></view>
-          </view>
-        </view>
-      </view>
-      <view class="section">
-        <text class="section-title">选择器 / 日期 / 地址</text>
-        <view class="card">
-          <text class="hint">已选时段：{{ pickerText || '未选择' }}</text>
-          <u-gap height="16"></u-gap>
-          <u-button text="打开多列选择器" type="primary" :block="true" @click="pickerShow = true"></u-button>
-          <u-gap height="16"></u-gap>
-          <text class="hint">日期时间：{{ dateText || '未选择' }}</text>
-          <u-gap height="16"></u-gap>
-          <view class="row wrap">
-            <view class="chip"><u-button text="日期" size="small" type="primary" :plain="true" @click="openDatePicker('date')"></u-button></view>
-            <view class="chip"><u-button text="时间" size="small" type="primary" :plain="true" @click="openDatePicker('time')"></u-button></view>
-            <view class="chip"><u-button text="日期时间" size="small" type="primary" :plain="true" @click="openDatePicker('datetime')"></u-button></view>
-            <view class="chip"><u-button text="年月" size="small" type="primary" :plain="true" @click="openDatePicker('year-month')"></u-button></view>
-            <view class="chip"><u-button text="偶数年" size="small" type="default" :plain="true" @click="openDatePicker('filter')"></u-button></view>
-          </view>
-          <u-gap height="16"></u-gap>
-          <text class="hint">月历：{{ calendarText || '未选择' }}</text>
-          <u-gap height="16"></u-gap>
-          <view class="row wrap">
-            <view class="chip"><u-button text="选择单日" size="small" type="primary" @click="openCalendar('single')"></u-button></view>
-            <view class="chip"><u-button text="多个日期" size="small" type="primary" :plain="true" @click="openCalendar('multiple')"></u-button></view>
-            <view class="chip"><u-button text="选择区间" size="small" type="primary" :plain="true" @click="openCalendar('range')"></u-button></view>
-            <view class="chip"><u-button text="农历" size="small" type="default" :plain="true" @click="openCalendar('lunar')"></u-button></view>
-          </view>
-          <u-gap height="16"></u-gap>
-          <text class="hint">省市区：{{ regionText || '未选择' }}</text>
-          <u-gap height="16"></u-gap>
-          <u-button text="选择省市区" type="default" :block="true" @click="regionShow = true"></u-button>
-        </view>
-      </view>
-
-      <view class="section">
-        <text class="cat-title">数据</text>
-      </view>
-      <view class="section">
-        <text class="section-title">表格 u-table</text>
-        <u-table :columns="tableColumns" :data="tableData" :border="true" :stripe="true" height="360" row-key="id" @row-click="onTableRow"></u-table>
-      </view>
-      <view class="section">
-        <text class="section-title">进度 / 倒计时 / 数字滚动</text>
-        <view class="card">
-          <view class="row">
-            <u-circle-progress :percentage="70" :width="160"></u-circle-progress>
-            <u-gap width="24"></u-gap>
-            <view>
-              <u-line-progress :percentage="45" :show-percent="true"></u-line-progress>
-              <u-gap height="16"></u-gap>
-              <u-count-down :time="300000"></u-count-down>
-              <u-gap height="8"></u-gap>
-              <u-count-to :end-val="1280" :duration="1200"></u-count-to>
-            </view>
-          </view>
-        </view>
-      </view>
-      <view class="section">
-        <text class="cat-title">反馈</text>
-      </view>
-      <view class="section">
-        <text class="section-title">弹层 / 轻提示</text>
-        <view class="card">
-          <u-button text="弹出底部弹层" type="primary" :block="true" @click="openPopup('bottom')"></u-button>
-          <u-gap height="16"></u-gap>
-          <view class="row wrap">
-            <view class="chip"><u-button text="顶部" size="small" type="primary" :plain="true" @click="openPopup('top')"></u-button></view>
-            <view class="chip"><u-button text="左侧" size="small" type="primary" :plain="true" @click="openPopup('left')"></u-button></view>
-            <view class="chip"><u-button text="右侧" size="small" type="primary" :plain="true" @click="openPopup('right')"></u-button></view>
-            <view class="chip"><u-button text="居中" size="small" type="primary" :plain="true" @click="openPopup('center')"></u-button></view>
-          </view>
-          <u-gap height="16"></u-gap>
-          <u-button text="打开对话框" type="default" :block="true" @click="modalShow = true"></u-button>
-          <u-gap height="16"></u-gap>
-          <view class="row wrap">
-            <view class="chip"><u-button text="成功提示" size="small" type="success" @click="openToast('success')"></u-button></view>
-            <view class="chip"><u-button text="失败提示" size="small" type="error" @click="openToast('error')"></u-button></view>
-            <view class="chip"><u-button text="普通提示" size="small" type="info" @click="openToast('default')"></u-button></view>
-          </view>
-        </view>
-      </view>
-
-      <view class="section">
-        <text class="section-title">动作面板 / 顶栏提示 / 加载弹层 / 全屏弹层</text>
-        <view class="card">
-          <u-button text="打开动作面板" type="primary" :block="true" @click="actionSheetShow = true"></u-button>
-          <u-gap height="16"></u-gap>
-          <u-button text="顶部提示" type="default" :block="true" @click="openTopTips"></u-button>
-          <u-gap height="16"></u-gap>
-          <u-button text="加载弹层" type="default" :block="true" @click="openLoadingPopup"></u-button>
-          <u-gap height="16"></u-gap>
-          <u-button text="全屏弹层（u-popup full）" type="default" :block="true" @click="fullShow = true"></u-button>
-        </view>
-      </view>
-      <view class="section">
-        <text class="section-title">警告条 / 通知栏 / 折叠 / 滑动操作</text>
-        <view class="card">
-          <u-alert type="warning" title="请注意" description="这是一条警告提示。" :closable="true"></u-alert>
-          <u-gap height="16"></u-gap>
-          <u-notice-bar :text="noticeList" mode="closable"></u-notice-bar>
-          <u-gap height="16"></u-gap>
-          <u-collapse v-model="collapseVal">
-            <u-collapse-item title="什么是 ux-ui？" name="1">
-              <text class="hint">面向 uni-app x 蒸汽模式的独立组件库。</text>
-            </u-collapse-item>
-            <u-collapse-item title="如何引入？" name="2">
-              <text class="hint">通过 uni_modules 与 easycom 自动注册 u- 组件。</text>
-            </u-collapse-item>
-          </u-collapse>
-          <u-gap height="16"></u-gap>
-          <u-swipe-action :options="swipeOptions" @click="onSwipe">
-            <view class="swipe-row">
-              <text class="hint">向左滑动显示删除</text>
-            </view>
-          </u-swipe-action>
-        </view>
-      </view>
-      <view class="section">
-        <text class="section-title">加载 / 空状态 / 分割线</text>
-        <view class="card">
-          <view class="row">
-            <u-loading :show="true" mode="spinner" text="加载中"></u-loading>
-            <u-loading :show="true" mode="dots" text="点状" :vertical="true"></u-loading>
-          </view>
-          <u-divider text="没有更多了"></u-divider>
-          <u-empty mode="search" text="这里演示空状态"></u-empty>
-        </view>
-      </view>
-
-      <view class="section">
-        <text class="cat-title">布局</text>
-      </view>
-      <view class="section">
-        <text class="section-title">单元格 u-cell</text>
-        <u-cell-group title="常用入口">
-          <u-cell title="个人资料" value="已完善" :is-link="true" @click="onCellClick('profile')"></u-cell>
-          <u-cell title="账号安全" label="建议开启两步验证" :is-link="true" @click="onCellClick('security')"></u-cell>
-          <u-cell title="消息通知" :border="false">
-            <template #right>
-              <u-switch v-model="formModel.notify"></u-switch>
-            </template>
-          </u-cell>
-        </u-cell-group>
-      </view>
-
-      <view class="section">
-        <text class="section-title">卡片 / 分割线 / 宫格 / 轮播</text>
-        <view class="card" style="padding: 0; background-color: transparent;">
-          <u-card title="卡片标题" extra="更多">
-            <text class="hint">u-card 内容区，可与 u-line 组合。</text>
-            <u-gap height="12"></u-gap>
-            <u-line></u-line>
-          </u-card>
-        </view>
-        <u-gap height="16"></u-gap>
-        <view class="card" style="padding: 0;">
-          <u-grid :col="4">
-            <u-grid-item v-for="(g, gi) in gridItems" :key="gi" @click="onGrid(g)">
-              <u-icon :name="g.icon" size="36" color="#2A63D4"></u-icon>
-              <u-gap height="8"></u-gap>
-              <text class="hint">{{ g.text }}</text>
-            </u-grid-item>
-          </u-grid>
-        </view>
-        <u-gap height="16"></u-gap>
-        <u-swiper :list="swiperList" height="280" :autoplay="false"></u-swiper>
-      </view>
-      <view class="section">
-        <text class="section-title">步骤条 / 时间轴 / 骨架屏 / 吸顶 / 无网络 / 瀑布流</text>
-        <view class="card">
-          <u-steps :list="stepList" :current="1"></u-steps>
-          <u-gap height="20"></u-gap>
-          <u-time-line>
-            <u-time-line-item title="已下单" time="10:00"></u-time-line-item>
-            <u-time-line-item title="已发货" time="12:30"></u-time-line-item>
-            <u-time-line-item title="运输中" time="15:20"></u-time-line-item>
-          </u-time-line>
-          <u-gap height="16"></u-gap>
-          <u-skeleton :loading="skeletonLoading" :avatar="true" :rows="3"></u-skeleton>
-          <u-button :text="skeletonLoading ? '结束骨架屏' : '显示骨架屏'" size="small" type="primary" :plain="true" @click="skeletonLoading = !skeletonLoading"></u-button>
-        </view>
-        <u-gap height="16"></u-gap>
-        <u-sticky>
-          <view class="sticky-bar">
-            <text class="hint">吸顶条（scroll-view 内可能无效）</text>
-          </view>
-        </u-sticky>
-        <u-gap height="16"></u-gap>
-        <view class="card">
-          <u-button :text="noNetworkShow ? '隐藏无网络' : '演示无网络'" type="default" :block="true" @click="noNetworkShow = !noNetworkShow"></u-button>
-          <u-no-network :auto="false" :show="noNetworkShow" @retry="noNetworkShow = false"></u-no-network>
-        </view>
-        <u-gap height="16"></u-gap>
-        <u-waterfall :list="waterfallList"></u-waterfall>
-      </view>
-      <view class="section">
-        <text class="cat-title">导航</text>
-        <text class="section-title">下拉菜单 / 标签 / 分段 / 索引 / 分页</text>
-        <view class="card" style="padding: 0;">
-          <u-dropdown>
-            <u-dropdown-item name="sort" title="排序" v-model="dropSort" :options="sortOptions"></u-dropdown-item>
-            <u-dropdown-item name="filter" title="筛选" v-model="dropFilter" :options="filterOptions"></u-dropdown-item>
-          </u-dropdown>
-        </view>
-        <u-gap height="16"></u-gap>
-        <view class="card">
-          <u-tabs :list="tabList" v-model:current="tabCurrent"></u-tabs>
-          <u-gap height="12"></u-gap>
-          <u-subsection :list="subList" v-model:current="subCurrent"></u-subsection>
-          <u-gap height="16"></u-gap>
-          <u-section title="推荐内容" :show-more="true" @click="onSectionMore"></u-section>
-          <u-link text="打开说明链接" href="https://uniapp.dcloud.net.cn/"></u-link>
-          <u-gap height="16"></u-gap>
-          <u-pagination v-model:current="pageCurrent" :total="48" :page-size="10"></u-pagination>
-        </view>
-        <u-gap height="16"></u-gap>
-        <view class="card" style="padding: 0;">
-          <u-index-list :list="indexData" :height="400"></u-index-list>
-        </view>
-      </view>
-      <view class="section">
-        <text class="section-title">Tabs + Swiper 组合</text>
-        <view class="card">
-          <u-tabs :list="comboTabs" v-model:current="comboCurrent" @change="onComboTab"></u-tabs>
-          <u-gap height="12"></u-gap>
-          <u-swiper :list="comboSwiper" height="240" :current="comboCurrent" :autoplay="false" @change="onComboSwiper"></u-swiper>
-        </view>
-      </view>
-      <view class="section">
-        <text class="cat-title">其他</text>
-        <text class="section-title">验证码输入 / 加载更多 / 展开阅读 / 过渡</text>
-        <view class="card">
-          <u-code-input v-model="codeInputVal" :maxlength="4" @finish="onCodeFinish"></u-code-input>
-          <u-gap height="16"></u-gap>
-          <u-loadmore :status="loadmoreStatus" @loadmore="onLoadmore"></u-loadmore>
-          <u-gap height="16"></u-gap>
-          <u-read-more :text="readMoreText" :show-height="80"></u-read-more>
-          <u-gap height="16"></u-gap>
-          <u-button text="切换淡入示例" size="small" type="primary" :plain="true" @click="fadeShow = !fadeShow"></u-button>
-          <u-gap height="8"></u-gap>
-          <u-transition :show="fadeShow">
-            <text class="hint">这是 u-transition 的淡入内容。</text>
-          </u-transition>
-        </view>
-        <u-safe-bottom></u-safe-bottom>
-        <u-gap height="40"></u-gap>
-      </view>
-      </view>
-      <view v-if="tab === 'charts'">
-      <view class="section">
-        <text class="section-title">饼图系列</text>
-        <view class="chart-card">
-          <view class="chart-tabs">
-            <view class="chart-tab" :class="pieKind === 'pie' ? 'chart-tab--on' : 'chart-tab--off'" @click="pieKind = 'pie'">
-              <text class="chart-tab-text" :class="pieKind === 'pie' ? 'chart-tab-text--on' : 'chart-tab-text--off'">饼图</text>
-            </view>
-            <view class="chart-tab" :class="pieKind === 'ring' ? 'chart-tab--on' : 'chart-tab--off'" @click="pieKind = 'ring'">
-              <text class="chart-tab-text" :class="pieKind === 'ring' ? 'chart-tab-text--on' : 'chart-tab-text--off'">环形图</text>
-            </view>
-            <view class="chart-tab" :class="pieKind === 'rose' ? 'chart-tab--on' : 'chart-tab--off'" @click="pieKind = 'rose'">
-              <text class="chart-tab-text" :class="pieKind === 'rose' ? 'chart-tab-text--on' : 'chart-tab-text--off'">玫瑰图</text>
-            </view>
-            <view class="chart-tab" :class="pieKind === 'nest' ? 'chart-tab--on' : 'chart-tab--off'" @click="pieKind = 'nest'">
-              <text class="chart-tab-text" :class="pieKind === 'nest' ? 'chart-tab-text--on' : 'chart-tab-text--off'">嵌套环</text>
-            </view>
-            <view class="chart-tab" :class="pieKind === 'progress' ? 'chart-tab--on' : 'chart-tab--off'" @click="pieKind = 'progress'">
-              <text class="chart-tab-text" :class="pieKind === 'progress' ? 'chart-tab-text--on' : 'chart-tab-text--off'">进度条</text>
-            </view>
-          </view>
-          <u-charts
-            :type="pieKind"
-            theme="dark"
-            :title="pieTitle"
-            :data="pieSeriesData"
-            :series="nestSeries"
-            :show-legend="pieShowLegend"
-            :show-value="true"
-            :width="654"
-            :height="560"
-          ></u-charts>
-        </view>
-      </view>
-
-      <view class="section">
-        <text class="section-title">折线图</text>
-        <view class="chart-card">
-          <view class="chart-tabs">
-            <view class="chart-tab" :class="lineKind === 'line' ? 'chart-tab--on' : 'chart-tab--off'" @click="lineKind = 'line'">
-              <text class="chart-tab-text" :class="lineKind === 'line' ? 'chart-tab-text--on' : 'chart-tab-text--off'">折线图</text>
-            </view>
-            <view class="chart-tab" :class="lineKind === 'area' ? 'chart-tab--on' : 'chart-tab--off'" @click="lineKind = 'area'">
-              <text class="chart-tab-text" :class="lineKind === 'area' ? 'chart-tab-text--on' : 'chart-tab-text--off'">面积图</text>
-            </view>
-          </view>
-          <u-charts
-            :type="lineKind"
-            theme="dark"
-            :title="lineKind === 'area' ? '多条面积（销售/成本/利润）' : '多条折线（销售/成本/利润）'"
-            :categories="monthCats"
-            :series="lineSeries"
-            :show-legend="true"
-            :show-value="true"
-            :x-axis="monthAxis"
-            :y-axis="valueAxis"
-            :width="654"
-            :height="480"
-          ></u-charts>
-        </view>
-      </view>
-
-      <view class="section">
-        <text class="section-title">柱状图系列</text>
-        <view class="chart-card">
-          <view class="chart-tabs">
-            <view class="chart-tab" :class="barKind === 'bar' ? 'chart-tab--on' : 'chart-tab--off'" @click="barKind = 'bar'">
-              <text class="chart-tab-text" :class="barKind === 'bar' ? 'chart-tab-text--on' : 'chart-tab-text--off'">柱状图</text>
-            </view>
-            <view class="chart-tab" :class="barKind === 'mix' ? 'chart-tab--on' : 'chart-tab--off'" @click="barKind = 'mix'">
-              <text class="chart-tab-text" :class="barKind === 'mix' ? 'chart-tab-text--on' : 'chart-tab-text--off'">柱折混合</text>
-            </view>
-            <view class="chart-tab" :class="barKind === 'hbar' ? 'chart-tab--on' : 'chart-tab--off'" @click="barKind = 'hbar'">
-              <text class="chart-tab-text" :class="barKind === 'hbar' ? 'chart-tab-text--on' : 'chart-tab-text--off'">条形图</text>
-            </view>
-          </view>
-          <u-charts
-            :type="barKind"
-            theme="dark"
-            :title="barTitle"
-            :categories="monthCats"
-            :series="barKind === 'mix' ? mixSeries : barSeries"
-            :show-legend="barKind !== 'bar'"
-            :show-value="true"
-            :x-axis="monthAxis"
-            :y-axis="salesAxis"
-            :width="654"
-            :height="480"
-          ></u-charts>
-        </view>
-      </view>
-
-      <view class="section">
-        <text class="section-title">分组 / 堆叠柱</text>
-        <view class="chart-card">
-          <view class="chart-tabs">
-            <view class="chart-tab" :class="groupKind === 'group' ? 'chart-tab--on' : 'chart-tab--off'" @click="groupKind = 'group'">
-              <text class="chart-tab-text" :class="groupKind === 'group' ? 'chart-tab-text--on' : 'chart-tab-text--off'">分组柱</text>
-            </view>
-            <view class="chart-tab" :class="groupKind === 'stack' ? 'chart-tab--on' : 'chart-tab--off'" @click="groupKind = 'stack'">
-              <text class="chart-tab-text" :class="groupKind === 'stack' ? 'chart-tab-text--on' : 'chart-tab-text--off'">堆叠柱</text>
-            </view>
-            <view class="chart-tab" :class="groupKind === 'percent' ? 'chart-tab--on' : 'chart-tab--off'" @click="groupKind = 'percent'">
-              <text class="chart-tab-text" :class="groupKind === 'percent' ? 'chart-tab-text--on' : 'chart-tab-text--off'">百分比柱</text>
-            </view>
-          </view>
-          <u-charts
-            :type="groupKind"
-            theme="dark"
-            :title="groupTitle"
-            :categories="monthCats"
-            :series="groupSeries"
-            :show-legend="true"
-            :show-tooltip="true"
-            :show-value="groupKind !== 'group'"
-            :y-axis="groupAxis"
-            :x-axis="monthAxis"
-            :width="654"
-            :height="480"
-          ></u-charts>
-          <u-gap height="12"></u-gap>
-          <u-charts
-            :type="groupKind + '-hbar'"
-            theme="dark"
-            :title="groupTitleH"
-            :categories="monthCats"
-            :series="groupSeries"
-            :show-legend="true"
-            :show-tooltip="true"
-            :show-value="true"
-            :y-axis="groupAxis"
-            :x-axis="monthAxis"
-            :width="654"
-            :height="560"
-          ></u-charts>
-        </view>
-      </view>
-
-      <view class="section">
-        <text class="section-title">缩放图</text>
-        <view class="chart-card">
-          <view class="chart-tabs">
-            <view class="chart-tab" :class="zoomKind === 'line' ? 'chart-tab--on' : 'chart-tab--off'" @click="zoomKind = 'line'">
-              <text class="chart-tab-text" :class="zoomKind === 'line' ? 'chart-tab-text--on' : 'chart-tab-text--off'">线缩放</text>
-            </view>
-            <view class="chart-tab" :class="zoomKind === 'bar' ? 'chart-tab--on' : 'chart-tab--off'" @click="zoomKind = 'bar'">
-              <text class="chart-tab-text" :class="zoomKind === 'bar' ? 'chart-tab-text--on' : 'chart-tab-text--off'">柱缩放</text>
-            </view>
-            <view class="chart-tab" :class="zoomKind === 'long' ? 'chart-tab--on' : 'chart-tab--off'" @click="zoomKind = 'long'">
-              <text class="chart-tab-text" :class="zoomKind === 'long' ? 'chart-tab-text--on' : 'chart-tab-text--off'">长标签</text>
-            </view>
-          </view>
-          <u-charts
-            :type="zoomKind === 'bar' ? 'group' : 'line'"
-            theme="dark"
-            :title="zoomTitle"
-            :categories="zoomKind === 'long' ? longCats : dayCats"
-            :series="zoomKind === 'long' ? longSeries : zoomSeries"
-            :show-legend="true"
-            :show-value="false"
-            :show-tooltip="true"
-            :enable-scroll="true"
-            :data-zoom="true"
-            :zoom-window="18"
-            :zoom-start="0"
-            :label-rotate="zoomKind === 'long' ? -40 : 0"
-            :x-axis="zoomXAxis"
-            :y-axis="zoomYAxis"
-            :width="654"
-            :height="480"
-          ></u-charts>
-        </view>
-      </view>
-
-      <view class="section">
-        <text class="section-title">仪表盘</text>
-        <view class="chart-card">
-          <view class="chart-tabs">
-            <view class="chart-tab chart-tab--on" @click="randomGauge">
-              <text class="chart-tab-text chart-tab-text--on">随机值</text>
-            </view>
-          </view>
-          <u-charts
-            type="gauge"
-            theme="dark"
-            title="基础仪表盘"
-            :data="gaugeBasic"
-            :width="654"
-            :height="500"
-          ></u-charts>
-          <u-gap height="8"></u-gap>
-          <u-charts
-            type="gauge"
-            theme="dark"
-            title="自定义颜色仪表盘"
-            :data="gaugeGold"
-            :gauge="gaugeGoldOption"
-            :width="654"
-            :height="500"
-          ></u-charts>
-          <u-gap height="8"></u-gap>
-          <u-charts
-            type="gauge-half"
-            theme="dark"
-            title="半环仪表盘"
-            :data="gaugeHalf"
-            :gauge="gaugeHalfOption"
-            :width="654"
-            :height="420"
-          ></u-charts>
-        </view>
-      </view>
-
-      <view class="section">
-        <text class="section-title">雷达图</text>
-        <view class="chart-card">
-          <view class="chart-tabs">
-            <view class="chart-tab" :class="radarKind === 'radar' ? 'chart-tab--on' : 'chart-tab--off'" @click="radarKind = 'radar'">
-              <text class="chart-tab-text" :class="radarKind === 'radar' ? 'chart-tab-text--on' : 'chart-tab-text--off'">雷达图</text>
-            </view>
-            <view class="chart-tab" :class="radarKind === 'radar-area' ? 'chart-tab--on' : 'chart-tab--off'" @click="radarKind = 'radar-area'">
-              <text class="chart-tab-text" :class="radarKind === 'radar-area' ? 'chart-tab-text--on' : 'chart-tab-text--off'">雷达面积</text>
-            </view>
-          </view>
-          <u-charts
-            :type="radarKind"
-            theme="dark"
-            title="雷达图"
-            :categories="radarCats"
-            :series="radarSeries"
-            :show-legend="true"
-            :y-axis="radarAxis"
-            :width="654"
-            :height="520"
-          ></u-charts>
-        </view>
-      </view>
-
-      <u-gap height="40"></u-gap>
-      </view>
-
-      <view v-if="tab === 'me'">
+<view v-if="tab === 'me'">
         <view class="section">
           <view class="card me-card">
             <u-avatar text="UX" size="large" shape="circle"></u-avatar>
@@ -714,9 +120,10 @@
     </scroll-view>
 
     <u-tabbar v-model="tab" :fixed="true" :placeholder="true" @change="onTabChange">
-      <u-tabbar-item name="home" text="组件" icon="home"></u-tabbar-item>
-      <u-tabbar-item name="charts" text="图表" icon="list"></u-tabbar-item>
-      <u-tabbar-item name="me" text="我的" icon="user" :dot="true"></u-tabbar-item>
+      <u-tabbar-item name="home" text="首页" icon="home"></u-tabbar-item>
+      <u-tabbar-item name="category" text="分类" icon="grid"></u-tabbar-item>
+      <u-tabbar-item name="cart" text="购物车" icon="cart"></u-tabbar-item>
+      <u-tabbar-item name="me" text="我的" icon="user"></u-tabbar-item>
     </u-tabbar>
 
     <u-feedback></u-feedback>
@@ -856,11 +263,56 @@ function onPresetChange(e: any) {
 
 const formRef = ref<any>(null)
 const tab = ref('home')
+
+/** 首页金刚区分类 */
+const shopCats = [
+  { name: '手机数码', icon: 'mobile', color: '#2A63D4' },
+  { name: '家用电器', icon: 'shop', color: '#1E9E6A' },
+  { name: '服饰鞋包', icon: 'bag', color: '#C9701A' },
+  { name: '美妆护肤', icon: 'heart', color: '#C9353A' },
+  { name: '食品生鲜', icon: 'gift', color: '#2F7FD1' },
+  { name: '运动户外', icon: 'fire', color: '#5E6AD2' },
+  { name: '图书文娱', icon: 'book', color: '#0E8A78' },
+  { name: '更多分类', icon: 'more', color: '#66717F' }
+]
+
+/** 商品列表 */
+const shopGoods = [
+  { name: '无线降噪耳机', price: '299', sold: '1.2万', mark: '耳', color: '#E8EEFB' },
+  { name: '轻薄笔记本电脑', price: '4599', sold: '8600', mark: '本', color: '#E6F4EE' },
+  { name: '运动跑鞋', price: '399', sold: '2.3万', mark: '鞋', color: '#FDF1E4' },
+  { name: '智能手表', price: '899', sold: '5600', mark: '表', color: '#FBEAEA' },
+  { name: '保温杯', price: '89', sold: '3.1万', mark: '杯', color: '#E9F1FA' },
+  { name: '双肩背包', price: '259', sold: '7400', mark: '包', color: '#EDEBFB' }
+]
+
+/** 购物车商品 */
+const cartGoods = reactive([
+  { name: '无线降噪耳机', price: 299, mark: '耳', color: '#E8EEFB', count: 1 },
+  { name: '运动跑鞋', price: 399, mark: '鞋', color: '#FDF1E4', count: 2 }
+])
+
+const catActive = ref(0)
+
+const bgStyle = (color: string): string => 'background-color:' + color
+
+const cartTotal = computed(() => {
+  let sum = 0
+  for (let i = 0; i < cartGoods.length; i++) {
+    sum += cartGoods[i].price * cartGoods[i].count
+  }
+  return sum
+})
+
+const onCheckout = () => {
+  showToast({ title: '订单已提交', type: 'success' })
+}
 const scrollTop = ref(0)
 const navTitle = computed(() => {
-  if (tab.value === 'charts') return '图表'
+  if (tab.value === 'category') return '分类'
+  if (tab.value === 'cart') return '购物车'
   if (tab.value === 'me') return '我的'
-  return '组件'
+  return '首页'
 })
 const popupShow = ref(false)
 const popupPosition = ref('bottom')
@@ -1487,6 +939,232 @@ const onFabTrigger = (_open: boolean) => {}
   justify-content: space-between;
   padding-left: 8rpx;
   padding-right: 8rpx;
+}
+/* 电商首页 */
+.shop-search {
+  flex-direction: row;
+  align-items: center;
+  margin: 16rpx 24rpx;
+  padding: 16rpx 24rpx;
+  background-color: var(--color-bg-subtle, #F6F9FC);
+  border-radius: 999rpx;
+}
+.shop-search-text {
+  margin-left: 12rpx;
+  font-size: 26rpx;
+  color: var(--color-text-tips, #66717F);
+}
+.shop-banner {
+  margin: 8rpx 24rpx 16rpx;
+  height: 280rpx;
+  border-radius: 24rpx;
+  overflow: hidden;
+  position: relative;
+}
+.shop-banner-img {
+  width: 100%;
+  height: 280rpx;
+}
+.shop-banner-copy {
+  position: absolute;
+  left: 32rpx;
+  top: 48rpx;
+}
+.shop-banner-title {
+  font-size: 40rpx;
+  font-weight: 600;
+  color: #ffffff;
+}
+.shop-banner-sub {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.88);
+}
+.shop-cats {
+  flex-direction: row;
+  flex-wrap: wrap;
+  padding: 8rpx 16rpx;
+}
+.shop-cat {
+  width: 25%;
+  align-items: center;
+  padding: 12rpx 0;
+}
+.shop-cat-icon {
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 24rpx;
+  align-items: center;
+  justify-content: center;
+}
+.shop-cat-text {
+  margin-top: 10rpx;
+  font-size: 22rpx;
+  color: var(--color-text-secondary, #555D6C);
+}
+.shop-goods {
+  flex-direction: row;
+  flex-wrap: wrap;
+  padding: 8rpx 16rpx 32rpx;
+}
+.shop-good {
+  width: 50%;
+  padding: 8rpx;
+}
+.shop-good-thumb {
+  height: 220rpx;
+  border-radius: 16rpx;
+  align-items: center;
+  justify-content: center;
+}
+.shop-good-mark {
+  font-size: 56rpx;
+  font-weight: 600;
+  color: rgba(24, 28, 37, 0.26);
+}
+.shop-good-name {
+  margin-top: 10rpx;
+  font-size: 26rpx;
+  color: var(--color-text, #131820);
+}
+.shop-good-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6rpx;
+}
+.shop-good-price {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #C9353A;
+}
+.shop-good-sold {
+  font-size: 22rpx;
+  color: var(--color-text-tips, #66717F);
+}
+/* 分类页 */
+.cat-wrap {
+  flex-direction: row;
+}
+.cat-side {
+  width: 180rpx;
+  background-color: var(--color-bg-subtle, #F6F9FC);
+}
+.cat-side-item {
+  padding: 26rpx 16rpx;
+  border-left-width: 6rpx;
+  border-left-style: solid;
+  border-left-color: transparent;
+}
+.cat-side-item--on {
+  background-color: var(--color-bg-white, #ffffff);
+  border-left-color: #2A63D4;
+}
+.cat-side-text {
+  font-size: 26rpx;
+  color: var(--color-text-secondary, #555D6C);
+}
+.cat-side-text--on {
+  color: #2A63D4;
+  font-weight: 600;
+}
+.cat-main {
+  flex: 1;
+  flex-direction: row;
+  flex-wrap: wrap;
+  padding: 12rpx;
+}
+.cat-good {
+  width: 50%;
+  padding: 8rpx;
+}
+.cat-good-thumb {
+  height: 180rpx;
+  border-radius: 16rpx;
+  align-items: center;
+  justify-content: center;
+}
+.cat-good-name {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: var(--color-text, #131820);
+}
+.cat-good-price {
+  margin-top: 4rpx;
+  font-size: 24rpx;
+  color: #C9353A;
+}
+/* 购物车 */
+.cart-head {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24rpx;
+}
+.cart-title {
+  font-size: 36rpx;
+  font-weight: 600;
+  color: var(--color-text, #131820);
+}
+.cart-count {
+  font-size: 24rpx;
+  color: var(--color-text-tips, #66717F);
+}
+.cart-list {
+  padding-left: 24rpx;
+  padding-right: 24rpx;
+}
+.cart-item {
+  flex-direction: row;
+  align-items: center;
+  padding-top: 20rpx;
+  padding-bottom: 20rpx;
+  border-bottom-width: 1px;
+  border-bottom-style: solid;
+  border-bottom-color: var(--color-border-light, #EFF1F5);
+}
+.cart-thumb {
+  width: 128rpx;
+  height: 128rpx;
+  border-radius: 16rpx;
+  align-items: center;
+  justify-content: center;
+}
+.cart-info {
+  flex: 1;
+  margin-left: 20rpx;
+}
+.cart-name {
+  font-size: 28rpx;
+  color: var(--color-text, #131820);
+}
+.cart-price {
+  margin-top: 8rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #C9353A;
+}
+.cart-footer {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24rpx;
+  margin-top: 16rpx;
+  background-color: var(--color-bg-subtle, #F6F9FC);
+}
+.cart-total {
+  flex-direction: row;
+  align-items: baseline;
+}
+.cart-total-label {
+  font-size: 26rpx;
+  color: var(--color-text-secondary, #555D6C);
+}
+.cart-total-num {
+  margin-left: 8rpx;
+  font-size: 36rpx;
+  font-weight: 600;
+  color: #C9353A;
 }
 .preset-switch {
   padding-left: 8rpx;
