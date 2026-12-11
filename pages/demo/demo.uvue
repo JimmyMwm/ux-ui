@@ -7,7 +7,11 @@
       <view v-if="tab === 'home'">
       <view class="section">
         <text class="cat-title">基础</text>
-        <text class="section-title">Color 色板（theme）</text>
+        <view class="collapse-head" @click="paletteOpen = !paletteOpen">
+          <text class="section-title">Color 色板（theme）</text>
+          <u-icon :name="paletteOpen ? 'chevron-up' : 'chevron-down'" size="32rpx" :color="theme.colorTextMuted"></u-icon>
+        </view>
+        <view v-if="paletteOpen">
         <view class="preset-switch">
           <u-subsection :list="presetTabs" :current="presetIndex" @change="onPresetChange"></u-subsection>
         </view>
@@ -19,6 +23,7 @@
               <text class="swatch-hex">{{ item.color }}</text>
             </view>
           </view>
+        </view>
         </view>
       </view>
       <view class="section">
@@ -813,6 +818,8 @@ import { setThemePreset, getThemePreset, THEME_PRESET_LIST } from '@/uni_modules
 
 const presetList = THEME_PRESET_LIST
 const currentPreset = ref(getThemePreset())
+/** 色板区域默认收起 */
+const paletteOpen = ref(false)
 function onSelectPreset(name: any) {
   setThemePreset(name)
   currentPreset.value = name
@@ -1473,6 +1480,13 @@ const onFabTrigger = (_open: boolean) => {}
   font-size: 26rpx;
   margin-bottom: 16rpx;
   padding-left: 8rpx;
+}
+.collapse-head {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 8rpx;
+  padding-right: 8rpx;
 }
 .preset-switch {
   padding-left: 8rpx;
