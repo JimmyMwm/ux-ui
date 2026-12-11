@@ -1,0 +1,1471 @@
+<template>
+  <view class="docs-page">
+    <view class="docs-top" :style="topStyle">
+      <view class="docs-top-inner">
+        <text class="docs-back" @click="goBack">‹</text>
+        <text class="docs-logo">ux-ui</text>
+        <text class="docs-top-link" :class="topGuideClass" @click="selectSection('guide')">指南</text>
+        <text class="docs-top-link" :class="topCompClass" @click="selectSection('comp')">组件</text>
+        <text class="docs-top-link" :class="topToolsClass" @click="selectSection('tools')">工具</text>
+        <text class="docs-top-link" :class="topChartClass" @click="selectSection('chart')">图表</text>
+        <text class="docs-top-link" :class="topSceneClass" @click="selectSection('scene')">实战</text>
+        <text class="docs-top-link" @click="goDemo">示例</text>
+        <view class="docs-top-space"></view>
+        <text v-if="!isWide" class="docs-top-btn" @click="toggleNav">目录</text>
+        <text v-if="!isWide && !hidePreview" class="docs-top-btn" @click="togglePreview">{{ showPreviewPane ? '文档' : '预览' }}</text>
+      </view>
+    </view>
+
+    <view class="docs-body">
+      <scroll-view v-if="showNavPane" class="docs-nav" direction="vertical" :style="navStyle">
+        <view class="docs-search">
+          <input class="docs-search-input" :value="keyword" placeholder="搜索组件" placeholder-style="color:#8d9199" @input="onSearchInput" />
+        </view>
+        <view v-for="(group, gi) in visibleGroups" :key="gi" class="docs-group">
+          <text class="docs-group-title">{{ group.title }}</text>
+          <view v-for="(item, ii) in group.items" :key="ii" class="docs-nav-item" :style="navItemStyle(item.id)" @click="selectDoc(item.id)">
+            <text class="docs-nav-text" :style="navTextStyle(item.id)">{{ item.name }}</text>
+          </view>
+        </view>
+        <view class="docs-nav-end"></view>
+      </scroll-view>
+
+      <view v-if="navOpen && !isWide" class="docs-mask" @click="navOpen = false"></view>
+
+      <scroll-view v-if="showDocPane" class="docs-main" direction="vertical" :scroll-top="mainScroll" :style="mainStyle">
+        <view class="docs-article">
+          <text class="docs-crumb">{{ current.group }} / {{ current.name }}</text>
+          <text class="docs-h1">{{ current.title }}</text>
+          <text class="docs-desc">{{ current.desc }}</text>
+
+          <view v-if="current.notes !== ''" class="docs-note">
+            <text class="docs-note-label">注意</text>
+            <text class="docs-note-text">{{ current.notes }}</text>
+          </view>
+
+          <text class="docs-h2">平台差异说明</text>
+          <scroll-view class="docs-plat-scroll" direction="horizontal">
+            <view class="docs-plat">
+              <view class="docs-plat-row docs-plat-head">
+                <view v-for="(plat, pi) in platforms" :key="pi" class="docs-plat-cell">
+                  <text class="docs-plat-label">{{ plat.name }}</text>
+                </view>
+              </view>
+              <view class="docs-plat-row">
+                <view v-for="(plat, pi) in platforms" :key="pi" class="docs-plat-cell">
+                  <text class="docs-plat-mark" :style="plat.ok ? platYesStyle : platNoStyle">{{ plat.ok ? '✓' : '—' }}</text>
+                </view>
+              </view>
+            </view>
+          </scroll-view>
+          <text class="docs-plat-note">仅支持 uni-app x。App 含 Android、iOS、鸿蒙。不支持 uni-app（Vue2 / Vue3），也不支持支付宝、百度、头条、QQ 小程序。</text>
+
+          <text class="docs-h2">基本用法</text>
+          <view class="docs-code">
+            <text class="docs-code-text" selectable="true">{{ current.usage }}</text>
+          </view>
+          <view class="docs-copy" @click="copyUsage">
+            <text class="docs-copy-text">复制代码</text>
+          </view>
+
+          <view v-if="isPaletteDoc" class="docs-palette">
+            <text class="docs-h2">色板预览</text>
+
+            <view class="palette-block">
+              <text class="palette-title">品牌蓝 Brand</text>
+              <view v-for="(row, ri) in brandRows" :key="ri" class="palette-row">
+                <view v-for="c in row" :key="c.step" class="palette-cell">
+                  <view class="palette-chip" :style="{ backgroundColor: c.hex }"></view>
+                  <text class="palette-step">{{ c.step }}</text>
+                  <text class="palette-hex">{{ c.hex }}</text>
+                </view>
+              </view>
+            </view>
+
+            <view class="palette-block">
+              <text class="palette-title">中性灰 Neutral</text>
+              <view v-for="(row, ri) in neutralRows" :key="ri" class="palette-row">
+                <view v-for="c in row" :key="c.step" class="palette-cell">
+                  <view class="palette-chip" :style="{ backgroundColor: c.hex }"></view>
+                  <text class="palette-step">{{ c.step }}</text>
+                  <text class="palette-hex">{{ c.hex }}</text>
+                </view>
+              </view>
+            </view>
+
+            <view class="palette-block">
+              <text class="palette-title">语义色 Semantic</text>
+              <text class="palette-sub">实心 600 阶，白字</text>
+              <view class="palette-semantic">
+                <view v-for="c in semanticSwatches" :key="c.label" class="palette-semantic-cell" :style="{ backgroundColor: c.hex }">
+                  <text class="palette-semantic-text">{{ c.label }}</text>
+                  <text class="palette-semantic-hex">{{ c.hex }}</text>
+                </view>
+              </view>
+            </view>
+
+            <view class="palette-block">
+              <text class="palette-title">暗色语义 token</text>
+              <text class="palette-sub">色块置于浅底，避免深色叠深色看不清</text>
+              <view class="palette-dark">
+                <view v-for="c in darkSwatches" :key="c.label" class="palette-dark-item">
+                  <view class="palette-dark-chip" :style="{ backgroundColor: c.hex }"></view>
+                  <text class="palette-dark-text">{{ c.label }}</text>
+                  <text class="palette-dark-hex">{{ c.hex }}</text>
+                </view>
+              </view>
+            </view>
+          </view>
+
+          <view v-for="(demo, di) in currentDemos" :key="di" class="docs-sec">
+            <text class="docs-h2">{{ demo.title }}</text>
+            <text class="docs-desc">{{ demo.desc }}</text>
+            <view v-if="demo.notes !== ''" class="docs-note">
+              <text class="docs-note-label">注意</text>
+              <text class="docs-note-text">{{ demo.notes }}</text>
+            </view>
+            <view v-if="demo.pageHint !== ''" class="docs-note">
+              <text class="docs-note-label">页面</text>
+              <text class="docs-note-text">{{ demo.pageHint }}</text>
+            </view>
+            <view class="docs-code">
+              <text class="docs-code-text" selectable="true">{{ demo.usage }}</text>
+            </view>
+          </view>
+
+          <view v-for="(sec, si) in current.sections" :key="si" class="docs-sec">
+            <text class="docs-h2">{{ sec.title }}</text>
+            <view v-if="sec.props.length > 0" class="docs-table">
+              <view class="docs-thead">
+                <text class="docs-th docs-th-name">参数</text>
+                <text class="docs-th docs-th-type">类型</text>
+                <text class="docs-th docs-th-def">默认值</text>
+                <text class="docs-th docs-th-desc">说明</text>
+              </view>
+              <view v-for="(row, ri) in sec.props" :key="ri" class="docs-tr">
+                <text class="docs-td docs-th-name">{{ row.name }}</text>
+                <text class="docs-td docs-th-type">{{ row.type }}</text>
+                <text class="docs-td docs-th-def">{{ row.defaultValue }}</text>
+                <text class="docs-td docs-th-desc">{{ row.desc }}</text>
+              </view>
+            </view>
+            <view v-if="sec.events.length > 0">
+              <text class="docs-h2">Events</text>
+              <view class="docs-table">
+                <view class="docs-thead">
+                  <text class="docs-th docs-th-name">事件</text>
+                  <text class="docs-th docs-th-desc">说明</text>
+                </view>
+                <view v-for="(ev, ei) in sec.events" :key="ei" class="docs-tr">
+                  <text class="docs-td docs-th-name">{{ ev.name }}</text>
+                  <text class="docs-td docs-th-desc">{{ ev.desc }}</text>
+                </view>
+              </view>
+            </view>
+            <view v-if="sec.slots.length > 0">
+              <text class="docs-h2">Slots</text>
+              <view class="docs-table">
+                <view class="docs-thead">
+                  <text class="docs-th docs-th-name">名称</text>
+                  <text class="docs-th docs-th-desc">说明</text>
+                </view>
+                <view v-for="(sl, sli) in sec.slots" :key="sli" class="docs-tr">
+                  <text class="docs-td docs-th-name">{{ sl.name }}</text>
+                  <text class="docs-td docs-th-desc">{{ sl.desc }}</text>
+                </view>
+              </view>
+            </view>
+            <view v-if="sec.externalClasses.length > 0">
+              <text class="docs-h2">externalClasses</text>
+              <view class="docs-table">
+                <view class="docs-thead">
+                  <text class="docs-th docs-th-name">名称</text>
+                  <text class="docs-th docs-th-desc">说明</text>
+                </view>
+                <view v-for="(cl, ci) in sec.externalClasses" :key="ci" class="docs-tr">
+                  <text class="docs-td docs-th-name">{{ cl.name }}</text>
+                  <text class="docs-td docs-th-desc">{{ cl.desc }}</text>
+                </view>
+              </view>
+            </view>
+          </view>
+          <view class="docs-end"></view>
+        </view>
+      </scroll-view>
+
+      <view v-if="showPreviewPane" class="docs-phone-col" :style="phoneColStyle">
+        <view class="phone-slot" :style="phoneSlotStyle">
+        <view class="phone" :style="phoneStyle">
+          <view v-if="useScale" class="phone-btn phone-btn-silent" :style="sideSilentStyle"></view>
+          <view v-if="useScale" class="phone-btn phone-btn-volup" :style="sideVolUpStyle"></view>
+          <view v-if="useScale" class="phone-btn phone-btn-voldn" :style="sideVolDnStyle"></view>
+          <view v-if="useScale" class="phone-btn phone-btn-power" :style="sidePowerStyle"></view>
+          <view class="phone-face" :style="phoneFaceStyle">
+            <view class="phone-status" :style="phoneStatusStyle">
+              <text class="phone-time" :style="phoneTextStyle">{{ clock }}</text>
+              <view v-if="useScale" class="phone-island" :style="islandStyle">
+                <view class="phone-island-sensor" :style="islandSensorStyle"></view>
+                <view class="phone-island-lens" :style="islandLensStyle"></view>
+              </view>
+              <view class="phone-status-right" :style="statusRightStyle">
+                <view class="phone-signal" :style="signalStyle">
+                  <view class="phone-sig-bar" :style="sigBarStyle(0)"></view>
+                  <view class="phone-sig-bar" :style="sigBarStyle(1)"></view>
+                  <view class="phone-sig-bar" :style="sigBarStyle(2)"></view>
+                  <view class="phone-sig-bar" :style="sigBarStyle(3)"></view>
+                </view>
+                <view class="phone-wifi" :style="wifiBoxStyle">
+                  <view class="phone-wifi-arc" :style="wifiArcStyle(0)"></view>
+                  <view class="phone-wifi-arc" :style="wifiArcStyle(1)"></view>
+                  <view class="phone-wifi-dot" :style="wifiDotStyle"></view>
+                </view>
+                <view class="phone-battery" :style="batteryWrapStyle">
+                  <view class="phone-bat-body" :style="batBodyStyle">
+                    <view class="phone-bat-level" :style="batLevelStyle"></view>
+                  </view>
+                  <view class="phone-bat-cap" :style="batCapStyle"></view>
+                </view>
+              </view>
+            </view>
+            <view class="phone-screen" :style="phoneScreenStyle">
+              <view class="phone-inner" :style="phoneInnerStyle">
+                <preview-pane :doc-id="currentId"></preview-pane>
+              </view>
+            </view>
+            <view class="phone-home" :style="phoneHomeStyle">
+              <view class="phone-bar" :style="phoneBarStyle"></view>
+            </view>
+          </view>
+        </view>
+        </view>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '@/uni_modules/ux-ui/libs/theme.ts'
+import { getStatusBarHeight } from '@/uni_modules/ux-ui/libs/util.ts'
+import { uxPopupOpenCount, uxPopupContainAbsolute } from '@/uni_modules/ux-ui/libs/popup-layer.ts'
+import { DOC_GROUPS, getDocById, getDefaultDocId, getDemosByDocId, resolveDocId } from './docs-data.ts'
+import PreviewPane from './preview-pane.uvue'
+
+const platforms = [
+  { name: 'App', ok: true },
+  { name: 'H5', ok: true },
+  { name: '微信小程序', ok: true },
+  { name: '支付宝小程序', ok: false },
+  { name: '百度小程序', ok: false },
+  { name: '头条小程序', ok: false },
+  { name: 'QQ小程序', ok: false }
+]
+const platYesStyle = { color: '#303133' }
+const platNoStyle = { color: '#8d9199' }
+
+const currentId = ref(getDefaultDocId())
+const current = computed(() => getDocById(currentId.value))
+const currentDemos = computed(() => getDemosByDocId(currentId.value))
+const keyword = ref('')
+const navOpen = ref(false)
+const previewOpen = ref(false)
+const mainScroll = ref(0)
+const windowWidth = ref(375)
+const windowHeight = ref(667)
+const statusBar = ref(0)
+const clock = ref('12:00')
+
+const isWide = computed(() => windowWidth.value >= 1100)
+const isMedium = computed(() => windowWidth.value >= 900 && windowWidth.value < 1100)
+const isPaletteDoc = computed(() => currentId.value === 'theme-colors')
+const isToolDoc = computed(() => current.value.group === '网络' || current.value.group === '工具库' || current.value.group === '工具')
+const hidePreview = computed(() => isPaletteDoc.value || isToolDoc.value)
+
+const brandScale = [
+  { step: '25', hex: '#F7F9FE' },
+  { step: '50', hex: '#F2F6FD' },
+  { step: '100', hex: '#E5EDFB' },
+  { step: '200', hex: '#CCDCF8' },
+  { step: '300', hex: '#A6C2F1' },
+  { step: '400', hex: '#75A0E7' },
+  { step: '500', hex: '#477FDD' },
+  { step: '600', hex: '#2A63D4' },
+  { step: '700', hex: '#2150AF' },
+  { step: '800', hex: '#1A408A' },
+  { step: '900', hex: '#142F65' },
+  { step: '950', hex: '#0B1B3C' }
+]
+
+const neutralScale = [
+  { step: '25', hex: '#FCFCFD' },
+  { step: '50', hex: '#F7F8FA' },
+  { step: '100', hex: '#EFF1F5' },
+  { step: '200', hex: '#DEE2E9' },
+  { step: '300', hex: '#C4CAD5' },
+  { step: '400', hex: '#9BA3B2' },
+  { step: '500', hex: '#6E7686' },
+  { step: '600', hex: '#555D6C' },
+  { step: '700', hex: '#3E4552' },
+  { step: '800', hex: '#282E39' },
+  { step: '900', hex: '#181C25' },
+  { step: '950', hex: '#0B0E14' }
+]
+
+const brandRows = [brandScale.slice(0, 6), brandScale.slice(6)]
+const neutralRows = [neutralScale.slice(0, 6), neutralScale.slice(6)]
+
+const semanticSwatches = [
+  { label: '主要', hex: '#2A63D4' },
+  { label: '成功', hex: '#0E7A47' },
+  { label: '警告', hex: '#B45B00' },
+  { label: '危险', hex: '#C9353A' },
+  { label: '信息', hex: '#0E7490' }
+]
+
+const darkSwatches = [
+  { label: 'Canvas', hex: '#0B0E14' },
+  { label: 'Surface', hex: '#12161F' },
+  { label: 'Subtle', hex: '#181C25' },
+  { label: 'Border', hex: '#2A3140' },
+  { label: 'Text', hex: '#F5F7FA' },
+  { label: 'Primary', hex: '#75A0E7' }
+]
+
+const showNavPane = computed(() => isWide.value || navOpen.value)
+const showDocPane = computed(() => hidePreview.value || isWide.value || isMedium.value || !previewOpen.value)
+const showPreviewPane = computed(() => !hidePreview.value && (isWide.value || isMedium.value || previewOpen.value))
+
+const useScale = computed(() => isWide.value || isMedium.value)
+
+// Web 端窗口宽于 960 时，rpx 已按 375 计算（rpxCalcBaseDeviceWidth）。
+// 再按整窗缩放会把内容压到手机屏幕顶部。只有 rpx 仍跟随窗口时才缩放。
+const RPX_MAX_WIDTH = 960
+const RPX_BASE_WIDTH = 375
+
+const rpxBasis = computed(() => {
+  const w = windowWidth.value > 0 ? windowWidth.value : RPX_BASE_WIDTH
+  return w <= RPX_MAX_WIDTH ? w : RPX_BASE_WIDTH
+})
+
+const scale = computed(() => {
+  if (!useScale.value) return 1
+  return RPX_BASE_WIDTH / rpxBasis.value
+})
+
+// 预览外框按近年 iPhone（15 / 16 Pro 一类，393×852）还原：薄金属边、灵动岛、底部指示条。
+// 内部预览内容仍按 375 宽排版，再缩放到屏幕内宽，避免改动各组件示例布局。
+const IPHONE_W = 375
+const IPHONE_REF_W = 393
+const IPHONE_REF_H = 852
+const BEZEL = 10
+const FRAME_W = 334
+const SCREEN_W = FRAME_W - BEZEL * 2
+const SCREEN_H = Math.round(SCREEN_W * IPHONE_REF_H / IPHONE_REF_W)
+const FRAME_H = SCREEN_H + BEZEL * 2
+const HOME_H = Math.round(34 * SCREEN_W / IPHONE_REF_W)
+const FACE_RADIUS = Math.round(55 * SCREEN_W / IPHONE_REF_W)
+const FRAME_RADIUS = FACE_RADIUS + BEZEL - 1
+const ISLAND_W = Math.round(126 * SCREEN_W / IPHONE_REF_W)
+const ISLAND_H = Math.round(37 * SCREEN_W / IPHONE_REF_W)
+const ISLAND_TOP = Math.round(11 * SCREEN_W / IPHONE_REF_W)
+// Keep the in-phone page nav fully below the Dynamic Island at every zoom.
+// Rounding STATUS_H and island edges separately can otherwise eat the gap.
+const ISLAND_SAFE = Math.round(16 * SCREEN_W / IPHONE_REF_W)
+const STATUS_H = Math.max(Math.round(59 * SCREEN_W / IPHONE_REF_W), ISLAND_TOP + ISLAND_H + ISLAND_SAFE)
+const CONTENT_H = SCREEN_H - STATUS_H - HOME_H
+
+const statusHeightAtZoom = (z: number): number => {
+  const islandBottom = Math.round(ISLAND_TOP * z) + Math.round(ISLAND_H * z)
+  const safe = Math.max(10, Math.round(ISLAND_SAFE * z))
+  return Math.max(Math.round(STATUS_H * z), islandBottom + safe)
+}
+const contentHeightAtZoom = (z: number): number => {
+  return Math.round(SCREEN_H * z) - statusHeightAtZoom(z) - Math.round(HOME_H * z)
+}
+const cssSafeTop = (px: number): string => {
+  return 'max(' + px + 'px, env(safe-area-inset-top, 0px))'
+}
+const FRAME_COLOR = '#1c1c1e'
+const FRAME_EDGE = '#7a7a80'
+const FRAME_BTN = '#0d0d0f'
+const FACE_TOP = '#ffffff'
+const FACE_BOTTOM = '#ffffff'
+
+const phoneZoom = computed(() => {
+  if (!useScale.value) return 1
+  const top = 56 + statusBar.value + 20
+  const availH = windowHeight.value - top - 16
+  let z = 1
+  if (availH > 0 && FRAME_H > availH) z = availH / FRAME_H
+  if (z < 0.72) z = 0.72
+  return Math.round(z * 1000) / 1000
+})
+
+const topStyle = computed(() => ({
+  paddingTop: cssSafeTop(statusBar.value),
+  backgroundColor: '#ffffff'
+}))
+
+const navStyle = computed(() => {
+  const style: any = { width: '240px' }
+  if (!isWide.value) {
+    style.position = 'fixed'
+    style.left = '0'
+    style.top = 'calc(' + cssSafeTop(statusBar.value) + ' + 56px)'
+    style.bottom = '0'
+    style.zIndex = '20'
+    style.backgroundColor = '#ffffff'
+  }
+  return style
+})
+
+const mainStyle = computed(() => {
+  const style: any = { flex: '1' }
+  if (useScale.value && !hidePreview.value) {
+    style.marginRight = Math.round(FRAME_W * phoneZoom.value + 36) + 'px'
+  }
+  return style
+})
+
+const phoneColStyle = computed(() => {
+  if (useScale.value) {
+    const z = phoneZoom.value
+    return {
+      position: 'fixed',
+      right: '20px',
+      top: 'calc(' + cssSafeTop(statusBar.value) + ' + 76px)',
+      width: Math.round(FRAME_W * z) + 'px',
+      height: Math.round(FRAME_H * z) + 'px',
+      zIndex: '6',
+      backgroundColor: 'transparent'
+    }
+  }
+  return { flex: '1' }
+})
+
+const phoneSlotStyle = computed(() => {
+  if (!useScale.value) {
+    return { flex: '1', width: '100%', height: '100%' }
+  }
+  const z = phoneZoom.value
+  return {
+    width: Math.round(FRAME_W * z) + 'px',
+    height: Math.round(FRAME_H * z) + 'px',
+    overflow: 'hidden'
+  }
+})
+
+const phoneStyle = computed(() => {
+  if (!useScale.value) {
+    return {
+      width: '100%',
+      height: '100%',
+      borderRadius: '0',
+      backgroundColor: '#111111',
+      borderWidth: '0',
+      position: 'relative'
+    }
+  }
+  const z = phoneZoom.value
+  return {
+    width: Math.round(FRAME_W * z) + 'px',
+    height: Math.round(FRAME_H * z) + 'px',
+    borderRadius: Math.round(FRAME_RADIUS * z) + 'px',
+    backgroundColor: FRAME_COLOR,
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: FRAME_EDGE,
+    position: 'relative',
+    justifyContent: 'center'
+  }
+})
+
+const chromeIcon = computed(() => useScale.value ? '#111111' : '#ffffff')
+
+const phoneFaceStyle = computed(() => {
+  if (!useScale.value) {
+    return {
+      flex: '1',
+      width: '100%',
+      height: '100%',
+      borderRadius: '0',
+      overflow: 'hidden',
+      backgroundColor: '#111111',
+      flexDirection: 'column'
+    }
+  }
+  const z = phoneZoom.value
+  return {
+    width: Math.round(SCREEN_W * z) + 'px',
+    height: Math.round(SCREEN_H * z) + 'px',
+    borderRadius: Math.round(FACE_RADIUS * z) + 'px',
+    overflow: 'hidden',
+    flexDirection: 'column',
+    backgroundColor: FACE_TOP,
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: '#000000'
+  }
+})
+
+const phoneTextStyle = computed(() => {
+  const z = useScale.value ? phoneZoom.value : 1
+  const size = Math.max(11, Math.round(17 * SCREEN_W / IPHONE_REF_W * z))
+  return {
+    color: chromeIcon.value,
+    fontSize: size + 'px',
+    fontWeight: '600',
+    lineHeight: Math.round(22 * SCREEN_W / IPHONE_REF_W * z) + 'px'
+  }
+})
+
+const phoneStatusStyle = computed(() => {
+  const z = useScale.value ? phoneZoom.value : 1
+  const h = useScale.value ? statusHeightAtZoom(z) : 44
+  const padL = Math.round(28 * SCREEN_W / IPHONE_REF_W * z)
+  const padR = Math.round(20 * SCREEN_W / IPHONE_REF_W * z)
+  return {
+    width: useScale.value ? Math.round(SCREEN_W * z) + 'px' : '100%',
+    height: h + 'px',
+    flexShrink: '0',
+    paddingLeft: padL + 'px',
+    paddingRight: padR + 'px',
+    backgroundColor: useScale.value ? FACE_TOP : '#111111',
+    position: 'relative'
+  }
+})
+
+const islandStyle = computed(() => {
+  const z = phoneZoom.value
+  const w = Math.round(ISLAND_W * z)
+  const h = Math.round(ISLAND_H * z)
+  return {
+    position: 'absolute',
+    left: Math.round((SCREEN_W * z - w) / 2) + 'px',
+    top: Math.round(ISLAND_TOP * z) + 'px',
+    width: w + 'px',
+    height: h + 'px',
+    borderRadius: Math.round(h / 2) + 'px',
+    backgroundColor: '#000000',
+    overflow: 'hidden',
+    zIndex: '3',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end'
+  }
+})
+
+const islandSensorStyle = computed(() => {
+  const z = phoneZoom.value
+  const s = Math.max(6, Math.round(10 * SCREEN_W / IPHONE_REF_W * z))
+  return {
+    width: Math.round(s * 1.15) + 'px',
+    height: s + 'px',
+    borderRadius: Math.round(s / 2) + 'px',
+    backgroundColor: '#161618',
+    marginRight: Math.round(6 * SCREEN_W / IPHONE_REF_W * z) + 'px'
+  }
+})
+
+const islandLensStyle = computed(() => {
+  const z = phoneZoom.value
+  const s = Math.max(6, Math.round(10 * SCREEN_W / IPHONE_REF_W * z))
+  return {
+    width: s + 'px',
+    height: s + 'px',
+    borderRadius: Math.round(s / 2) + 'px',
+    backgroundColor: '#1c1c22',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: '#2a2a32',
+    marginRight: Math.round(8 * SCREEN_W / IPHONE_REF_W * z) + 'px'
+  }
+})
+
+const statusRightStyle = computed(() => {
+  return {
+    flexDirection: 'row',
+    alignItems: 'center'
+  }
+})
+
+const signalStyle = computed(() => {
+  const z = useScale.value ? phoneZoom.value : 1
+  return {
+    width: Math.round(18 * SCREEN_W / IPHONE_REF_W * z) + 'px',
+    height: Math.round(12 * SCREEN_W / IPHONE_REF_W * z) + 'px',
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    marginRight: Math.round(6 * SCREEN_W / IPHONE_REF_W * z) + 'px'
+  }
+})
+
+const sigBarStyle = (index: number) => {
+  const z = useScale.value ? phoneZoom.value : 1
+  const unit = SCREEN_W / IPHONE_REF_W * z
+  const heights = [4, 6, 8.5, 11]
+  const w = Math.max(2, Math.round(3 * unit))
+  const gap = Math.max(1, Math.round(1.6 * unit))
+  return {
+    width: w + 'px',
+    height: Math.max(2, Math.round(heights[index] * unit)) + 'px',
+    borderRadius: Math.max(1, Math.round(0.8 * unit)) + 'px',
+    backgroundColor: chromeIcon.value,
+    marginRight: index === 3 ? '0px' : gap + 'px'
+  }
+}
+
+const wifiBoxStyle = computed(() => {
+  const z = useScale.value ? phoneZoom.value : 1
+  const unit = SCREEN_W / IPHONE_REF_W * z
+  return {
+    width: Math.round(15 * unit) + 'px',
+    height: Math.round(12 * unit) + 'px',
+    marginRight: Math.round(6 * unit) + 'px',
+    overflow: 'hidden',
+    position: 'relative'
+  }
+})
+
+const wifiArcStyle = (index: number) => {
+  const z = useScale.value ? phoneZoom.value : 1
+  const unit = SCREEN_W / IPHONE_REF_W * z
+  const size = index === 0 ? 15 : 10
+  const bw = Math.max(1, Math.round(1.7 * unit))
+  const boxW = Math.round(15 * unit)
+  const w = Math.round(size * unit)
+  const color = chromeIcon.value
+  return {
+    position: 'absolute',
+    width: w + 'px',
+    height: w + 'px',
+    left: Math.round((boxW - w) / 2) + 'px',
+    bottom: Math.round(-w / 2 + 3 * unit) + 'px',
+    borderWidth: bw + 'px',
+    borderStyle: 'solid',
+    borderColor: color,
+    borderBottomWidth: '0px',
+    borderLeftWidth: bw + 'px',
+    borderRightWidth: bw + 'px',
+    borderTopWidth: bw + 'px',
+    borderBottomColor: 'transparent',
+    borderRadius: Math.round(w / 2) + 'px',
+    backgroundColor: 'transparent'
+  }
+}
+
+const wifiDotStyle = computed(() => {
+  const z = useScale.value ? phoneZoom.value : 1
+  const unit = SCREEN_W / IPHONE_REF_W * z
+  const s = Math.max(2, Math.round(3 * unit))
+  const boxW = Math.round(15 * unit)
+  return {
+    position: 'absolute',
+    width: s + 'px',
+    height: s + 'px',
+    left: Math.round((boxW - s) / 2) + 'px',
+    bottom: '0px',
+    borderRadius: Math.round(s / 2) + 'px',
+    backgroundColor: chromeIcon.value
+  }
+})
+
+const batteryWrapStyle = computed(() => {
+  const z = useScale.value ? phoneZoom.value : 1
+  const unit = SCREEN_W / IPHONE_REF_W * z
+  return {
+    width: Math.round(27 * unit) + 'px',
+    height: Math.round(13 * unit) + 'px',
+    flexDirection: 'row',
+    alignItems: 'center'
+  }
+})
+
+const batBodyStyle = computed(() => {
+  const z = useScale.value ? phoneZoom.value : 1
+  const unit = SCREEN_W / IPHONE_REF_W * z
+  return {
+    width: Math.round(24 * unit) + 'px',
+    height: Math.round(12 * unit) + 'px',
+    borderRadius: Math.round(3.2 * unit) + 'px',
+    borderWidth: Math.max(1, Math.round(1.2 * unit)) + 'px',
+    borderStyle: 'solid',
+    borderColor: chromeIcon.value,
+    paddingTop: Math.max(1, Math.round(1.2 * unit)) + 'px',
+    paddingRight: Math.max(1, Math.round(1.2 * unit)) + 'px',
+    paddingBottom: Math.max(1, Math.round(1.2 * unit)) + 'px',
+    paddingLeft: Math.max(1, Math.round(1.2 * unit)) + 'px',
+    overflow: 'hidden'
+  }
+})
+
+const batLevelStyle = computed(() => {
+  const z = useScale.value ? phoneZoom.value : 1
+  const unit = SCREEN_W / IPHONE_REF_W * z
+  const pad = Math.max(1, Math.round(1.2 * unit))
+  const innerW = Math.max(2, Math.round(24 * unit) - pad * 2)
+  return {
+    width: Math.round(innerW * 0.9) + 'px',
+    height: Math.round(8 * unit) + 'px',
+    borderRadius: Math.round(1.4 * unit) + 'px',
+    backgroundColor: chromeIcon.value
+  }
+})
+
+const batCapStyle = computed(() => {
+  const z = useScale.value ? phoneZoom.value : 1
+  const unit = SCREEN_W / IPHONE_REF_W * z
+  return {
+    width: Math.max(1, Math.round(1.6 * unit)) + 'px',
+    height: Math.round(5 * unit) + 'px',
+    borderRadius: '1px',
+    marginLeft: Math.max(1, Math.round(1 * unit)) + 'px',
+    backgroundColor: useScale.value ? '#8e8e93' : '#c7c7cc'
+  }
+})
+
+const phoneHomeStyle = computed(() => {
+  const z = useScale.value ? phoneZoom.value : 1
+  const h = useScale.value ? Math.round(HOME_H * z) : 20
+  return {
+    width: useScale.value ? Math.round(SCREEN_W * z) + 'px' : '100%',
+    height: h + 'px',
+    flexShrink: '0',
+    backgroundColor: FACE_BOTTOM
+  }
+})
+
+const phoneBarStyle = computed(() => {
+  const z = useScale.value ? phoneZoom.value : 1
+  const unit = SCREEN_W / IPHONE_REF_W * z
+  const w = Math.round(134 * unit)
+  const h = Math.max(4, Math.round(5 * unit))
+  return {
+    width: w + 'px',
+    height: h + 'px',
+    borderRadius: Math.round(h / 2) + 'px',
+    backgroundColor: useScale.value ? '#1c1c1e' : '#ffffff',
+    borderWidth: '0'
+  }
+})
+
+const phoneScreenStyle = computed(() => {
+  if (!useScale.value) {
+    return { flex: '1', width: '100%', overflow: 'hidden' }
+  }
+  const z = phoneZoom.value
+  return {
+    width: Math.round(SCREEN_W * z) + 'px',
+    height: contentHeightAtZoom(z) + 'px',
+    overflow: 'hidden',
+    backgroundColor: FACE_BOTTOM
+  }
+})
+
+const phoneInnerStyle = computed(() => {
+  // Always a positioning containing block for absolute popups.
+  if (!useScale.value) {
+    return { width: '100%', height: '100%', flex: '1', position: 'relative', backgroundColor: '#ffffff' }
+  }
+  const z = phoneZoom.value
+  // While a popup is open, drop CSS transform. Transformed ancestors break
+  // position:fixed and native picker-view indicator/item geometry (selected row looks high / stair-step).
+  if (uxPopupOpenCount.value > 0) {
+    return {
+      width: Math.round(SCREEN_W * z) + 'px',
+      height: contentHeightAtZoom(z) + 'px',
+      overflow: 'hidden',
+      position: 'relative',
+      backgroundColor: '#ffffff'
+    }
+  }
+  const s = scale.value
+  const contentScale = (SCREEN_W * z * s) / IPHONE_W
+  return {
+    width: (IPHONE_W / s) + 'px',
+    height: (contentHeightAtZoom(z) / contentScale) + 'px',
+    overflow: 'hidden',
+    position: 'relative',
+    transform: 'scale(' + contentScale + ')',
+    transformOrigin: '0 0'
+  }
+})
+
+const sideSilentStyle = computed(() => {
+  const z = phoneZoom.value
+  return {
+    position: 'absolute',
+    left: '0px',
+    top: Math.round(118 * z) + 'px',
+    width: Math.max(2, Math.round(3 * z)) + 'px',
+    height: Math.round(22 * z) + 'px',
+    borderRadius: '1px',
+    backgroundColor: FRAME_BTN
+  }
+})
+
+const sideVolUpStyle = computed(() => {
+  const z = phoneZoom.value
+  return {
+    position: 'absolute',
+    left: '0px',
+    top: Math.round(168 * z) + 'px',
+    width: Math.max(2, Math.round(3 * z)) + 'px',
+    height: Math.round(36 * z) + 'px',
+    borderRadius: '1px',
+    backgroundColor: FRAME_BTN
+  }
+})
+
+const sideVolDnStyle = computed(() => {
+  const z = phoneZoom.value
+  return {
+    position: 'absolute',
+    left: '0px',
+    top: Math.round(210 * z) + 'px',
+    width: Math.max(2, Math.round(3 * z)) + 'px',
+    height: Math.round(36 * z) + 'px',
+    borderRadius: '1px',
+    backgroundColor: FRAME_BTN
+  }
+})
+
+const sidePowerStyle = computed(() => {
+  const z = phoneZoom.value
+  return {
+    position: 'absolute',
+    left: Math.round((FRAME_W - 3) * z) + 'px',
+    top: Math.round(198 * z) + 'px',
+    width: Math.max(2, Math.round(3 * z)) + 'px',
+    height: Math.round(62 * z) + 'px',
+    borderRadius: '1px',
+    backgroundColor: FRAME_BTN
+  }
+})
+
+const sectionOf = (group: string) => {
+  if (group === '起步') return 'guide'
+  if (group === '网络' || group === '工具库' || group === '工具') return 'tools'
+  if (group === '图表') return 'chart'
+  if (group === '示例界面') return 'scene'
+  return 'comp'
+}
+
+const topSection = computed(() => sectionOf(current.value.group))
+const topGuideClass = computed(() => topSection.value === 'guide' ? 'docs-top-link docs-top-link--on' : 'docs-top-link')
+const topCompClass = computed(() => topSection.value === 'comp' ? 'docs-top-link docs-top-link--on' : 'docs-top-link')
+const topToolsClass = computed(() => topSection.value === 'tools' ? 'docs-top-link docs-top-link--on' : 'docs-top-link')
+const topChartClass = computed(() => topSection.value === 'chart' ? 'docs-top-link docs-top-link--on' : 'docs-top-link')
+const topSceneClass = computed(() => topSection.value === 'scene' ? 'docs-top-link docs-top-link--on' : 'docs-top-link')
+
+const groupInSection = (title: string, section: string) => {
+  if (section === 'guide') return title === '起步'
+  if (section === 'tools') return title === '网络' || title === '工具库' || title === '工具'
+  if (section === 'chart') return title === '图表'
+  if (section === 'scene') return title === '示例界面'
+  return title !== '起步' && title !== '网络' && title !== '工具库' && title !== '工具' && title !== '图表' && title !== '示例界面'
+}
+
+const visibleGroups = computed(() => {
+  const kw = keyword.value.trim().toLowerCase()
+  const section = topSection.value
+  const out: any[] = []
+  for (let i = 0; i < DOC_GROUPS.length; i++) {
+    if (!groupInSection(DOC_GROUPS[i].title, section)) continue
+    const items = DOC_GROUPS[i].items
+    const kept: any[] = []
+    for (let j = 0; j < items.length; j++) {
+      const it = items[j]
+      if (kw === '' || it.name.toLowerCase().indexOf(kw) >= 0 || it.id.indexOf(kw) >= 0) {
+        kept.push(it)
+      }
+    }
+    if (kept.length > 0) {
+      out.push({ title: DOC_GROUPS[i].title, items: kept })
+    }
+  }
+  return out
+})
+
+const selectSection = (section: string) => {
+  keyword.value = ''
+  for (let i = 0; i < DOC_GROUPS.length; i++) {
+    if (!groupInSection(DOC_GROUPS[i].title, section)) continue
+    const items = DOC_GROUPS[i].items
+    if (items.length > 0) {
+      selectDoc(items[0].id)
+      return
+    }
+  }
+}
+
+const navItemStyle = (id: string) => {
+  if (id === currentId.value) {
+    return { backgroundColor: '#e8f1fc' }
+  }
+  return { backgroundColor: 'transparent' }
+}
+
+const navTextStyle = (id: string) => {
+  if (id === currentId.value) {
+    return { color: theme.colorPrimary, fontWeight: '600' }
+  }
+  return { color: '#303133', fontWeight: '400' }
+}
+
+const readWindow = () => {
+  try {
+    const info = uni.getWindowInfo()
+    if (info != null) {
+      if (info.windowWidth != null) windowWidth.value = info.windowWidth as number
+      if (info.windowHeight != null) windowHeight.value = info.windowHeight as number
+    }
+  } catch (e) {}
+  statusBar.value = getStatusBarHeight()
+  const now = new Date()
+  const hh = now.getHours()
+  const mm = now.getMinutes()
+  const h = hh < 10 ? '0' + hh : String(hh)
+  const m = mm < 10 ? '0' + mm : String(mm)
+  clock.value = h + ':' + m
+}
+
+const selectDoc = (id: string) => {
+  currentId.value = resolveDocId(id)
+  navOpen.value = false
+  if (!isWide.value && !isMedium.value) {
+    previewOpen.value = false
+  }
+  mainScroll.value = mainScroll.value === 0 ? 0.1 : 0
+}
+
+const toggleNav = () => {
+  navOpen.value = !navOpen.value
+}
+
+const togglePreview = () => {
+  previewOpen.value = !previewOpen.value
+  navOpen.value = false
+}
+
+const goBack = () => {
+  try { uni.navigateBack() } catch (e) {}
+}
+
+const goDemo = () => {
+  uni.navigateTo({ url: '/pages/demo/demo' })
+}
+
+const onSearchInput = (e: any) => {
+  const v = e != null && e.detail != null && e.detail.value != null ? e.detail.value : ''
+  keyword.value = String(v)
+}
+
+const copyUsage = () => {
+  try {
+    uni.setClipboardData({
+      data: current.value.usage,
+      success: () => {
+        try { uni.showToast({ title: '已复制', icon: 'none' }) } catch (err) {}
+      }
+    })
+  } catch (e) {}
+}
+
+onLoad((query: any) => {
+  const raw = query != null && query.id != null ? String(query.id) : ''
+  if (raw !== '') selectDoc(raw)
+})
+
+onMounted(() => {
+  uxPopupContainAbsolute.value = true
+
+  readWindow()
+  try {
+    uni.onWindowResize(() => {
+      readWindow()
+    })
+  } catch (e) {}
+})
+
+onBeforeUnmount(() => {
+  uxPopupContainAbsolute.value = false
+})
+</script>
+
+<style>
+.docs-page {
+  flex: 1;
+  height: 100%;
+  background-color: var(--color-bg-canvas, #ffffff);
+}
+.docs-top {
+  border-bottom-width: 1px;
+  border-bottom-style: solid;
+  border-bottom-color: var(--color-border, #ebeef5);
+  z-index: 30;
+  background-color: var(--color-bg-surface, #ffffff);
+}
+.docs-top-inner {
+  height: 56px;
+  flex-direction: row;
+  align-items: center;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+.docs-back {
+  color: var(--color-text, #303133);
+  font-size: 28px;
+  width: 28px;
+  margin-right: 8px;
+}
+.docs-logo {
+  color: #2A63D4;
+  font-size: 20px;
+  font-weight: 700;
+  margin-right: 24px;
+}
+.docs-top-link {
+  color: var(--color-text-secondary, #5c6066);
+  font-size: 14px;
+  margin-right: 20px;
+}
+.docs-top-link--on {
+  color: #2A63D4;
+  font-weight: 600;
+}
+.docs-top-space {
+  flex: 1;
+}
+.docs-top-btn {
+  color: #2A63D4;
+  font-size: 14px;
+  margin-left: 16px;
+}
+.docs-body {
+  flex: 1;
+  flex-direction: row;
+  overflow: hidden;
+}
+.docs-nav {
+  width: 240px;
+  height: 100%;
+  background-color: var(--color-bg-surface, #ffffff);
+  border-right-width: 1px;
+  border-right-style: solid;
+  border-right-color: var(--color-border, #ebeef5);
+}
+.docs-search {
+  padding: 12px 16px;
+}
+.docs-search-input {
+  height: 32px;
+  background-color: var(--color-bg-subtle, #f4f5f7);
+  border-radius: 6px;
+  padding-left: 10px;
+  padding-right: 10px;
+  font-size: 13px;
+  color: var(--color-text, #303133);
+}
+.docs-group {
+  padding-bottom: 8px;
+}
+.docs-group-title {
+  color: var(--color-text-secondary, #6b7280);
+  font-size: 12px;
+  padding: 10px 16px 6px 16px;
+}
+.docs-nav-item {
+  height: 36px;
+  padding-left: 16px;
+  padding-right: 16px;
+  justify-content: center;
+}
+.docs-nav-text {
+  font-size: 13px;
+}
+.docs-nav-end {
+  height: 24px;
+}
+.docs-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.35);
+  z-index: 10;
+}
+.docs-main {
+  flex: 1;
+  height: 100%;
+  background-color: var(--color-bg-surface, #ffffff);
+}
+.docs-article {
+  padding: 32px 36px 64px 36px;
+}
+.docs-crumb {
+  color: var(--color-text-secondary, #6b7280);
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.docs-h1 {
+  color: var(--color-text, #303133);
+  font-size: 28px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.docs-desc {
+  color: var(--color-text-secondary, #5c6066);
+  font-size: 14px;
+  line-height: 22px;
+  margin-bottom: 20px;
+}
+.docs-h2 {
+  color: var(--color-text, #303133);
+  font-size: 18px;
+  font-weight: 600;
+  margin-top: 28px;
+  margin-bottom: 12px;
+}
+.docs-plat-scroll {
+  width: 100%;
+  margin-bottom: 8px;
+}
+.docs-plat {
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--color-border, #ebeef5);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.docs-plat-row {
+  flex-direction: row;
+}
+.docs-plat-head {
+  background-color: var(--color-bg-subtle, #f5f7fa);
+}
+.docs-plat-cell {
+  width: 108px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-right-width: 1px;
+  border-right-style: solid;
+  border-right-color: var(--color-border, #ebeef5);
+}
+.docs-plat-label {
+  color: var(--color-text, #303133);
+  font-size: 13px;
+  font-weight: 600;
+}
+.docs-plat-mark {
+  font-size: 16px;
+}
+.docs-plat-note {
+  color: var(--color-text-secondary, #6b7280);
+  font-size: 12px;
+  line-height: 18px;
+  margin-bottom: 4px;
+}
+.docs-note {
+  background-color: var(--color-warning-light, #fff7e6);
+  border-left-width: 3px;
+  border-left-style: solid;
+  border-left-color: #c88800;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+}
+.docs-note-label {
+  color: #c88800;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.docs-note-text {
+  color: var(--color-text-secondary, #5c6066);
+  font-size: 13px;
+  line-height: 20px;
+}
+.docs-code {
+  background-color: var(--color-bg-subtle, #f6f8fa);
+  border-radius: 8px;
+  padding: 16px;
+}
+.docs-code-text {
+  color: var(--color-text, #303133);
+  font-size: 13px;
+  line-height: 22px;
+  white-space: pre-wrap;
+}
+.docs-copy {
+  margin-top: 8px;
+  align-self: flex-end;
+}
+.docs-copy-text {
+  color: #2A63D4;
+  font-size: 12px;
+}
+.docs-table {
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--color-border, #ebeef5);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.docs-thead {
+  flex-direction: row;
+  background-color: var(--color-bg-subtle, #f5f7fa);
+  padding: 10px 12px;
+}
+.docs-tr {
+  flex-direction: row;
+  padding: 10px 12px;
+  border-top-width: 1px;
+  border-top-style: solid;
+  border-top-color: var(--color-border, #ebeef5);
+}
+.docs-th {
+  color: var(--color-text-secondary, #6b7280);
+  font-size: 12px;
+}
+.docs-td {
+  color: var(--color-text, #303133);
+  font-size: 12px;
+  line-height: 18px;
+}
+.docs-th-name {
+  width: 150px;
+}
+.docs-th-type {
+  width: 140px;
+}
+.docs-th-def {
+  width: 140px;
+}
+.docs-th-desc {
+  flex: 1;
+}
+.docs-end {
+  height: 40px;
+}
+.docs-sec {
+  margin-bottom: 8px;
+}
+.docs-phone-col {
+  width: 334px;
+  background-color: transparent;
+  align-items: center;
+}
+.phone-slot {
+  overflow: hidden;
+}
+.phone {
+  width: 334px;
+  height: 701px;
+  background-color: #1c1c1e;
+  border-radius: 54px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+  border-width: 1px;
+  border-style: solid;
+  border-color: #7a7a80;
+}
+.phone-btn {
+  background-color: #0d0d0f;
+}
+.phone-face {
+  width: 314px;
+  height: 681px;
+  background-color: var(--color-bg-surface, #ffffff);
+  overflow: hidden;
+  border-radius: 44px;
+}
+.phone-status {
+  height: 47px;
+  width: 314px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 22px;
+  padding-right: 16px;
+  background-color: var(--color-bg-surface, #ffffff);
+  position: relative;
+}
+.phone-time {
+  color: var(--color-text, #111111);
+  font-size: 14px;
+  font-weight: 600;
+}
+.phone-island {
+  background-color: #000000;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+}
+.phone-island-sensor {
+  background-color: #161618;
+}
+.phone-island-lens {
+  background-color: #1c1c22;
+}
+.phone-status-right {
+  flex-direction: row;
+  align-items: center;
+}
+.phone-signal {
+  flex-direction: row;
+  align-items: flex-end;
+}
+.phone-sig-bar {
+  background-color: #111111;
+}
+.phone-wifi {
+  overflow: hidden;
+  position: relative;
+}
+.phone-wifi-arc {
+  background-color: transparent;
+}
+.phone-wifi-dot {
+  background-color: #111111;
+}
+.phone-battery {
+  flex-direction: row;
+  align-items: center;
+}
+.phone-bat-body {
+  overflow: hidden;
+}
+.phone-bat-level {
+  background-color: #111111;
+}
+.phone-bat-cap {
+  background-color: #111111;
+}
+.phone-screen {
+  width: 314px;
+  overflow: hidden;
+  background-color: var(--color-bg-surface, #ffffff);
+}
+.phone-inner {
+  background-color: var(--color-bg-surface, #ffffff);
+}
+.phone-home {
+  height: 27px;
+  width: 314px;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-bg-surface, #ffffff);
+}
+.phone-bar {
+  width: 107px;
+  height: 4px;
+  border-radius: 2px;
+  background-color: #1c1c1e;
+}
+.docs-palette {
+  margin-top: 24px;
+}
+.palette-block {
+  margin-top: 12px;
+  padding: 16px;
+  border-radius: 12px;
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--color-border, #DEE2E9);
+  background-color: var(--color-bg-surface, #FFFFFF);
+}
+.palette-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text, #181C25);
+}
+.palette-sub {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--color-text-muted, #6E7686);
+}
+.palette-row {
+  flex-direction: row;
+  margin-top: 10px;
+}
+.palette-cell {
+  flex: 1;
+  align-items: center;
+  margin-right: 8px;
+}
+.palette-chip {
+  width: 100%;
+  height: 44px;
+  border-radius: 8px;
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--color-border, #DEE2E9);
+}
+.palette-step {
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-text-secondary, #555D6C);
+}
+.palette-hex {
+  margin-top: 1px;
+  font-size: 10px;
+  color: var(--color-text-muted, #6E7686);
+}
+.palette-semantic {
+  flex-direction: row;
+  margin-top: 12px;
+}
+.palette-semantic-cell {
+  flex: 1;
+  height: 64px;
+  border-radius: 10px;
+  align-items: center;
+  justify-content: center;
+  margin-right: 8px;
+}
+.palette-semantic-text {
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+}
+.palette-semantic-hex {
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 10px;
+  margin-top: 3px;
+}
+.palette-dark {
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background-color: var(--color-bg-subtle, #F7F8FA);
+}
+.palette-dark-item {
+  width: 33.33%;
+  align-items: center;
+  margin-top: 6px;
+}
+.palette-dark-chip {
+  width: 88%;
+  height: 48px;
+  border-radius: 8px;
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--color-border-strong, #C4CAD5);
+}
+.palette-dark-text {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--color-text, #181C25);
+}
+.palette-dark-hex {
+  margin-top: 1px;
+  font-size: 10px;
+  color: var(--color-text-muted, #6E7686);
+}
+</style>

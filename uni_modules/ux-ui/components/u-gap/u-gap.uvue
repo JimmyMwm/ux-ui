@@ -1,0 +1,55 @@
+<template>
+  <view class="u-gap" :style="gapStyle"></view>
+</template>
+
+<script setup lang="ts">
+/**
+ * Gap 间隔槽 — height/marginTop/marginBottom 数字单位为 px
+ * 兼容扩展：width（行内横向间隔，非官方核心）
+ */
+const props = defineProps({
+  bgColor: { type: String, default: 'transparent' },
+  height: { type: [String, Number], default: 20 },
+  marginTop: { type: [String, Number], default: 0 },
+  marginBottom: { type: [String, Number], default: 0 },
+  width: { type: [String, Number], default: '' },
+  customStyle: { type: Object, default: () => ({}) }
+})
+
+/** 官方 addUnit：数字默认 px；已带单位则原样 */
+const toUnit = (v: any, fallbackPx: number = 0): string => {
+  if (v === '' || v == null) return fallbackPx + 'px'
+  if (typeof v === 'number') return v + 'px'
+  const s = String(v)
+  if (s.indexOf('rpx') >= 0 || s.indexOf('px') >= 0 || s.indexOf('%') >= 0) return s
+  const n = parseFloat(s)
+  return isNaN(n) ? fallbackPx + 'px' : n + 'px'
+}
+
+const gapStyle = computed(() => {
+  const style: Record<string, string> = {
+    backgroundColor: props.bgColor,
+    height: toUnit(props.height, 20),
+    marginTop: toUnit(props.marginTop, 0),
+    marginBottom: toUnit(props.marginBottom, 0)
+  }
+  if (props.width !== '' && props.width != null) {
+    style.width = toUnit(props.width, 0)
+    style.flexShrink = '0'
+  } else {
+    style.width = '100%'
+  }
+  const custom = props.customStyle as Record<string, any>
+  if (custom != null) {
+    const keys = Object.keys(custom)
+    for (let i = 0; i < keys.length; i++) style[keys[i]] = String(custom[keys[i]])
+  }
+  return style
+})
+</script>
+
+<style>
+.u-gap {
+  flex-shrink: 0;
+}
+</style>

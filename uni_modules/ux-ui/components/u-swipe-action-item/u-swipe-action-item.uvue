@@ -1,0 +1,162 @@
+<template>
+  <view class="u-swipe-action-item">
+    <view class="u-swipe-action-item__right">
+      <view
+        v-for="(opt, index) in options"
+        :key="index"
+        class="u-swipe-action-item__btn"
+        :style="btnStyle(opt)"
+        @click="onAction(opt, index)"
+      >
+        <text class="u-swipe-action-item__btn-text" :style="btnTextStyle(opt)">{{ opt.text }}</text>
+      </view>
+    </view>
+    <view
+      class="u-swipe-action-item__content"
+      :style="contentStyle"
+      @touchstart="onStart"
+      @touchmove="onMove"
+      @touchend="onEnd"
+      @touchcancel="onEnd"
+    >
+      <slot></slot>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  show: { type: Boolean, default: false },
+  index: { type: [String, Number], default: '' },
+  disabled: { type: Boolean, default: false },
+  autoClose: { type: Boolean, default: true },
+  threshold: { type: Number, default: 20 },
+  options: { type: Array, default: () => [] },
+  duration: { type: [String, Number], default: 300 },
+  name: { type: [String, Number], default: '' }
+})
+const emit = defineEmits(['click', 'open', 'close'])
+const parent = inject<any>('uSwipeAction', null)
+const offset = ref(0)
+const dragging = ref(false)
+let startX = 0
+let startOff = 0
+
+const btnWidth = 72
+const panelW = computed(() => Math.max(1, (props.options as any[]).length * btnWidth))
+const durationMs = computed(() => {
+  const n = Number(props.duration)
+  return isNaN(n) ? 300 : n
+})
+const contentStyle = computed(() => ({
+  transform: 'translateX(' + offset.value + 'px)',
+  transition: dragging.value ? 'none' : ('transform ' + durationMs.value + 'ms ease'),
+  backgroundColor: theme.colorBgWhite
+}))
+const btnStyle = (opt: any) => {
+  const st = opt != null && opt.style != null ? opt.style : {}
+  const bg = st.backgroundColor ? st.backgroundColor : (opt.color || theme.colorError)
+  return {
+    width: btnWidth + 'px',
+    paddingLeft: '30rpx',
+    paddingRight: '30rpx',
+    backgroundColor: bg
+  }
+}
+const btnTextStyle = (opt: any) => {
+  const st = opt != null && opt.style != null ? opt.style : {}
+  return {
+    color: st.color ? st.color : '#ffffff',
+    fontSize: (st.fontSize ? st.fontSize : '15px'),
+    textAlign: 'center'
+  }
+}
+
+const close = () => {
+  dragging.value = false
+  offset.value = 0
+}
+const open = () => {
+  dragging.value = false
+  offset.value = -panelW.value
+}
+const isOpen = () => offset.value < 0
+
+watch(() => props.show, (v) => {
+  if (v) open()
+  else close()
+})
+
+const onStart = (e: any) => {
+  if (props.disabled) return
+  const t = e.touches && e.touches[0] ? e.touches[0] : null
+  startX = t != null ? t.clientX : 0
+  startOff = offset.value
+  dragging.value = true
+}
+const onMove = (e: any) => {
+  if (props.disabled) return
+  const t = e.touches && e.touches[0] ? e.touches[0] : null
+  if (t == null) return
+  if (typeof e.preventDefault === 'function') {
+    try { e.preventDefault() } catch (err) {}
+  }
+  const dx = t.clientX - startX
+  let next = startOff + dx
+  if (next > 0) next = 0
+  if (next < -panelW.value) next = -panelW.value
+  offset.value = next
+}
+const onEnd = () => {
+  if (props.disabled) return
+  dragging.value = false
+  if (offset.value < -props.threshold) {
+    if (parent != null && typeof parent.closeOthers === 'function') {
+      if (props.autoClose || (parent.autoClose && parent.autoClose())) parent.closeOthers(api)
+    }
+    offset.value = -panelW.value
+    emit('open')
+  } else {
+    offset.value = 0
+    emit('close')
+  }
+}
+const onAction = (opt: any, index: number) => {
+  if (opt != null && opt.disabled) return
+  emit('click', props.name !== '' ? props.name : props.index, index)
+  offset.value = 0
+  emit('close')
+}
+const api = { close, open, isOpen }
+if (parent != null && typeof parent.register === 'function') parent.register(api)
+onBeforeUnmount(() => {
+  if (parent != null && typeof parent.unregister === 'function') parent.unregister(api)
+})
+defineExpose({ close, open })
+</script>
+
+<style>
+.u-swipe-action-item {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+}
+.u-swipe-action-item__right {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  flex-direction: row;
+}
+.u-swipe-action-item__btn {
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  box-sizing: border-box;
+}
+.u-swipe-action-item__content {
+  width: 100%;
+}
+</style>

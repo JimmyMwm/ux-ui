@@ -1,0 +1,70 @@
+<template>
+  <view class="u-row" :style="rowStyle" @click="onClick">
+    <slot></slot>
+  </view>
+</template>
+
+<script setup lang="ts">
+const props = defineProps({
+  gutter: { type: [Number, String], default: 0 },
+  justify: { type: String, default: 'start' },
+  align: { type: String, default: 'center' }
+})
+const emit = defineEmits(['click'])
+
+const justifyMap: any = {
+  start: 'flex-start',
+  'flex-start': 'flex-start',
+  end: 'flex-end',
+  'flex-end': 'flex-end',
+  center: 'center',
+  around: 'space-around',
+  'space-around': 'space-around',
+  between: 'space-between',
+  'space-between': 'space-between'
+}
+const alignMap: any = {
+  center: 'center',
+  top: 'flex-start',
+  start: 'flex-start',
+  'flex-start': 'flex-start',
+  bottom: 'flex-end',
+  end: 'flex-end',
+  'flex-end': 'flex-end',
+  stretch: 'stretch'
+}
+
+const gutterHalf = computed(() => {
+  const g = props.gutter
+  if (g === 0 || g === '0' || g === '') return ''
+  if (typeof g === 'number') return (g / 2) + 'px'
+  const s = String(g)
+  const n = parseFloat(s)
+  if (isNaN(n) || n === 0) return ''
+  if (s.indexOf('rpx') >= 0) return (n / 2) + 'rpx'
+  return (n / 2) + 'px'
+})
+
+const rowStyle = computed(() => {
+  const half = gutterHalf.value
+  return {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: justifyMap[props.justify] || 'flex-start',
+    alignItems: alignMap[props.align] || 'center',
+    marginLeft: half !== '' ? '-' + half : '0',
+    marginRight: half !== '' ? '-' + half : '0'
+  }
+})
+const ctx = {
+  get gutterHalf() { return gutterHalf.value }
+}
+provide('uRow', ctx)
+const onClick = () => emit('click')
+</script>
+
+<style>
+.u-row {
+  width: 100%;
+}
+</style>

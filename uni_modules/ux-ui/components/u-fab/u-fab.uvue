@@ -1,0 +1,311 @@
+<template>
+  <view class="u-fab" :style="wrapStyle">
+    <!-- 半透明遮罩：展开时点空白收起（vapor：无 Teleport，fixed 同层） -->
+    <view
+      v-if="isOpen && overlay"
+      class="u-fab__overlay"
+      :style="overlayStyle"
+      @click="closeMenu"
+    ></view>
+
+    <view class="u-fab__cluster" :style="clusterStyle">
+      <view
+        class="u-fab__list"
+        :class="'u-fab__list--' + expandDir"
+        :style="listBoxStyle"
+      >
+        <view
+          v-for="(item, index) in listItems"
+          :key="index"
+          class="u-fab__sub"
+          :style="subItemStyle(index)"
+          @click.stop="onSelect(item, index)"
+        >
+          <text class="u-fab__sub-icon" :style="subIconStyle">{{ glyph(item.icon) }}</text>
+          <text v-if="item.text" class="u-fab__sub-text" :style="subTextStyle">{{ item.text }}</text>
+        </view>
+      </view>
+
+      <view
+        class="u-fab__btn"
+        :class="isOpen ? 'u-fab__btn--open' : ''"
+        :style="btnStyle"
+        @click.stop="onTrigger"
+      >
+        <text class="u-fab__btn-text" :style="btnTextStyle">{{
+          glyph((inactiveIcon || icon) || 'plus')
+        }}</text>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme, typeColor } from '../../libs/theme'
+import { iconGlyph, getSafeAreaBottom, rpxToPx, ICON_FONT_FAMILY } from '../../libs/util'
+
+/**
+ * Fab 悬浮按钮
+ * 对齐社区常用悬浮按钮能力：
+ * direction / gap / overlay / active / expandable；阴影与 56px 圆按钮保留。
+ * 动效：CSS transition on opacity/transform（无 @keyframes）。
+ */
+const props = defineProps({
+  icon: { type: String, default: 'plus' },
+  inactiveIcon: { type: String, default: '' },
+  activeIcon: { type: String, default: 'close' },
+  type: { type: String, default: 'primary' },
+  /** bottom-right | right-bottom | left-bottom | ... */
+  position: { type: String, default: 'bottom-right' },
+  /** 展开方向：top | bottom | left | right */
+  direction: { type: String, default: 'top' },
+  list: { type: Array, default: () => [] },
+  /** 子项间距 px */
+  gap: { type: [Number, String], default: 12 },
+  bottom: { type: [Number, String], default: 140 },
+  right: { type: [Number, String], default: 24 },
+  left: { type: [Number, String], default: 24 },
+  top: { type: [Number, String], default: 24 },
+  size: { type: [Number, String], default: 56 },
+  zIndex: { type: [Number, String], default: 10060 },
+  overlay: { type: Boolean, default: true },
+  overlayOpacity: { type: [Number, String], default: 0.35 },
+  expandable: { type: Boolean, default: true },
+  disabled: { type: Boolean, default: false },
+  /** v-model:active */
+  active: { type: Boolean, default: false },
+  bgColor: { type: String, default: '' }
+})
+
+const emit = defineEmits(['trigger', 'select', 'click', 'change', 'update:active'])
+
+const openedLocal = ref(false)
+const isOpen = computed(() => (props.active === true ? true : openedLocal.value))
+
+const listItems = computed(() => (Array.isArray(props.list) ? (props.list as any[]) : []))
+
+const glyph = (name: string) => (name ? iconGlyph(name) : iconGlyph('plus'))
+
+const sizePx = computed(() => {
+  const n = typeof props.size === 'string' ? parseFloat(props.size) : Number(props.size)
+  return !isNaN(n) && n > 0 ? n : 56
+})
+
+const gapPx = computed(() => {
+  const n = typeof props.gap === 'string' ? parseFloat(props.gap) : Number(props.gap)
+  return !isNaN(n) && n >= 0 ? n : 12
+})
+
+const toEdgePx = (v: any, fallbackRpx: number): number => {
+  if (typeof v === 'number') {
+    // 兼容旧用法：较大数字当作 rpx（历史 bottom:140）
+    if (v >= 40) return rpxToPx(v)
+    return v
+  }
+  const s = String(v)
+  if (s.indexOf('px') >= 0) return parseFloat(s) || 0
+  if (s.indexOf('rpx') >= 0) return rpxToPx(parseFloat(s) || 0)
+  const n = parseFloat(s)
+  if (isNaN(n)) return rpxToPx(fallbackRpx)
+  return n >= 40 ? rpxToPx(n) : n
+}
+
+const posKey = computed(() => {
+  const p = String(props.position || 'bottom-right').toLowerCase().replace(/_/g, '-')
+  // 统一别名
+  if (p === 'right-bottom' || p === 'bottom-right') return 'bottom-right'
+  if (p === 'left-bottom' || p === 'bottom-left') return 'bottom-left'
+  if (p === 'right-top' || p === 'top-right') return 'top-right'
+  if (p === 'left-top' || p === 'top-left') return 'top-left'
+  return p
+})
+
+const expandDir = computed(() => {
+  const d = String(props.direction || 'top').toLowerCase()
+  if (d === 'bottom' || d === 'left' || d === 'right' || d === 'top') return d
+  return 'top'
+})
+
+const wrapStyle = computed(() => {
+  const style: Record<string, string> = {
+    zIndex: String(props.zIndex),
+    pointerEvents: 'box-none'
+  }
+  const safe = getSafeAreaBottom()
+  const key = posKey.value
+  if (key.indexOf('bottom') >= 0) {
+    style.bottom = (toEdgePx(props.bottom, 140) + safe) + 'px'
+  } else if (key.indexOf('top') >= 0) {
+    style.top = toEdgePx(props.top, 24) + 'px'
+  }
+  if (key.indexOf('left') >= 0) {
+    style.left = toEdgePx(props.left, 24) + 'px'
+  } else {
+    style.right = toEdgePx(props.right, 24) + 'px'
+  }
+  return style
+})
+
+const clusterStyle = computed(() => {
+  const dir = expandDir.value
+  const style: Record<string, string> = {
+    flexDirection: (dir === 'left' || dir === 'right') ? 'row' : 'column',
+    alignItems: 'center'
+  }
+  if (dir === 'bottom') style.flexDirection = 'column-reverse'
+  if (dir === 'left') style.flexDirection = 'row-reverse'
+  return style
+})
+
+const listBoxStyle = computed(() => {
+  const open = isOpen.value && listItems.value.length > 0
+  return {
+    opacity: open ? '1' : '0',
+    transform: open ? 'scale(1)' : 'scale(0.85)',
+    transitionProperty: 'opacity, transform',
+    transitionDuration: '200ms',
+    transitionTimingFunction: 'ease',
+    pointerEvents: open ? 'auto' : 'none'
+  }
+})
+
+const btnBg = computed(() => props.bgColor || typeColor(props.type, theme.colorPrimary))
+
+const btnStyle = computed(() => ({
+  backgroundColor: btnBg.value,
+  width: sizePx.value + 'px',
+  height: sizePx.value + 'px',
+  borderRadius: '999px',
+  boxShadow: '0 4px 12px rgba(8, 10, 21, 0.18)',
+  opacity: props.disabled ? '0.45' : '1',
+  transform: isOpen.value ? 'rotate(45deg)' : 'rotate(0deg)',
+  transitionProperty: 'transform',
+  transitionDuration: '200ms',
+  transitionTimingFunction: 'ease'
+}))
+
+const btnTextStyle = computed(() => ({
+  color: '#ffffff',
+  fontSize: Math.round(sizePx.value * 0.4) + 'px',
+  fontFamily: ICON_FONT_FAMILY,
+  // 展开时按钮整体已 rotate 45°，close 图标再反转会乱；用 plus 变 × 的视觉即可
+  transform: isOpen.value ? 'rotate(0deg)' : 'rotate(0deg)'
+}))
+
+const subIconStyle = computed(() => ({
+  color: theme.colorPrimary,
+  fontSize: Math.round(sizePx.value * 0.32) + 'px',
+  fontFamily: ICON_FONT_FAMILY
+}))
+
+const subTextStyle = computed(() => ({
+  color: theme.colorTextSecondary,
+  fontSize: '20rpx',
+  marginTop: '4rpx',
+  lines: '1'
+}))
+
+const overlayStyle = computed(() => {
+  const op = Number(props.overlayOpacity)
+  const a = isNaN(op) ? 0.35 : op
+  return {
+    backgroundColor: 'rgba(0,0,0,' + a + ')',
+    zIndex: String(Number(props.zIndex) - 1)
+  }
+})
+
+const subItemStyle = (index: number) => {
+  const dir = expandDir.value
+  const g = gapPx.value
+  const s = Math.round(sizePx.value * 0.82)
+  const style: Record<string, string> = {
+    backgroundColor: theme.colorBgWhite,
+    width: s + 'px',
+    minHeight: s + 'px',
+    borderRadius: '999px',
+    boxShadow: '0 2px 8px rgba(8, 10, 21, 0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: '12rpx',
+    paddingBottom: '12rpx'
+  }
+  // 子项间距：按展开方向加 margin
+  if (dir === 'top') style.marginBottom = g + 'px'
+  else if (dir === 'bottom') style.marginTop = g + 'px'
+  else if (dir === 'left') style.marginRight = g + 'px'
+  else style.marginLeft = g + 'px'
+  return style
+}
+
+const setOpen = (v: boolean) => {
+  openedLocal.value = v
+  emit('update:active', v)
+  emit('change', v)
+}
+
+const closeMenu = () => {
+  if (isOpen.value) setOpen(false)
+}
+
+const onTrigger = () => {
+  if (props.disabled) return
+  if (!props.expandable || listItems.value.length === 0) {
+    emit('click')
+    emit('trigger', false)
+    return
+  }
+  const next = !isOpen.value
+  setOpen(next)
+  emit('trigger', next)
+}
+
+const onSelect = (item: any, index: number) => {
+  if (props.disabled) return
+  emit('select', { item, index, name: item != null ? item.name : undefined })
+  setOpen(false)
+}
+
+watch(() => props.active, (v) => {
+  openedLocal.value = v === true
+})
+</script>
+
+<style>
+@import '../../libs/icon-font.css';
+.u-fab {
+  position: fixed;
+}
+.u-fab__overlay {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+}
+.u-fab__cluster {
+  position: relative;
+  align-items: center;
+  z-index: 1;
+}
+.u-fab__list {
+  align-items: center;
+}
+.u-fab__list--top,
+.u-fab__list--bottom {
+  flex-direction: column;
+  align-items: center;
+}
+.u-fab__list--left,
+.u-fab__list--right {
+  flex-direction: row;
+  align-items: center;
+}
+.u-fab__sub {
+  align-items: center;
+  justify-content: center;
+}
+.u-fab__btn {
+  align-items: center;
+  justify-content: center;
+}
+</style>

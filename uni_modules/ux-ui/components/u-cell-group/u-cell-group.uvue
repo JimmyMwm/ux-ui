@@ -1,0 +1,66 @@
+<template>
+  <view class="u-cell-group">
+    <view v-if="title" class="u-cell-group__title">
+      <text class="u-cell-group__title-text" :style="titleStyle">{{ title }}</text>
+    </view>
+    <view class="u-cell-group__body" :style="bodyStyle">
+      <slot></slot>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  title: { type: String, default: '' },
+  border: { type: Boolean, default: true }
+})
+
+const titleStyle = computed(() => {
+  return {
+    color: theme.colorTips,
+    fontSize: '26rpx',
+    lineHeight: '36rpx'
+  }
+})
+
+const bodyStyle = computed(() => {
+  // 对齐官方：灰底上的通栏白底分组，无大圆角外框；边框仅用顶/底发丝线
+  const style: Record<string, string> = {
+    backgroundColor: theme.colorBgWhite,
+    borderRadius: '0',
+    overflow: 'hidden'
+  }
+  if (props.border) {
+    style.borderTopWidth = '1px'
+    style.borderTopStyle = 'solid'
+    style.borderTopColor = theme.colorBorder
+    style.borderBottomWidth = '1px'
+    style.borderBottomStyle = 'solid'
+    style.borderBottomColor = theme.colorBorder
+  }
+  return style
+})
+</script>
+
+<style lang="scss">
+.u-cell-group {
+  width: 100%;
+  background-color: transparent;
+}
+.u-cell-group__title {
+  padding-left: 30rpx;
+  padding-right: 30rpx;
+  padding-top: 24rpx;
+  padding-bottom: 12rpx;
+  color: var(--color-text-muted, #6B7383);
+  font-size: 26rpx;
+  line-height: 36rpx;
+  background-color: transparent;
+}
+.u-cell-group__body {
+  width: 100%;
+  background-color: var(--color-bg-surface, #ffffff);
+}
+</style>

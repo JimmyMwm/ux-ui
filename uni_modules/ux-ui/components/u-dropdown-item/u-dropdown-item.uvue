@@ -1,0 +1,63 @@
+<template>
+  <view class="u-dropdown-item" @click="onToggle">
+    <text class="u-dropdown-item__title" :style="titleStyle">{{ display }}</text>
+    <text class="u-dropdown-item__arrow" :style="arrowStyle">{{ iconGlyph(opened ? 'chevron-up' : 'chevron-down') }}</text>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  name: { type: String, default: '' },
+  title: { type: String, default: '' },
+  options: { type: Array, default: () => [] },
+  modelValue: { type: [String, Number], default: '' }
+})
+const emit = defineEmits(['update:modelValue', 'change'])
+const parent = inject<any>('uDropdown', null)
+const opened = computed(() => parent != null && typeof parent.isOpen === 'function' ? parent.isOpen(props.name) : false)
+const display = computed(() => {
+  const opts = props.options as any[]
+  for (let i = 0; i < opts.length; i++) {
+    const opt = opts[i]
+    const val = opt != null && typeof opt === 'object' ? (opt.value != null ? opt.value : opt.name) : opt
+    if (val === props.modelValue) {
+      if (opt != null && typeof opt === 'object') return String(opt.text != null ? opt.text : (opt.label != null ? opt.label : val))
+      return String(opt)
+    }
+  }
+  return props.title || '请选择'
+})
+const titleStyle = computed(() => ({
+  color: opened.value ? theme.colorPrimary : theme.colorText,
+  fontSize: '28rpx',
+  fontWeight: opened.value ? '600' : '400'
+}))
+const arrowStyle = computed(() => ({
+  color: opened.value ? theme.colorPrimary : theme.colorTips,
+  fontSize: '24rpx',
+  marginLeft: '8rpx',
+  fontFamily: ICON_FONT_FAMILY
+}))
+const onToggle = () => {
+  if (parent == null || typeof parent.open !== 'function') return
+  parent.open(props.name, props.options, props.modelValue, (opt: any) => {
+    const val = opt != null && typeof opt === 'object' ? (opt.value != null ? opt.value : opt.name) : opt
+    emit('update:modelValue', val)
+    emit('change', val)
+  })
+}
+</script>
+
+<style>
+@import '../../libs/icon-font.css';
+.u-dropdown-item {
+  flex: 1;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  height: 80rpx;
+}
+</style>

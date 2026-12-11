@@ -1,0 +1,193 @@
+<template>
+  <view class="u-index-list" :style="wrapStyle">
+    <scroll-view class="u-index-list__scroll" direction="vertical" :scroll-into-view="intoView" :style="scrollStyle">
+      <slot>
+        <view v-for="(sec, si) in list" :key="si" :id="'u-index-' + indexOf(sec)">
+          <u-index-anchor :index="indexOf(sec)"></u-index-anchor>
+          <view v-for="(item, ii) in dataOf(sec)" :key="ii" class="u-index-list__row" :style="rowStyle" @click="onClick(item, sec)">
+            <text class="u-index-list__row-text" :style="rowTextStyle">{{ nameOf(item) }}</text>
+          </view>
+        </view>
+      </slot>
+    </scroll-view>
+    <view class="u-index-list__side">
+      <view
+        v-for="(letter, li) in letters"
+        :key="li"
+        class="u-index-list__letter"
+        :class="letter === activeLetter ? 'u-index-list__letter--active' : ''"
+        :style="letterWrapStyle(letter)"
+        @click="jump(letter)"
+      >
+        <text class="u-index-list__letter-text" :style="letterTextStyle(letter)">{{ letter }}</text>
+      </view>
+    </view>
+    <view v-if="indicatorShow" class="u-index-list__indicator" :style="indicatorStyle">
+      <text class="u-index-list__indicator-text">{{ activeLetter }}</text>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import UIndexAnchor from '../u-index-anchor/u-index-anchor.uvue'
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  list: { type: Array, default: () => [] },
+  indexList: { type: Array, default: () => [] },
+  height: { type: [Number, String], default: 520 },
+  /** Official inactive / active sidebar colors (active maps to our primary). */
+  inactiveColor: { type: String, default: '' },
+  activeColor: { type: String, default: '' },
+  sticky: { type: Boolean, default: true },
+  customNavHeight: { type: [String, Number], default: 0 }
+})
+const emit = defineEmits(['select', 'click'])
+const intoView = ref('')
+const activeLetter = ref('')
+const indicatorShow = ref(false)
+let indicatorTimer: any = null
+
+const activeFill = computed(() => props.activeColor !== '' ? props.activeColor : theme.colorPrimary)
+
+const wrapStyle = computed(() => {
+  const h = typeof props.height === 'number' ? props.height + 'rpx' : String(props.height)
+  return { height: h, width: '100%' }
+})
+const scrollStyle = computed(() => wrapStyle.value)
+
+const indexOf = (sec: any) => {
+  if (sec == null) return ''
+  if (typeof sec === 'string') return sec
+  return String(sec.index != null ? sec.index : (sec.letter != null ? sec.letter : ''))
+}
+const dataOf = (sec: any) => {
+  if (sec == null || typeof sec !== 'object') return []
+  if (Array.isArray(sec.data)) return sec.data
+  if (Array.isArray(sec.list)) return sec.list
+  return []
+}
+const nameOf = (item: any) => {
+  if (item == null) return ''
+  if (typeof item === 'string') return item
+  return String(item.name != null ? item.name : (item.title != null ? item.title : ''))
+}
+const letters = computed(() => {
+  if ((props.indexList as any[]).length > 0) {
+    const out: string[] = []
+    const arr = props.indexList as any[]
+    for (let i = 0; i < arr.length; i++) out.push(String(arr[i]))
+    return out
+  }
+  const out: string[] = []
+  const arr = props.list as any[]
+  for (let i = 0; i < arr.length; i++) out.push(indexOf(arr[i]))
+  return out
+})
+
+const rowStyle = computed(() => ({
+  borderBottomWidth: '1px',
+  borderBottomStyle: 'solid',
+  borderBottomColor: theme.colorBorder
+}))
+const rowTextStyle = computed(() => ({ color: theme.colorText, fontSize: '30rpx' }))
+
+const letterWrapStyle = (letter: string) => {
+  const active = letter === activeLetter.value
+  return {
+    width: '32rpx',
+    height: '32rpx',
+    borderRadius: '100px',
+    backgroundColor: active ? activeFill.value : 'transparent',
+    marginTop: '2rpx',
+    marginBottom: '2rpx',
+    alignItems: 'center',
+    justifyContent: 'center'
+  }
+}
+const letterTextStyle = (letter: string) => {
+  const active = letter === activeLetter.value
+  return {
+    color: active ? '#ffffff' : (props.inactiveColor || theme.colorTextSecondary),
+    fontSize: '24rpx',
+    lineHeight: '24rpx',
+    textAlign: 'center'
+  }
+}
+
+const indicatorStyle = computed(() => ({
+  backgroundColor: theme.colorBorder
+}))
+
+const jump = (letter: string) => {
+  intoView.value = 'u-index-' + letter
+  activeLetter.value = letter
+  indicatorShow.value = true
+  if (indicatorTimer != null) clearTimeout(indicatorTimer)
+  indicatorTimer = setTimeout(() => {
+    indicatorShow.value = false
+  }, 500)
+  emit('select', letter)
+}
+const onClick = (item: any, sec: any) => emit('click', { item, index: indexOf(sec) })
+
+onBeforeUnmount(() => {
+  if (indicatorTimer != null) clearTimeout(indicatorTimer)
+})
+
+provide('uIndexList', { prefix: 'u-index-' })
+</script>
+
+<style>
+.u-index-list {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+.u-index-list__scroll {
+  width: 100%;
+  height: 100%;
+}
+.u-index-list__row {
+  min-height: 100rpx;
+  justify-content: center;
+  padding-left: 30rpx;
+}
+.u-index-list__side {
+  position: absolute;
+  right: 0;
+  top: 32rpx;
+  bottom: 32rpx;
+  padding-left: 12rpx;
+  padding-right: 12rpx;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+}
+.u-index-list__letter {
+  align-items: center;
+  justify-content: center;
+}
+.u-index-list__indicator {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100rpx;
+  height: 100rpx;
+  margin-left: -50rpx;
+  margin-top: -50rpx;
+  border-radius: 100px 100px 0 100px;
+  transform: rotate(-45deg);
+  align-items: center;
+  justify-content: center;
+  z-index: 4;
+}
+.u-index-list__indicator-text {
+  font-size: 56rpx;
+  line-height: 56rpx;
+  font-weight: bold;
+  color: #ffffff;
+  transform: rotate(45deg);
+  text-align: center;
+}
+</style>

@@ -1,0 +1,300 @@
+<template>
+  <view class="u-table" :style="rootStyle">
+    <view class="u-table__inner">
+      <view class="u-table__header" :style="headerRowStyle">
+        <view
+          class="u-table__th"
+          v-for="(col, ci) in normColumns"
+          :key="'h-' + ci"
+          :style="cellBoxStyle(col, true, ci)"
+        >
+          <text class="u-table__th-text" :style="cellTextStyle(col, true)">{{ col.title }}</text>
+        </view>
+      </view>
+
+      <scroll-view v-if="hasBodyScroll" class="u-table__body" direction="vertical" :style="bodyScrollStyle">
+        <view v-if="dataList.length === 0" class="u-table__empty">
+          <text class="u-table__empty-text" :style="emptyTextStyle">{{ emptyText }}</text>
+        </view>
+        <view
+          v-for="(row, ri) in dataList"
+          :key="rowKeyOf(row, ri)"
+          class="u-table__tr"
+          :style="rowStyle(ri)"
+          @click="onRowClick(row, ri)"
+        >
+          <view
+            class="u-table__td"
+            v-for="(col, ci) in normColumns"
+            :key="'c-' + ri + '-' + ci"
+            :style="cellBoxStyle(col, false, ci)"
+            @click.stop="onCellClick(row, col, ri, ci)"
+          >
+            <text class="u-table__td-text" :style="cellTextStyle(col, false)">{{ cellText(row, col, ri) }}</text>
+          </view>
+        </view>
+      </scroll-view>
+
+      <view v-else class="u-table__body">
+        <view v-if="dataList.length === 0" class="u-table__empty">
+          <text class="u-table__empty-text" :style="emptyTextStyle">{{ emptyText }}</text>
+        </view>
+        <view
+          v-for="(row, ri) in dataList"
+          :key="rowKeyOf(row, ri)"
+          class="u-table__tr"
+          :style="rowStyle(ri)"
+          @click="onRowClick(row, ri)"
+        >
+          <view
+            class="u-table__td"
+            v-for="(col, ci) in normColumns"
+            :key="'c-' + ri + '-' + ci"
+            :style="cellBoxStyle(col, false, ci)"
+            @click.stop="onCellClick(row, col, ri, ci)"
+          >
+            <text class="u-table__td-text" :style="cellTextStyle(col, false)">{{ cellText(row, col, ri) }}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+
+type TableColumn = {
+  title: string
+  key: string
+  align: string
+  fixed: boolean
+  flexGrow: number
+  widthCss: string
+  formatter?: (value: any, row: any, index: number) => string
+}
+
+const props = defineProps({
+  columns: { type: Array, default: () => [] },
+  data: { type: Array, default: () => [] },
+  border: { type: Boolean, default: true },
+  stripe: { type: Boolean, default: true },
+  height: { type: [String, Number], default: '' },
+  maxHeight: { type: [String, Number], default: '' },
+  emptyText: { type: String, default: '暂无数据' },
+  rowKey: { type: String, default: '' },
+  headerBgColor: { type: String, default: '' }
+})
+
+const emit = defineEmits(['rowClick', 'cellClick'])
+
+const dataList = computed(() => (Array.isArray(props.data) ? (props.data as any[]) : []))
+
+const normColumns = computed((): TableColumn[] => {
+  const list = Array.isArray(props.columns) ? (props.columns as any[]) : []
+  const cols: TableColumn[] = []
+  for (let i = 0; i < list.length; i++) {
+    const raw = list[i] || {}
+    const key = raw.key != null ? String(raw.key) : (raw.name != null ? String(raw.name) : String(i))
+    const widthRaw = raw.width
+    let fixed = false
+    let flexGrow = 1
+    let widthCss = ''
+    if (widthRaw == null || widthRaw === '') {
+      fixed = false
+      flexGrow = 1
+      widthCss = ''
+    } else if (typeof widthRaw === 'number') {
+      // 数字 = 弹性权重，整表 width:100% 按权重铺满（不再缩成内容宽）
+      fixed = false
+      flexGrow = widthRaw > 0 ? widthRaw : 1
+      widthCss = ''
+    } else {
+      const s = String(widthRaw)
+      if (s.indexOf('%') >= 0) {
+        fixed = true
+        widthCss = s
+        flexGrow = 0
+      } else if (s.indexOf('rpx') >= 0 || s.indexOf('px') >= 0) {
+        fixed = true
+        widthCss = s
+        flexGrow = 0
+      } else {
+        const n = parseFloat(s)
+        if (!isNaN(n) && n > 0) {
+          fixed = false
+          flexGrow = n
+          widthCss = ''
+        } else {
+          fixed = false
+          flexGrow = 1
+          widthCss = ''
+        }
+      }
+    }
+    cols.push({
+      title: raw.title != null ? String(raw.title) : key,
+      key,
+      align: raw.align || 'left',
+      fixed,
+      flexGrow,
+      widthCss,
+      formatter: typeof raw.formatter === 'function' ? raw.formatter : undefined
+    })
+  }
+  return cols
+})
+
+const toSize = (value: any): string => {
+  if (value == null || value === '') return ''
+  if (typeof value === 'number') return value + 'rpx'
+  return String(value)
+}
+
+const bodyHeight = computed(() => toSize(props.height) || toSize(props.maxHeight))
+const hasBodyScroll = computed(() => bodyHeight.value !== '')
+
+const rootStyle = computed(() => ({
+  width: '100%',
+  borderWidth: props.border ? '1px' : '0',
+  borderStyle: 'solid',
+  borderColor: theme.colorBorder,
+  borderRadius: '8rpx',
+  backgroundColor: theme.colorBgWhite,
+  overflow: 'hidden'
+}))
+
+const headerRowStyle = computed(() => ({
+  width: '100%',
+  backgroundColor: props.headerBgColor || theme.colorBgSubtle,
+  flexDirection: 'row'
+}))
+
+const bodyScrollStyle = computed(() => {
+  const style: Record<string, string> = { width: '100%' }
+  if (props.height !== '' && props.height != null) style.height = toSize(props.height)
+  if (props.maxHeight !== '' && props.maxHeight != null) style.maxHeight = toSize(props.maxHeight)
+  return style
+})
+
+const emptyTextStyle = computed(() => ({
+  color: theme.colorTips,
+  fontSize: '26rpx',
+  textAlign: 'center',
+  width: '100%'
+}))
+
+const cellBoxStyle = (col: TableColumn, isHeader: boolean, index: number) => {
+  const cols = normColumns.value
+  const isLast = index === cols.length - 1
+  const style: Record<string, string> = {
+    paddingLeft: '24rpx',
+    paddingRight: '24rpx',
+    paddingTop: isHeader ? '20rpx' : '18rpx',
+    paddingBottom: isHeader ? '20rpx' : '18rpx',
+    justifyContent: col.align === 'center' ? 'center' : (col.align === 'right' ? 'flex-end' : 'flex-start'),
+    flexDirection: 'row',
+    alignItems: 'center',
+    boxSizing: 'border-box'
+  }
+  if (col.fixed && col.widthCss !== '') {
+    style.width = col.widthCss
+    style.flexGrow = '0'
+    style.flexShrink = '0'
+    style.flexBasis = col.widthCss
+  } else {
+    style.flexGrow = String(col.flexGrow > 0 ? col.flexGrow : 1)
+    style.flexShrink = '1'
+    style.flexBasis = '0%'
+    style.width = '0'
+    style.minWidth = '0'
+  }
+  if (props.border) {
+    style.borderRightWidth = isLast ? '0' : '1px'
+    style.borderRightStyle = 'solid'
+    style.borderRightColor = theme.colorBorder
+    style.borderBottomWidth = '1px'
+    style.borderBottomStyle = 'solid'
+    style.borderBottomColor = theme.colorBorder
+  }
+  return style
+}
+
+const cellTextStyle = (col: TableColumn, isHeader: boolean) => ({
+  color: isHeader ? theme.colorText : theme.colorTextSecondary,
+  fontSize: isHeader ? '28rpx' : '26rpx',
+  fontWeight: isHeader ? '600' : '400',
+  textAlign: col.align || 'left',
+  width: '100%'
+})
+
+const rowStyle = (index: number) => {
+  const style: Record<string, string> = { flexDirection: 'row', width: '100%' }
+  if (props.stripe && index % 2 === 1) style.backgroundColor = theme.colorBgSubtle
+  return style
+}
+
+const cellText = (row: any, col: TableColumn, index: number): string => {
+  const value = row != null ? row[col.key] : ''
+  if (col.formatter != null) {
+    try {
+      return String(col.formatter(value, row, index))
+    } catch (e) {
+      return value != null ? String(value) : ''
+    }
+  }
+  return value != null ? String(value) : ''
+}
+
+const rowKeyOf = (row: any, index: number): string => {
+  if (props.rowKey && row != null && row[props.rowKey] != null) return String(row[props.rowKey])
+  return 'r-' + index
+}
+
+const onRowClick = (row: any, index: number) => {
+  emit('rowClick', { row, index })
+}
+const onCellClick = (row: any, col: TableColumn, rowIndex: number, colIndex: number) => {
+  emit('cellClick', { row, column: col, rowIndex, colIndex, value: row != null ? row[col.key] : null })
+}
+</script>
+
+<style>
+.u-table {
+  width: 100%;
+  overflow: hidden;
+}
+.u-table__inner {
+  width: 100%;
+  flex-direction: column;
+}
+.u-table__header {
+  width: 100%;
+  flex-direction: row;
+  flex-shrink: 0;
+}
+.u-table__body {
+  width: 100%;
+  flex-direction: column;
+}
+.u-table__tr {
+  width: 100%;
+  flex-direction: row;
+}
+.u-table__th,
+.u-table__td {
+  flex-direction: row;
+  align-items: center;
+}
+.u-table__empty {
+  width: 100%;
+  padding-top: 48rpx;
+  padding-bottom: 48rpx;
+  align-items: center;
+  justify-content: center;
+}
+.u-table__empty-text {
+  width: 100%;
+  text-align: center;
+}
+</style>

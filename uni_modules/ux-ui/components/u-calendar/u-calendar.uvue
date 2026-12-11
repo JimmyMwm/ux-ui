@@ -1,0 +1,442 @@
+<template>
+  <u-popup :show="show" position="bottom" :round="true" :overlay="true" :close-on-click-overlay="closeOnClickOverlay" :safe-area-inset-bottom="true" @update:show="onPopupShow">
+    <view class="u-calendar">
+      <view class="u-calendar__toolbar">
+        <text class="u-calendar__btn" :style="cancelStyle" @click="onCancel">{{ cancelText }}</text>
+        <text class="u-calendar__title" :style="titleStyle">{{ title }}</text>
+        <text class="u-calendar__btn" :style="confirmStyle" @click="onConfirm">{{ confirmLabel }}</text>
+      </view>
+      <view class="u-calendar__nav">
+        <text class="u-calendar__nav-btn" :style="navBtnStyle" @click="prevMonth">{{ iconGlyph('chevron-left') }}</text>
+        <text class="u-calendar__month" :style="monthStyle">{{ year }}年{{ month }}月</text>
+        <text class="u-calendar__nav-btn" :style="navBtnStyle" @click="nextMonth">{{ iconGlyph('chevron-right') }}</text>
+      </view>
+      <view class="u-calendar__weeks">
+        <view class="u-calendar__week" v-for="(w, wi) in labels" :key="wi">
+          <text class="u-calendar__week-text" :style="weekStyle">{{ w }}</text>
+        </view>
+      </view>
+      <view class="u-calendar__grid">
+        <view
+          class="u-calendar__cell"
+          v-for="(item, di) in days"
+          :key="di"
+          :style="cellWrapStyle(item)"
+          @click="onSelect(item)"
+        >
+          <view class="u-calendar__day" :style="dayStyle(item)">
+            <text class="u-calendar__day-text" :style="dayTextStyle(item)">{{ dayMainText(item) }}</text>
+            <text v-if="subText(item) !== ''" class="u-calendar__lunar" :style="lunarStyle(item)">{{ subText(item) }}</text>
+          </view>
+        </view>
+      </view>
+      <view v-if="isRange || isMultiple" class="u-calendar__hint">
+        <text class="u-calendar__hint-text" :style="hintStyle">{{ rangeHint }}</text>
+      </view>
+    </view>
+  </u-popup>
+</template>
+
+<script setup lang="ts">
+import { iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+import { theme, onFillText } from '../../libs/theme'
+import { buildMonthCells, dayCount, defaultMaxDate, defaultMinDate, formatDate, parseDateValue, startOfDay, weekLabels } from '../../libs/datetime'
+import { lunarText } from '../../libs/lunar'
+import type { CalendarDay } from '../../libs/datetime'
+import UPopup from '../u-popup/u-popup.uvue'
+
+const props = defineProps({
+  show: { type: Boolean, default: false },
+  modelValue: { type: [Number, String, Array], default: '' },
+  mode: { type: String, default: 'single' },
+  minDate: { type: [Number, String], default: '' },
+  maxDate: { type: [Number, String], default: '' },
+  defaultDate: { type: [Number, String, Array], default: '' },
+  title: { type: String, default: '选择日期' },
+  confirmText: { type: String, default: '确定' },
+  confirmDisabledText: { type: String, default: '确定' },
+  cancelText: { type: String, default: '取消' },
+  startText: { type: String, default: '开始' },
+  endText: { type: String, default: '结束' },
+  weekStart: { type: Number, default: 1 },
+  closeOnClickOverlay: { type: Boolean, default: true },
+  color: { type: String, default: '' },
+  showLunar: { type: Boolean, default: false },
+  maxCount: { type: Number, default: 0 },
+  maxRange: { type: Number, default: 0 },
+  rangePrompt: { type: String, default: '' },
+  showRangePrompt: { type: Boolean, default: true }
+})
+
+const emit = defineEmits(['update:show', 'update:modelValue', 'confirm', 'cancel', 'close', 'over-range'])
+
+const year = ref(new Date().getFullYear())
+const month = ref(new Date().getMonth() + 1)
+const selected = ref<number[]>([])
+
+const min = computed(() => {
+  if (props.minDate === '' || props.minDate == null) return defaultMinDate()
+  return startOfDay(parseDateValue(props.minDate, 'date'))
+})
+
+const max = computed(() => {
+  if (props.maxDate === '' || props.maxDate == null) return defaultMaxDate()
+  return startOfDay(parseDateValue(props.maxDate, 'date'))
+})
+
+const activeColor = computed(() => props.color || theme.colorPrimary)
+
+/** 区间中段 ≈ colorGradient(primary, #fff, 100)[90] (10% primary). */
+const rangeWash = (hex: string) => {
+  let h = (hex || '').replace('#', '')
+  if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2]
+  if (h.length !== 6) return 'rgba(75, 84, 217, 0.12)'
+  const r = parseInt(h.slice(0, 2), 16)
+  const g = parseInt(h.slice(2, 4), 16)
+  const b = parseInt(h.slice(4, 6), 16)
+  const mix = (c: number) => Math.round(c + (255 - c) * 0.9)
+  const to = (n: number) => {
+    const s = n.toString(16)
+    return s.length === 1 ? '0' + s : s
+  }
+  return '#' + to(mix(r)) + to(mix(g)) + to(mix(b))
+}
+const labels = computed(() => weekLabels(props.weekStart || 1))
+const isRange = computed(() => props.mode === 'range')
+const isMultiple = computed(() => props.mode === 'multiple')
+const isSingle = computed(() => !isRange.value && !isMultiple.value)
+
+const days = computed(() => buildMonthCells(year.value, month.value, props.weekStart || 1, min.value, max.value, selected.value, isRange.value))
+
+const canConfirm = computed(() => {
+  if (isRange.value) return selected.value.length >= 2
+  return selected.value.length > 0
+})
+
+const confirmLabel = computed(() => canConfirm.value ? props.confirmText : props.confirmDisabledText)
+
+const rangeHint = computed(() => {
+  if (isMultiple.value) {
+    const n = selected.value.length
+    if (n === 0) return '请选择日期'
+    if (props.maxCount > 0) return '已选 ' + n + ' / ' + props.maxCount + ' 天'
+    return '已选 ' + n + ' 天'
+  }
+  if (!isRange.value) return ''
+  if (selected.value[0] && selected.value[1]) {
+    return formatDate(new Date(selected.value[0]), 'date') + ' 至 ' + formatDate(new Date(selected.value[1]), 'date')
+  }
+  if (selected.value[0]) return '已选开始：' + formatDate(new Date(selected.value[0]), 'date') + '，请选择结束日期'
+  return '请选择开始和结束日期'
+})
+
+const cancelStyle = computed(() => ({ color: theme.colorTips, fontSize: '30rpx' }))
+const confirmStyle = computed(() => ({
+  color: canConfirm.value ? activeColor.value : theme.colorDisabled,
+  fontSize: '30rpx',
+  fontWeight: '600'
+}))
+const titleStyle = computed(() => ({ color: theme.colorText, fontSize: '32rpx', fontWeight: '600' }))
+const navBtnStyle = computed(() => ({ color: theme.colorText, fontSize: '40rpx', fontFamily: ICON_FONT_FAMILY }))
+const monthStyle = computed(() => ({ color: theme.colorText, fontSize: '30rpx', fontWeight: '600' }))
+const weekStyle = computed(() => ({ color: theme.colorTips, fontSize: '24rpx', textAlign: 'center' }))
+const hintStyle = computed(() => ({ color: theme.colorTips, fontSize: '24rpx', textAlign: 'center' }))
+
+const dayMainText = (item: CalendarDay) => {
+  if (isRange.value && item.start && props.startText) return props.startText
+  if (isRange.value && item.end && !item.start && props.endText) return props.endText
+  if (isRange.value && item.start && item.end && props.startText) return props.startText
+  return item.text
+}
+
+const subText = (item: CalendarDay) => {
+  if (!item.current) return ''
+  if (isRange.value && (item.start || item.end)) return item.text
+  if (props.showLunar) return lunarText(item.year, item.month, item.day)
+  return ''
+}
+
+const cellWrapStyle = (item: CalendarDay) => {
+  const style: Record<string, string> = {
+    height: (props.showLunar || isRange.value) ? '88rpx' : '72rpx'
+  }
+  const wash = rangeWash(activeColor.value)
+  if (item.range) style.backgroundColor = wash
+  if (item.start && item.end) {
+    style.backgroundColor = 'transparent'
+  } else if (item.start) {
+    style.backgroundColor = wash
+    style.borderTopLeftRadius = '12rpx'
+    style.borderBottomLeftRadius = '12rpx'
+  } else if (item.end) {
+    style.backgroundColor = wash
+    style.borderTopRightRadius = '12rpx'
+    style.borderBottomRightRadius = '12rpx'
+  }
+  return style
+}
+
+const dayStyle = (item: CalendarDay) => {
+  const style: Record<string, string> = {
+    width: '72rpx',
+    height: '72rpx',
+    borderRadius: '12rpx',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'transparent'
+  }
+  if (item.selected || item.start || item.end) {
+    style.backgroundColor = activeColor.value
+  }
+  // Range ends: square off the inner corners so mid-span wash reads continuous (official --range-start/end-selected).
+  if (isRange.value && item.start && !item.end) {
+    style.borderTopRightRadius = '0'
+    style.borderBottomRightRadius = '0'
+  }
+  if (isRange.value && item.end && !item.start) {
+    style.borderTopLeftRadius = '0'
+    style.borderBottomLeftRadius = '0'
+  }
+  return style
+}
+
+const dayTextStyle = (item: CalendarDay) => {
+  let color = theme.colorText
+  let weight = '400'
+  if (!item.current || item.disabled) color = theme.colorDisabled
+  if (item.today && !(item.selected || item.start || item.end)) {
+    color = activeColor.value
+    weight = '600'
+  }
+  if (item.selected || item.start || item.end) {
+    color = '#ffffff'
+    weight = '600'
+  }
+  return { color, fontSize: '28rpx', fontWeight: weight, textAlign: 'center' }
+}
+
+const lunarStyle = (item: CalendarDay) => {
+  let color = theme.colorTips
+  if (!item.current || item.disabled) color = theme.colorPlaceholder
+  if (item.selected || item.start || item.end) color = onFillText('primary')
+  return { color, fontSize: '20rpx', textAlign: 'center', marginTop: '2rpx' }
+}
+
+const toTimes = (value: any): number[] => {
+  const list: number[] = []
+  const pushOne = (v: any) => {
+    if (v == null || v === '') return
+    list.push(startOfDay(parseDateValue(v, 'date')).getTime())
+  }
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i++) pushOne(value[i])
+  } else {
+    pushOne(value)
+  }
+  return list
+}
+
+const syncFromValue = () => {
+  let list = toTimes(props.modelValue)
+  if (list.length === 0) list = toTimes(props.defaultDate)
+  selected.value = list
+  const base = list[0] != null ? new Date(list[0]) : new Date()
+  year.value = base.getFullYear()
+  month.value = base.getMonth() + 1
+}
+
+watch(() => props.show, (val) => {
+  if (val) syncFromValue()
+})
+
+onMounted(() => syncFromValue())
+
+const shiftMonth = (delta: number) => {
+  let y = year.value
+  let m = month.value + delta
+  if (m < 1) { m = 12; y -= 1 }
+  if (m > 12) { m = 1; y += 1 }
+  year.value = y
+  month.value = m
+}
+
+const prevMonth = () => shiftMonth(-1)
+const nextMonth = () => shiftMonth(1)
+
+const notifyOverRange = () => {
+  const maxR = props.maxRange
+  const tip = props.rangePrompt !== '' ? props.rangePrompt : ('选择天数不能超过 ' + maxR + ' 天')
+  emit('over-range', { maxRange: maxR, message: tip })
+  if (props.showRangePrompt) {
+    try { uni.showToast({ title: tip, icon: 'none' }) } catch (e) {}
+  }
+}
+
+const onSelect = (item: CalendarDay) => {
+  if (item.disabled || !item.current) return
+  const time = startOfDay(new Date(item.date)).getTime()
+  if (isMultiple.value) {
+    const cur = selected.value.slice()
+    const at = cur.indexOf(time)
+    if (at >= 0) {
+      cur.splice(at, 1)
+      selected.value = cur
+      return
+    }
+    if (props.maxCount > 0 && cur.length >= props.maxCount) {
+      const tip = '最多只能选择 ' + props.maxCount + ' 天'
+      emit('over-range', { maxCount: props.maxCount, message: tip })
+      if (props.showRangePrompt) {
+        try { uni.showToast({ title: tip, icon: 'none' }) } catch (e) {}
+      }
+      return
+    }
+    cur.push(time)
+    cur.sort((a, b) => a - b)
+    selected.value = cur
+    return
+  }
+  if (!isRange.value) {
+    selected.value = [time]
+    return
+  }
+  const cur = selected.value
+  if (cur.length === 0 || (cur[0] != null && cur[1] != null)) {
+    selected.value = [time]
+    return
+  }
+  const start = cur[0]
+  const end = time
+  if (props.maxRange > 0 && dayCount(start, end) > props.maxRange) {
+    notifyOverRange()
+    return
+  }
+  if (time < start) selected.value = [time, start]
+  else selected.value = [start, time]
+}
+
+const onPopupShow = (val: boolean) => {
+  emit('update:show', val)
+  if (!val) emit('close')
+}
+
+const onCancel = () => {
+  emit('update:show', false)
+  emit('cancel')
+  emit('close')
+}
+
+const onConfirm = () => {
+  if (!canConfirm.value) return
+  if (isMultiple.value) {
+    const times = selected.value.slice().sort((a, b) => a - b)
+    const texts: string[] = []
+    for (let i = 0; i < times.length; i++) texts.push(formatDate(new Date(times[i]), 'date'))
+    emit('update:modelValue', times)
+    emit('confirm', { value: times, text: texts.join('、'), mode: 'multiple' })
+    emit('update:show', false)
+    return
+  }
+  if (isSingle.value) {
+    const time = selected.value[0]
+    const date = new Date(time)
+    emit('update:modelValue', time)
+    emit('confirm', { value: time, text: formatDate(date, 'date'), mode: 'single' })
+    emit('update:show', false)
+    return
+  }
+  let start = selected.value[0]
+  let end = selected.value[1]
+  if (end < start) { const t = start; start = end; end = t }
+  emit('update:modelValue', [start, end])
+  emit('confirm', {
+    value: [start, end],
+    text: formatDate(new Date(start), 'date') + ' 至 ' + formatDate(new Date(end), 'date'),
+    start,
+    end,
+    mode: 'range'
+  })
+  emit('update:show', false)
+}
+</script>
+
+<style lang="scss">
+@import '../../theme.scss';
+
+.u-calendar {
+  width: 100%;
+  background-color: var(--color-bg-surface, #{$ux-color-bg-white});
+  padding-bottom: 16rpx;
+}
+.u-calendar__toolbar {
+  height: 88rpx;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 24rpx;
+  padding-right: 24rpx;
+}
+.u-calendar__title {
+  flex: 1;
+  text-align: center;
+}
+.u-calendar__btn {
+  width: 120rpx;
+  text-align: center;
+}
+.u-calendar__nav {
+  height: 72rpx;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 32rpx;
+  padding-right: 32rpx;
+}
+.u-calendar__nav-btn {
+  width: 64rpx;
+  text-align: center;
+}
+.u-calendar__weeks {
+  flex-direction: row;
+  padding-left: 12rpx;
+  padding-right: 12rpx;
+  margin-left: 16rpx;
+  margin-right: 16rpx;
+  margin-bottom: 8rpx;
+  border-radius: 12rpx;
+  background-color: var(--color-bg-subtle, #{$ux-color-bg-subtle});
+}
+.u-calendar__week {
+  flex: 1;
+  height: 56rpx;
+  align-items: center;
+  justify-content: center;
+}
+.u-calendar__grid {
+  flex-direction: row;
+  flex-wrap: wrap;
+  padding-left: 12rpx;
+  padding-right: 12rpx;
+}
+.u-calendar__cell {
+  width: 14.28%;
+  height: 72rpx;
+  align-items: center;
+  justify-content: center;
+}
+.u-calendar__day {
+  width: 72rpx;
+  height: 72rpx;
+  align-items: center;
+  justify-content: center;
+}
+.u-calendar__hint {
+  padding-top: 8rpx;
+  padding-bottom: 8rpx;
+  align-items: center;
+}
+</style>
+
+<style>
+@import '../../libs/icon-font.css';
+</style>

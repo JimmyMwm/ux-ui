@@ -1,0 +1,147 @@
+<template>
+  <view v-if="visible" class="u-badge" :class="badgeClass" :style="badgeStyle">
+    <text v-if="!isDotMode" class="u-badge__text" :style="textStyle">{{ displayValue }}</text>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme, typeColor, onFillText } from '../../libs/theme'
+import { cls } from '../../libs/util'
+
+const props = defineProps({
+  value: { type: [String, Number], default: '' },
+  max: { type: [Number, String], default: 99 },
+  dot: { type: Boolean, default: false },
+  isDot: { type: Boolean, default: false },
+  showZero: { type: Boolean, default: false },
+  bgColor: { type: String, default: '' },
+  color: { type: String, default: '' },
+  absolute: { type: Boolean, default: false },
+  type: { type: String, default: 'error' },
+  show: { type: Boolean, default: true },
+  shape: { type: String, default: 'circle' },
+  numberType: { type: String, default: 'overflow' },
+  offset: { type: Array, default: () => [] },
+  inverted: { type: Boolean, default: false }
+})
+
+const isDotMode = computed(() => props.dot || props.isDot)
+
+const maxNum = computed(() => {
+  const n = Number(props.max)
+  return isNaN(n) ? 99 : n
+})
+
+const visible = computed(() => {
+  if (!props.show) return false
+  if (isDotMode.value) return true
+  if (props.value === '' || props.value === null || props.value === undefined) return false
+  if (props.value === 0 || props.value === '0') return props.showZero
+  return true
+})
+
+const displayValue = computed(() => {
+  const raw = props.value
+  const num = Number(raw)
+  const max = maxNum.value
+  if (!isNaN(num)) {
+    if (props.numberType === 'limit') {
+      if (num >= 10000) {
+        const w = num / 10000
+        const s = w >= 10 ? String(Math.round(w)) : (Math.round(w * 100) / 100).toString()
+        return s + 'w'
+      }
+      if (num >= 1000) {
+        const k = num / 1000
+        const s = k >= 10 ? String(Math.round(k)) : (Math.round(k * 100) / 100).toString()
+        return s + 'k'
+      }
+      return String(raw)
+    }
+    if (max >= 0 && num > max) {
+      if (props.numberType === 'ellipsis') return max + '...'
+      return max + '+'
+    }
+  }
+  return String(raw)
+})
+
+const badgeClass = computed(() => {
+  return cls(
+    isDotMode.value ? 'u-badge--dot' : 'u-badge--normal',
+    props.absolute ? 'u-badge--absolute' : '',
+    props.shape === 'horn' ? 'u-badge--horn' : 'u-badge--circle'
+  )
+})
+
+const toneBg = computed(() => props.bgColor || typeColor(props.type, theme.colorError))
+const toneFg = computed(() => props.color !== '' ? props.color : onFillText(props.type))
+
+const badgeStyle = computed(() => {
+  const style: Record<string, string> = {}
+  if (props.inverted) {
+    style.backgroundColor = theme.colorBgWhite
+    style.borderWidth = '2rpx'
+    style.borderStyle = 'solid'
+    style.borderColor = toneBg.value
+  } else {
+    style.backgroundColor = toneBg.value
+  }
+  if (props.absolute) {
+    const off = props.offset as any[]
+    if (off != null && off.length >= 2) {
+      style.top = String(off[0]) + 'rpx'
+      style.right = String(off[1]) + 'rpx'
+    }
+  }
+  return style
+})
+
+const textStyle = computed(() => {
+  return {
+    color: props.inverted ? toneBg.value : toneFg.value,
+    fontSize: '20rpx',
+    lineHeight: '28rpx'
+  }
+})
+</script>
+
+<style lang="scss">
+.u-badge {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.u-badge--normal {
+  min-width: 32rpx;
+  padding-left: 8rpx;
+  padding-right: 8rpx;
+  height: 30rpx;
+}
+.u-badge--circle {
+  border-radius: 200rpx;
+}
+.u-badge--horn {
+  border-top-left-radius: 200rpx;
+  border-top-right-radius: 200rpx;
+  border-bottom-right-radius: 200rpx;
+  border-bottom-left-radius: 0;
+}
+.u-badge--dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 200rpx;
+  padding-left: 0;
+  padding-right: 0;
+}
+.u-badge--absolute {
+  position: absolute;
+  top: -8rpx;
+  right: -8rpx;
+  z-index: 2;
+}
+.u-badge__text {
+  text-align: center;
+}
+</style>

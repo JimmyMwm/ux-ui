@@ -1,0 +1,55 @@
+<template>
+  <view class="u-radio-group" :class="groupClass">
+    <slot></slot>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { cls } from '../../libs/util'
+import type { FormItemHook } from '../../libs/types'
+
+const props = defineProps({
+  modelValue: { type: [String, Number, Boolean], default: '' },
+  disabled: { type: Boolean, default: false },
+  placement: { type: String, default: 'row' },
+  activeColor: { type: String, default: '' },
+  inactiveColor: { type: String, default: '' },
+  size: { type: [String, Number], default: '' },
+  iconSize: { type: [String, Number], default: '' },
+  labelSize: { type: [String, Number], default: '' },
+  labelColor: { type: String, default: '' },
+  shape: { type: String, default: 'circle' }
+})
+
+const emit = defineEmits(['update:modelValue', 'change'])
+const formItem = inject<FormItemHook | null>('uFormItem', null)
+
+const groupClass = computed(() => cls(props.placement === 'column' ? 'u-radio-group--column' : 'u-radio-group--row'))
+
+const isChecked = (name: any) => props.modelValue === name
+
+const select = (name: any) => {
+  if (props.disabled) return
+  emit('update:modelValue', name)
+  emit('change', name)
+  if (formItem != null) formItem.onChange()
+}
+
+provide('uRadioGroup', {
+  props,
+  isChecked,
+  select
+})
+</script>
+
+<style lang="scss">
+.u-radio-group--row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.u-radio-group--column {
+  flex-direction: column;
+  align-items: flex-start;
+}
+</style>

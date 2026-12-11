@@ -1,0 +1,258 @@
+<template>
+  <view v-if="show" class="u-popup" :style="rootStyle">
+    <view v-if="overlay" class="u-popup__overlay" :style="overlayStyle" @click="onOverlayClick"></view>
+    <view class="u-popup__content content-class" :class="contentClass" :style="contentStyle" @click="onContentClick">
+      <slot></slot>
+      <view v-if="closeable" class="u-popup__close" :class="'u-popup__close--' + closeIconPos" @click="close">
+        <text class="u-popup__close-text" :style="closeIconStyle">{{ iconGlyph('close') }}</text>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme, themeTokens } from '../../libs/theme'
+import { cls, getSafeAreaBottom, iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+import { lockUxPopupLayer, unlockUxPopupLayer, uxPopupContainAbsolute } from '../../libs/popup-layer'
+
+defineOptions({
+  externalClasses: ["content-class"]
+})
+
+const props = defineProps({
+  show: { type: Boolean, default: false },
+  position: { type: String, default: 'bottom' },
+  mode: { type: String, default: '' },
+  overlay: { type: Boolean, default: true },
+  round: { type: [Boolean, Number, String], default: true },
+  closeOnClickOverlay: { type: Boolean, default: true },
+  safeAreaInsetBottom: { type: Boolean, default: true },
+  zIndex: { type: Number, default: 10075 },
+  bgColor: { type: String, default: '' },
+  closeable: { type: Boolean, default: false },
+  closeIconPos: { type: String, default: 'top-right' },
+  duration: { type: [String, Number], default: 300 },
+  overlayOpacity: { type: [String, Number], default: 0.5 },
+  overlayStyle: { type: Object, default: () => ({}) },
+  safeAreaInsetTop: { type: Boolean, default: false },
+  zoom: { type: Boolean, default: true }
+})
+
+const emit = defineEmits(['update:show', 'open', 'close'])
+
+const safeBottom = ref(0)
+const closeIconStyle = computed(() => ({
+  color: theme.colorTips,
+  fontSize: '32rpx',
+  lineHeight: '72rpx',
+  textAlign: 'center',
+    fontFamily: ICON_FONT_FAMILY
+  }))
+
+const realPosition = computed(() => props.mode || props.position || 'bottom')
+
+const contentClass = computed(() => cls('u-popup__content--' + realPosition.value))
+
+const radiusValue = computed(() => {
+  if (props.round === false || props.round === 0 || props.round === '0') return '0'
+  if (typeof props.round === 'number') return props.round + 'rpx'
+  if (typeof props.round === 'string' && props.round !== 'true') return props.round
+  return '24rpx'
+})
+
+const contentStyle = computed(() => {
+  const pos = realPosition.value
+  const r = radiusValue.value
+  const style: Record<string, string> = {
+    backgroundColor: props.bgColor || theme.colorBgWhite,
+    borderWidth: '0',
+    borderStyle: 'solid',
+    borderColor: 'transparent'
+  }
+  if (pos === 'center') {
+    style.borderRadius = r
+    style.boxShadow = themeTokens['shadow-lg']
+  } else if (pos === 'top') {
+    style.borderBottomLeftRadius = r
+    style.borderBottomRightRadius = r
+  } else if (pos === 'bottom') {
+    style.borderTopLeftRadius = r
+    style.borderTopRightRadius = r
+    if (props.safeAreaInsetBottom) {
+      style.paddingBottom = safeBottom.value + 'px'
+    }
+  } else if (pos === 'left' || pos === 'right') {
+    style.borderRadius = '0'
+  } else if (pos === 'full' || pos === 'fullscreen') {
+    style.borderRadius = '0'
+    style.top = '0'
+    style.left = '0'
+    style.right = '0'
+    style.bottom = '0'
+    style.width = '100%'
+    style.height = '100%'
+  }
+  // 遮罩与内容是兄弟节点：遮罩必须低于内容，否则会盖住弹层
+  style.zIndex = '1'
+  return style
+})
+
+const rootStyle = computed(() => {
+  const style: Record<string, string> = {
+    zIndex: String(props.zIndex)
+  }
+  // Docs phone preview: stay inside phone-inner (no Teleport; transform ancestors break fixed + picker-view).
+  if (uxPopupContainAbsolute.value) {
+    style.position = 'absolute'
+  }
+  return style
+})
+
+const overlayStyle = computed(() => {
+  const op = Number(props.overlayOpacity)
+  const alpha = isNaN(op) ? 0.5 : op
+  const custom = props.overlayStyle as Record<string, any>
+  const style: Record<string, string> = {
+    backgroundColor: 'rgba(0, 0, 0, ' + alpha + ')',
+    zIndex: '0'
+  }
+  if (custom != null) {
+    const keys = Object.keys(custom)
+    for (let i = 0; i < keys.length; i++) style[keys[i]] = String(custom[keys[i]])
+  }
+  return style
+})
+
+const close = () => {
+  emit('update:show', false)
+  emit('close')
+}
+
+const onOverlayClick = () => {
+  if (props.closeOnClickOverlay) close()
+}
+
+const onContentClick = () => {}
+
+const layerHeld = ref(false)
+const syncLayer = (val: boolean) => {
+  if (val && !layerHeld.value) {
+    lockUxPopupLayer()
+    layerHeld.value = true
+  } else if (!val && layerHeld.value) {
+    unlockUxPopupLayer()
+    layerHeld.value = false
+  }
+}
+
+watch(() => props.show, (val) => {
+  syncLayer(val === true)
+  if (val) {
+    safeBottom.value = getSafeAreaBottom()
+    emit('open')
+  }
+})
+
+onMounted(() => {
+  safeBottom.value = getSafeAreaBottom()
+  syncLayer(props.show === true)
+})
+
+onBeforeUnmount(() => {
+  if (layerHeld.value) {
+    unlockUxPopupLayer()
+    layerHeld.value = false
+  }
+})
+</script>
+
+<style lang="scss">
+.u-popup {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+.u-popup__overlay {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+}
+.u-popup__content {
+  position: absolute;
+  overflow: hidden;
+  z-index: 1;
+}
+.u-popup__content--top {
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+}
+.u-popup__content--bottom {
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+}
+.u-popup__content--left {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 80%;
+  height: 100%;
+}
+.u-popup__content--right {
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 80%;
+  height: 100%;
+}
+.u-popup__content--center {
+  top: 50%;
+  left: 50%;
+  width: 80%;
+  transform: translate(-50%, -50%);
+}
+.u-popup__content--full, .u-popup__content--fullscreen {
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+}
+.u-popup__close {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+}
+.u-popup__close--top-right {
+  top: 10px;
+  right: 10px;
+}
+.u-popup__close--top-left {
+  top: 10px;
+  left: 10px;
+}
+.u-popup__close--bottom-left {
+  bottom: 10px;
+  left: 10px;
+}
+.u-popup__close--bottom-right {
+  bottom: 16rpx;
+  right: 16rpx;
+}
+</style>
+
+<style>
+@import '../../libs/icon-font.css';
+</style>

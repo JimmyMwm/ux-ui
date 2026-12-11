@@ -1,0 +1,86 @@
+<template>
+  <view v-if="visible" class="u-notify" :style="wrapStyle">
+    <text class="u-notify__text" :style="textStyle">{{ message }}</text>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme, typeColor, onFillText } from '../../libs/theme'
+import { getStatusBarHeight } from '../../libs/util'
+import { registerNotify, unregisterNotify } from '../../libs/notify'
+import type { NotifyOptions } from '../../libs/notify'
+
+const visible = ref(false)
+const message = ref('')
+const tipType = ref('primary')
+const customColor = ref('')
+const customBg = ref('')
+const useSafe = ref(true)
+let timer: any = null
+
+const wrapStyle = computed(() => {
+  const safe = useSafe.value ? getStatusBarHeight() : 0
+  const padTop = (safe + 8) + 'px'
+  return {
+    backgroundColor: customBg.value !== '' ? customBg.value : typeColor(tipType.value, theme.colorPrimary),
+    paddingTop: padTop,
+    paddingBottom: '16rpx',
+    paddingLeft: '20rpx',
+    paddingRight: '20rpx',
+    zIndex: '10095'
+  }
+})
+
+const textStyle = computed(() => {
+  return {
+    color: customColor.value !== '' ? customColor.value : onFillText(tipType.value),
+    fontSize: '30rpx',
+    lineHeight: '44rpx',
+    textAlign: 'center'
+  }
+})
+
+const hide = () => {
+  visible.value = false
+  if (timer != null) {
+    clearTimeout(timer)
+    timer = null
+  }
+}
+
+const show = (options: NotifyOptions) => {
+  message.value = options.message != null && options.message !== '' ? String(options.message) : (options.title != null ? String(options.title) : '')
+  tipType.value = options.type != null ? options.type : 'primary'
+  customColor.value = options.color != null ? options.color : ''
+  customBg.value = options.bgColor != null ? options.bgColor : ''
+  useSafe.value = options.safeAreaInsetTop !== false
+  visible.value = true
+  if (timer != null) clearTimeout(timer)
+  const duration = options.duration != null ? options.duration : 3000
+  if (duration > 0) {
+    timer = setTimeout(() => hide(), duration)
+  }
+}
+
+const api = { show, hide }
+onMounted(() => registerNotify(api))
+onUnmounted(() => {
+  if (timer != null) clearTimeout(timer)
+  unregisterNotify(api)
+})
+defineExpose(api)
+</script>
+
+<style>
+.u-notify {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  align-items: center;
+  justify-content: center;
+}
+.u-notify__text {
+  text-align: center;
+}
+</style>

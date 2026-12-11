@@ -1,0 +1,135 @@
+<template>
+  <view class="u-count-down">
+    <slot :timeData="timeData">
+      <text class="u-count-down__text" :style="textStyle">{{ display }}</text>
+    </slot>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  time: { type: [Number, String], default: 0 },
+  format: { type: String, default: 'HH:mm:ss' },
+  autoStart: { type: Boolean, default: true },
+  millisecond: { type: Boolean, default: false },
+  color: { type: String, default: '' },
+  size: { type: [Number, String], default: 15 }
+})
+const emit = defineEmits(['change', 'finish'])
+
+const remain = ref(0)
+let timer: any = null
+let running = false
+
+const toMs = (v: any) => {
+  const n = Number(v)
+  return isNaN(n) ? 0 : Math.max(0, n)
+}
+
+const pad = (n: number, len: number = 2) => {
+  let s = String(Math.floor(n))
+  while (s.length < len) s = '0' + s
+  return s
+}
+
+const timeData = computed(() => {
+  let ms = Math.max(0, remain.value)
+  const days = Math.floor(ms / 86400000)
+  ms = ms % 86400000
+  const hours = Math.floor(ms / 3600000)
+  ms = ms % 3600000
+  const minutes = Math.floor(ms / 60000)
+  ms = ms % 60000
+  const seconds = Math.floor(ms / 1000)
+  const milliseconds = ms % 1000
+  return { days, hours, minutes, seconds, milliseconds }
+})
+
+const display = computed(() => {
+  const t = timeData.value
+  let out = props.format
+  out = out.replace('DD', pad(t.days))
+  out = out.replace('HH', pad(t.hours))
+  out = out.replace('mm', pad(t.minutes))
+  out = out.replace('ss', pad(t.seconds))
+  out = out.replace('SSS', pad(t.milliseconds, 3))
+  out = out.replace('SS', pad(Math.floor(t.milliseconds / 10)))
+  return out
+})
+
+const textStyle = computed(() => {
+  const sz = typeof props.size === 'number'
+    ? (props.size * 2) + 'rpx'
+    : (String(props.size).indexOf('px') >= 0 || String(props.size).indexOf('rpx') >= 0 ? String(props.size) : props.size + 'px')
+  return {
+    color: props.color || theme.colorText,
+    fontSize: sz
+  }
+})
+
+const clearTimer = () => {
+  if (timer != null) {
+    clearInterval(timer)
+    timer = null
+  }
+  running = false
+}
+
+const emitChange = () => emit('change', timeData.value)
+
+const tick = () => {
+  const step = props.millisecond ? 32 : 100
+  remain.value = remain.value - step
+  if (remain.value <= 0) {
+    remain.value = 0
+    emitChange()
+    clearTimer()
+    emit('finish')
+    return
+  }
+  emitChange()
+}
+
+const start = () => {
+  if (running) return
+  if (remain.value <= 0) remain.value = toMs(props.time)
+  running = true
+  const interval = props.millisecond ? 32 : 100
+  timer = setInterval(tick, interval)
+  emitChange()
+}
+
+const pause = () => clearTimer()
+
+const reset = () => {
+  clearTimer()
+  remain.value = toMs(props.time)
+  emitChange()
+  if (props.autoStart) start()
+}
+
+watch(() => props.time, (v) => {
+  remain.value = toMs(v)
+  emitChange()
+})
+
+onMounted(() => {
+  remain.value = toMs(props.time)
+  emitChange()
+  if (props.autoStart) start()
+})
+onUnmounted(() => clearTimer())
+defineExpose({ start, pause, reset })
+</script>
+
+<style>
+.u-count-down {
+  flex-direction: row;
+  align-items: center;
+}
+.u-count-down__text {
+  lines: 1;
+}
+</style>

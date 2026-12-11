@@ -1,0 +1,133 @@
+<template>
+  <view class="u-rate" @touchstart="onTouch" @touchmove="onTouch" @mousedown="onMouse" @mousemove="onMouseMove" @mouseup="onMouseUp" @mouseleave="onMouseUp">
+    <text
+      v-for="(item, index) in stars"
+      :key="index"
+      class="u-rate__item"
+      :style="starStyle(index)"
+      @click="onSelect(index + 1)"
+    >{{ starText(index) }}</text>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+import { iconGlyph, isUxIcon, ICON_FONT_FAMILY } from '../../libs/util'
+
+const props = defineProps({
+  modelValue: { type: Number, default: 0 },
+  count: { type: Number, default: 5 },
+  disabled: { type: Boolean, default: false },
+  size: { type: Number, default: 32 },
+  activeColor: { type: String, default: '' },
+  inactiveColor: { type: String, default: '' },
+  allowHalf: { type: Boolean, default: false },
+  readonly: { type: Boolean, default: false },
+  touchable: { type: Boolean, default: true },
+  activeIcon: { type: String, default: 'star-fill' },
+  inactiveIcon: { type: String, default: 'star' },
+  gutter: { type: [String, Number], default: 4 },
+  minCount: { type: Number, default: 0 }
+})
+const emit = defineEmits(['update:modelValue', 'change'])
+const stars = computed(() => {
+  const arr: number[] = []
+  for (let i = 0; i < props.count; i++) arr.push(i)
+  return arr
+})
+const resolveRateIcon = (name: string, fallback: string): string => {
+  if (name !== '' && isUxIcon(name)) return iconGlyph(name)
+  return iconGlyph(fallback)
+}
+const starText = (index: number) => {
+  const v = props.modelValue
+  const on = v >= index + 1 || (props.allowHalf && v >= index + 0.5)
+  if (on) return resolveRateIcon(props.activeIcon, 'star-fill')
+  return resolveRateIcon(props.inactiveIcon, 'star')
+}
+const starStyle = (index: number) => {
+  const on = props.modelValue >= index + 1 || (props.allowHalf && props.modelValue >= index + 0.5)
+  return {
+    color: on ? (props.activeColor || theme.colorWarning) : (props.inactiveColor || theme.colorDisabled),
+    fontSize: props.size + 'rpx',
+    marginRight: (Number(props.gutter) || 4) + 'rpx',
+    fontFamily: ICON_FONT_FAMILY,
+    opacity: (props.disabled || props.readonly) ? 0.6 : 1
+  }
+}
+const locked = computed(() => props.disabled || props.readonly)
+const setValue = (v: number) => {
+  if (locked.value) return
+  let next = v
+  if (next < 0) next = 0
+  if (next > props.count) next = props.count
+  if (next === props.modelValue) return
+  emit('update:modelValue', next)
+  emit('change', next)
+}
+const onSelect = (val: number) => {
+  if (props.disabled || props.readonly) return
+  let v = val
+  if (v < props.minCount) v = props.minCount
+  emit('update:modelValue', v)
+  emit('change', v)
+}
+const valueFromTouch = (e: any) => {
+  if (e == null) return props.modelValue
+  let pageX = 0
+  let targetX = 0
+  let width = 0
+  if (e.touches != null && e.touches[0] != null) pageX = Number(e.touches[0].pageX || e.touches[0].clientX || 0)
+  else if (e.changedTouches != null && e.changedTouches[0] != null) pageX = Number(e.changedTouches[0].pageX || e.changedTouches[0].clientX || 0)
+  else if (e.pageX != null) pageX = Number(e.pageX)
+  else if (e.clientX != null) pageX = Number(e.clientX)
+  const src = e.currentTarget != null ? e.currentTarget : e.target
+  if (src != null) {
+    if (src.offsetLeft != null) targetX = Number(src.offsetLeft)
+    if (src.offsetWidth != null) width = Number(src.offsetWidth)
+    if (src.getBoundingClientRect != null) {
+      try {
+        const rect = src.getBoundingClientRect()
+        if (rect != null) {
+          targetX = Number(rect.left)
+          width = Number(rect.width)
+        }
+      } catch (err) {}
+    }
+  }
+  if (width <= 0) return props.modelValue
+  const ratio = (pageX - targetX) / width
+  let v = ratio * props.count
+  if (v < 0) v = 0
+  if (v > props.count) v = props.count
+  if (props.allowHalf) v = Math.ceil(v * 2) / 2
+  else v = Math.ceil(v)
+  if (v < 1 && ratio > 0) v = props.allowHalf ? 0.5 : 1
+  return v
+}
+const dragging = ref(false)
+const onTouch = (e: any) => {
+  if (locked.value || !props.touchable) return
+  setValue(valueFromTouch(e))
+}
+const onMouse = (e: any) => {
+  if (locked.value || !props.touchable) return
+  dragging.value = true
+  setValue(valueFromTouch(e))
+}
+const onMouseMove = (e: any) => {
+  if (!dragging.value) return
+  onMouse(e)
+}
+const onMouseUp = () => {
+  dragging.value = false
+}
+</script>
+
+<style>
+@import '../../libs/icon-font.css';
+.u-rate {
+  flex-direction: row;
+  align-items: center;
+}
+</style>

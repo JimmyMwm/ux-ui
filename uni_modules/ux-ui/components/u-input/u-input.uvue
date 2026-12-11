@@ -1,0 +1,273 @@
+<template>
+  <view class="u-input" :class="wrapClass" :style="wrapStyle">
+    <slot name="prefix">
+      <text v-if="prefixIcon !== ''" class="u-input__icon" :style="prefixIconStyleMerged">{{ iconGlyph(prefixIcon) }}</text>
+    </slot>
+    <input
+      class="u-input__field field-class"
+      :style="fieldStyle"
+      :value="String(modelValue ?? '')"
+      :type="inputType"
+      :password="isPassword"
+      :placeholder="placeholder"
+      :placeholder-style="placeholderStyleMerged"
+      :disabled="isDisabled"
+      :maxlength="limit"
+      :confirm-type="confirmType"
+      :confirm-hold="confirmHold"
+      :adjust-position="adjustPosition"
+      :cursor-spacing="Number(cursorSpacing)"
+      :hold-keyboard="holdKeyboard"
+      :focus="focus"
+      @input="onInput"
+      @focus="onFocus"
+      @blur="onBlur"
+      @confirm="onConfirm"
+    />
+    <text v-if="showWordLimit && limit >= 0" class="u-input__count" :style="countStyle">{{ currentLen }}/{{ limit }}</text>
+    <text
+      v-if="password && modelValue !== ''"
+      class="u-input__action"
+      :style="actionStyle"
+      @click="togglePassword"
+    >{{ showPassword ? '隐藏' : '显示' }}</text>
+    <text
+      v-if="clearable && !isDisabled && !readonly && modelValue !== ''"
+      class="u-input__action"
+      :style="clearStyle"
+      @click="onClear"
+    >{{ iconGlyph('close') }}</text>
+    <slot name="suffix">
+      <text v-if="suffixIcon !== ''" class="u-input__icon" :style="suffixIconStyleMerged">{{ iconGlyph(suffixIcon) }}</text>
+    </slot>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+import { cls, iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+import type { FormItemHook } from '../../libs/types'
+
+defineOptions({
+  externalClasses: ["field-class"]
+})
+
+const props = defineProps({
+  modelValue: { type: [String, Number], default: '' },
+  placeholder: { type: String, default: '请输入' },
+  password: { type: Boolean, default: false },
+  clearable: { type: Boolean, default: false },
+  disabled: { type: Boolean, default: false },
+  readonly: { type: Boolean, default: false },
+  type: { type: String, default: 'text' },
+  maxlength: { type: [Number, String], default: -1 },
+  border: { type: [Boolean, String], default: 'surround' },
+  confirmType: { type: String, default: 'done' },
+  color: { type: String, default: '' },
+  error: { type: Boolean, default: false },
+  shape: { type: String, default: 'square' },
+  disabledColor: { type: String, default: '' },
+  inputAlign: { type: String, default: 'left' },
+  fontSize: { type: [String, Number], default: 15 },
+  prefixIcon: { type: String, default: '' },
+  suffixIcon: { type: String, default: '' },
+  prefixIconStyle: { type: Object, default: () => ({}) },
+  suffixIconStyle: { type: Object, default: () => ({}) },
+  focus: { type: Boolean, default: false },
+  showWordLimit: { type: Boolean, default: false },
+  placeholderStyle: { type: String, default: '' },
+  customStyle: { type: Object, default: () => ({}) },
+  confirmHold: { type: Boolean, default: false },
+  adjustPosition: { type: Boolean, default: true },
+  cursorSpacing: { type: [Number, String], default: 30 },
+  holdKeyboard: { type: Boolean, default: false },
+  autoBlur: { type: Boolean, default: false }
+
+})
+
+const emit = defineEmits(['update:modelValue', 'input', 'change', 'focus', 'blur', 'confirm', 'clear'])
+
+const formItem = inject<FormItemHook | null>('uFormItem', null)
+const formError = inject<any>('uFormItemError', null)
+
+const isError = computed(() => {
+  if (props.error) return true
+  if (formError != null && formError.value != null && String(formError.value) !== '') return true
+  return false
+})
+
+const focused = ref(false)
+const showPassword = ref(false)
+const isDisabled = computed(() => props.disabled || props.readonly)
+const isPassword = computed(() => props.password && !showPassword.value)
+const inputType = computed(() => {
+  if (props.password) return 'text'
+  if (props.type === 'password') return 'text'
+  return props.type || 'text'
+})
+const limit = computed(() => {
+  const n = Number(props.maxlength)
+  return isNaN(n) ? -1 : n
+})
+const currentLen = computed(() => String(props.modelValue ?? '').length)
+
+const borderMode = computed(() => {
+  if (props.border === false || props.border === 'none') return 'none'
+  if (props.border === 'bottom') return 'bottom'
+  return 'surround'
+})
+
+const wrapClass = computed(() => cls(
+  'u-input--' + borderMode.value,
+  props.disabled ? 'u-input--disabled' : '',
+  focused.value ? 'u-input--focus' : ''
+))
+
+const lineColor = computed(() => {
+  if (props.disabled) return theme.colorDisabled
+  if (isError.value) return theme.colorError
+  return theme.colorBorder
+})
+
+const fontRpx = computed(() => {
+  const n = Number(props.fontSize)
+  const px = isNaN(n) ? 15 : n
+  return (px * 2) + 'rpx'
+})
+
+const wrapStyle = computed(() => {
+  const style: Record<string, string> = {
+    backgroundColor: props.disabled ? (props.disabledColor || theme.colorDisabledBg) : theme.colorBgWhite,
+    borderColor: lineColor.value
+  }
+  if (borderMode.value === 'none') {
+    style.borderWidth = '0'
+    style.paddingLeft = '0'
+    style.paddingRight = '0'
+  } else if (borderMode.value === 'bottom') {
+    style.borderWidth = '0'
+    style.borderBottomWidth = '2rpx'
+    style.borderBottomStyle = 'solid'
+    style.borderRadius = '0'
+    style.paddingLeft = '0'
+    style.paddingRight = '0'
+  } else {
+    style.borderWidth = '2rpx'
+    style.borderStyle = 'solid'
+    style.borderRadius = props.shape === 'circle' ? '999rpx' : '12rpx'
+  }
+  const custom = props.customStyle as Record<string, any>
+  if (custom != null) {
+    const keys = Object.keys(custom)
+    for (let i = 0; i < keys.length; i++) style[keys[i]] = String(custom[keys[i]])
+  }
+  return style
+})
+
+const fieldStyle = computed(() => ({
+  color: props.disabled ? theme.colorDisabled : (props.color || theme.colorText),
+  fontSize: fontRpx.value,
+  flex: '1',
+  height: '84rpx',
+  lineHeight: '84rpx',
+  textAlign: props.inputAlign === 'center' ? 'center' : (props.inputAlign === 'right' ? 'right' : 'left'),
+  outline: 'none',
+  outlineWidth: '0',
+  boxShadow: 'none',
+  backgroundColor: 'transparent'
+}))
+
+const placeholderStyleMerged = computed(() => {
+  if (props.placeholderStyle !== '') return props.placeholderStyle
+  return 'color: ' + theme.colorPlaceholder + '; font-size: ' + fontRpx.value + ';'
+})
+
+const clearStyle = computed(() => ({ color: theme.colorTips, fontSize: '30rpx', fontFamily: ICON_FONT_FAMILY }))
+const actionStyle = computed(() => ({ color: theme.colorTextSecondary, fontSize: '26rpx', lineHeight: '84rpx', paddingLeft: '16rpx' }))
+const countStyle = computed(() => ({ color: theme.colorTips, fontSize: '24rpx', marginLeft: '16rpx' }))
+
+const mergeIconStyle = (base: Record<string, string>, custom: any) => {
+  const out: Record<string, string> = {}
+  const bk = Object.keys(base)
+  for (let i = 0; i < bk.length; i++) out[bk[i]] = base[bk[i]]
+  if (custom != null) {
+    const keys = Object.keys(custom)
+    for (let i = 0; i < keys.length; i++) out[keys[i]] = String(custom[keys[i]])
+  }
+  return out
+}
+const prefixIconStyleMerged = computed(() => mergeIconStyle({
+  color: theme.colorTips, fontSize: '32rpx', marginRight: '16rpx', fontFamily: ICON_FONT_FAMILY
+}, props.prefixIconStyle))
+const suffixIconStyleMerged = computed(() => mergeIconStyle({
+  color: theme.colorTips, fontSize: '32rpx', marginLeft: '16rpx', fontFamily: ICON_FONT_FAMILY
+}, props.suffixIconStyle))
+
+const emitValue = (value: string) => {
+  if (props.readonly) return
+  emit('update:modelValue', value)
+  emit('input', value)
+  emit('change', value)
+  if (formItem != null) formItem.onChange()
+}
+/** 蒸汽模式不支持 props.formatter 函数；通过 setFormatter / defineExpose 注入 */
+let inputFormatter: ((v: string) => string) | null = null
+const setFormatter = (fn: (v: string) => string) => {
+  inputFormatter = fn
+}
+const applyFormatter = (raw: string): string => {
+  if (inputFormatter == null) return raw
+  try {
+    const out = inputFormatter(raw)
+    return out == null ? raw : String(out)
+  } catch (e) {
+    return raw
+  }
+}
+const onInput = (e: any) => {
+  if (props.readonly) return
+  const value = e && e.detail && e.detail.value != null ? String(e.detail.value) : (typeof e === 'string' ? e : '')
+  emitValue(applyFormatter(value))
+}
+const onFocus = (e: any) => { focused.value = true; emit('focus', e) }
+const onBlur = (e: any) => {
+  focused.value = false
+  emit('blur', e)
+  if (formItem != null) formItem.onBlur()
+}
+const onConfirm = (e: any) => {
+  const value = e && e.detail && e.detail.value != null ? String(e.detail.value) : String(props.modelValue)
+  emit('confirm', value)
+}
+const onClear = () => { emitValue(''); emit('clear') }
+const togglePassword = () => { showPassword.value = !showPassword.value }
+
+defineExpose({
+  setFormatter
+})
+</script>
+
+<style lang="scss">
+.u-input {
+  width: 100%;
+  flex-direction: row;
+  align-items: center;
+  padding-left: 24rpx;
+  padding-right: 24rpx;
+  min-height: 88rpx;
+}
+.u-input--focus {
+  /* 用户要求：不要蓝色聚焦环；保持边框色不变 */
+}
+.u-input__field {
+  flex: 1;
+  min-width: 0;
+  outline: none;
+  border-width: 0;
+  background-color: transparent;
+}
+.u-input__action, .u-input__icon, .u-input__count { flex-shrink: 0; line-height: 84rpx; }
+</style>
+<style>
+@import '../../libs/icon-font.css';
+</style>

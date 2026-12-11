@@ -1,0 +1,266 @@
+<template>
+  <view
+    class="u-button"
+    :class="wrapClass"
+    :style="wrapStyle"
+    @click="onClick"
+    @touchstart="onTouchStart"
+    @touchend="onTouchEnd"
+    @touchcancel="onTouchEnd"
+  >
+    <view class="u-button__inner">
+      <view v-if="loading" class="u-button__spinner" :style="spinnerStyle"></view>
+      <text v-if="icon && !loading" class="u-button__icon" :style="iconStyle">{{ iconText }}</text>
+      <text v-if="displayText || !hasSlotFallback" class="u-button__text text-class" :style="textStyle">{{ displayText }}</text>
+      <slot></slot>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme, typeColor, onFillText, themeTokens } from '../../libs/theme'
+import { cls, iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+
+defineOptions({
+  externalClasses: ["text-class"]
+})
+
+const props = defineProps({
+  type: { type: String, default: 'default' },
+  size: { type: String, default: 'normal' },
+  plain: { type: Boolean, default: false },
+  disabled: { type: Boolean, default: false },
+  loading: { type: Boolean, default: false },
+  loadingText: { type: String, default: '' },
+  loadingMode: { type: String, default: 'spinner' },
+  loadingSize: { type: [String, Number], default: 15 },
+  shape: { type: String, default: 'square' },
+  block: { type: Boolean, default: false },
+  hairline: { type: Boolean, default: false },
+  text: { type: String, default: '' },
+  icon: { type: String, default: '' },
+  iconColor: { type: String, default: '' },
+  color: { type: String, default: '' },
+  hover: { type: Boolean, default: true },
+  throttleTime: { type: [String, Number], default: 0 },
+  customStyle: { type: Object, default: () => ({}) }
+})
+
+const emit = defineEmits(['click'])
+
+const pressed = ref(false)
+const spinAngle = ref(0)
+let spinTimer: any = null
+let lastClickAt = 0
+
+const hasSlotFallback = computed(() => props.text === '')
+const iconText = computed(() => props.icon ? iconGlyph(props.icon) : '')
+
+const color = computed(() => typeColor(props.type, theme.colorText))
+
+const isDefault = computed(() => props.type === 'default' || props.type === '')
+const isLightType = computed(() => isDefault.value)
+const displayText = computed(() => {
+  if (props.loading && props.loadingText) return props.loadingText
+  return props.text
+})
+
+const heightMap: Record<string, string> = {
+  large: '100rpx',
+  normal: '80rpx',
+  small: '60rpx',
+  mini: '44rpx'
+}
+
+const fontMap: Record<string, string> = {
+  large: '32rpx',
+  normal: '28rpx',
+  small: '24rpx',
+  mini: '20rpx'
+}
+
+const padMap: Record<string, string> = {
+  large: '30rpx',
+  normal: '24rpx',
+  small: '16rpx',
+  mini: '16rpx'
+}
+
+const radius = computed(() => {
+  if (props.shape === 'circle') return '999rpx'
+  return '12rpx'
+})
+
+const wrapClass = computed(() => {
+  return cls(
+    props.block ? 'u-button--block' : 'u-button--inline',
+    props.size === 'large' ? 'u-button--large' : '',
+    props.size === 'small' ? 'u-button--small' : '',
+    props.size === 'mini' ? 'u-button--mini' : '',
+    props.hairline ? 'u-button--hairline' : ''
+  )
+})
+
+const bgColor = computed(() => {
+  if (props.plain || isLightType.value) return theme.colorBgWhite
+  if (props.color) return props.color
+  return color.value
+})
+
+const borderColor = computed(() => {
+  if (props.color) return props.color
+  if (isLightType.value) return theme.colorBorder
+  return color.value
+})
+
+const borderWidth = computed(() => props.hairline ? '1rpx' : '2rpx')
+
+const loadingPx = computed(() => {
+  const n = Number(props.loadingSize)
+  return (isNaN(n) ? 15 : n) * 2
+})
+
+const wrapStyle = computed(() => {
+  let opacity = 1
+  if (props.disabled) opacity = 0.5
+  else if (pressed.value && props.hover) opacity = 0.75
+  const base: Record<string, string> = {
+    height: heightMap[props.size] || heightMap.normal,
+    paddingLeft: padMap[props.size] || padMap.normal,
+    paddingRight: padMap[props.size] || padMap.normal,
+    backgroundColor: bgColor.value,
+    borderWidth: borderWidth.value,
+    borderStyle: 'solid',
+    borderColor: borderColor.value,
+    borderRadius: radius.value,
+    opacity: String(opacity)
+  }
+  const custom = props.customStyle as Record<string, any>
+  if (custom != null) {
+    const keys = Object.keys(custom)
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i]
+      base[k] = String(custom[k])
+    }
+  }
+  return base
+})
+
+const textColor = computed(() => {
+  if (props.plain) return isLightType.value ? theme.colorText : (props.color || color.value)
+  if (isLightType.value) return theme.colorText
+  if (props.color && props.color.indexOf('gradient') >= 0) return themeTokens['color-on-primary']
+  return onFillText(props.type)
+})
+
+const textStyle = computed(() => {
+  return {
+    color: textColor.value,
+    fontSize: fontMap[props.size] || fontMap.normal,
+    lineHeight: heightMap[props.size] || heightMap.normal,
+    fontWeight: '500'
+  }
+})
+
+const iconStyle = computed(() => {
+  return {
+    color: props.iconColor || textColor.value,
+    fontSize: fontMap[props.size] || fontMap.normal,
+    marginRight: displayText.value ? '8rpx' : '0',
+    fontFamily: ICON_FONT_FAMILY
+  }
+})
+
+const spinnerStyle = computed(() => {
+  const size = loadingPx.value + 'rpx'
+  return {
+    width: size,
+    height: size,
+    marginRight: '10rpx',
+    borderWidth: '3rpx',
+    borderStyle: 'solid',
+    borderColor: textColor.value,
+    borderTopColor: 'transparent',
+    borderRadius: '999rpx',
+    transform: 'rotate(' + spinAngle.value + 'deg)',
+    opacity: props.loadingMode === 'circle' ? '1' : '0.95'
+  }
+})
+
+const startSpin = () => {
+  stopSpin()
+  spinTimer = setInterval(() => {
+    spinAngle.value = (spinAngle.value + 30) % 360
+  }, 80)
+}
+
+const stopSpin = () => {
+  if (spinTimer != null) {
+    clearInterval(spinTimer)
+    spinTimer = null
+  }
+}
+
+watch(() => props.loading, (val) => {
+  if (val) startSpin()
+  else stopSpin()
+}, { immediate: true })
+
+onBeforeUnmount(() => {
+  stopSpin()
+})
+
+const onTouchStart = () => {
+  if (props.disabled || props.loading) return
+  pressed.value = true
+}
+
+const onTouchEnd = () => {
+  pressed.value = false
+}
+
+const onClick = () => {
+  if (props.disabled || props.loading) return
+  const throttle = Number(props.throttleTime)
+  if (!isNaN(throttle) && throttle > 0) {
+    const now = Date.now()
+    if (now - lastClickAt < throttle) return
+    lastClickAt = now
+  }
+  emit('click')
+}
+</script>
+
+<style lang="scss">
+.u-button {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.u-button--inline {
+  align-self: flex-start;
+}
+.u-button--block {
+  width: 100%;
+  align-self: stretch;
+}
+.u-button__inner {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+.u-button__spinner {
+  flex-shrink: 0;
+}
+.u-button__icon {
+  flex-shrink: 0;
+}
+.u-button__text {
+  text-align: center;
+}
+</style>
+
+<style>
+@import '../../libs/icon-font.css';
+</style>

@@ -1,0 +1,154 @@
+<template>
+  <view v-if="show" class="u-tag" :class="wrapClass" :style="wrapStyle" @click="onClick">
+    <text v-if="iconGlyphText !== ''" class="u-tag__icon" :style="iconStyle">{{ iconGlyphText }}</text>
+    <text class="u-tag__text text-class" :style="textStyle">{{ text }}</text>
+    <text v-if="closable" class="u-tag__close" :style="closeStyle" @click.stop="onClose">{{ closeGlyph }}</text>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { typeColor, theme, onFillText, typeLightColor } from '../../libs/theme'
+import { cls, iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+
+defineOptions({
+  externalClasses: ["text-class"]
+})
+
+const props = defineProps({
+  text: { type: [String, Number], default: '' },
+  type: { type: String, default: 'primary' },
+  plain: { type: Boolean, default: false },
+  size: { type: String, default: 'medium' },
+  closable: { type: Boolean, default: false },
+  shape: { type: String, default: 'square' },
+  plainFill: { type: Boolean, default: false },
+  disabled: { type: Boolean, default: false },
+  bgColor: { type: String, default: '' },
+  color: { type: String, default: '' },
+  borderColor: { type: String, default: '' },
+  closeColor: { type: String, default: '' },
+  name: { type: [String, Number], default: '' },
+  show: { type: Boolean, default: true },
+  icon: { type: String, default: '' }
+})
+
+const emit = defineEmits(['click', 'close'])
+
+const themeColor = computed(() => typeColor(props.type, theme.colorPrimary))
+const borderTone = computed(() => props.borderColor !== '' ? props.borderColor : themeColor.value)
+
+const wrapClass = computed(() => {
+  return cls(
+    props.size === 'mini' ? 'u-tag--mini' : (props.size === 'large' ? 'u-tag--large' : 'u-tag--medium'),
+    props.shape === 'circle' ? 'u-tag--circle' : 'u-tag--square',
+    props.disabled ? 'u-tag--disabled' : ''
+  )
+})
+
+const wrapStyle = computed(() => {
+  let bg = themeColor.value
+  if (props.bgColor !== '') {
+    bg = props.bgColor
+  } else if (props.plain && props.plainFill) {
+    bg = typeLightColor(props.type)
+  } else if (props.plain) {
+    bg = theme.colorBgWhite
+  }
+  return {
+    backgroundColor: bg,
+    borderWidth: '2rpx',
+    borderStyle: 'solid',
+    borderColor: borderTone.value,
+    opacity: props.disabled ? 0.5 : 1
+  }
+})
+
+const fontSize = computed(() => {
+  if (props.size === 'mini') return '24rpx'
+  if (props.size === 'large') return '28rpx'
+  return '26rpx'
+})
+
+const fillText = computed(() => {
+  if (props.color !== '') return props.color
+  return props.plain ? themeColor.value : onFillText(props.type)
+})
+
+const textStyle = computed(() => {
+  return {
+    color: fillText.value,
+    fontSize: fontSize.value,
+    lineHeight: '1.2'
+  }
+})
+
+const iconGlyphText = computed(() => props.icon !== '' ? iconGlyph(props.icon) : '')
+const closeGlyph = iconGlyph('close')
+
+const iconStyle = computed(() => {
+  return {
+    color: fillText.value,
+    fontSize: fontSize.value,
+    marginRight: '6rpx',
+    fontFamily: ICON_FONT_FAMILY,
+    lineHeight: '1'
+  }
+})
+
+const closeStyle = computed(() => {
+  return {
+    color: props.closeColor !== '' ? props.closeColor : fillText.value,
+    fontSize: fontSize.value,
+    marginLeft: '8rpx',
+    fontFamily: ICON_FONT_FAMILY
+  }
+})
+
+const onClick = () => {
+  if (props.disabled) return
+  emit('click', props.name)
+}
+
+const onClose = () => {
+  if (props.disabled) return
+  emit('close', props.name)
+}
+</script>
+
+<style lang="scss">
+@import '../../libs/icon-font.css';
+.u-tag {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+}
+.u-tag--square {
+  border-radius: 6rpx;
+}
+.u-tag--circle {
+  border-radius: 999rpx;
+}
+.u-tag--mini {
+  padding-left: 10rpx;
+  padding-right: 10rpx;
+  height: 36rpx;
+}
+.u-tag--medium {
+  padding-left: 16rpx;
+  padding-right: 16rpx;
+  height: 44rpx;
+}
+.u-tag--large {
+  padding-left: 20rpx;
+  padding-right: 20rpx;
+  height: 56rpx;
+}
+.u-tag__icon,
+.u-tag__close {
+  line-height: 1;
+}
+.u-tag--disabled {
+  /* opacity handled inline for vapor */
+}
+</style>

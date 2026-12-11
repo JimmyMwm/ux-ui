@@ -1,0 +1,55 @@
+<template>
+  <view class="u-grid" :style="wrapStyle" @click="onWrapClick">
+    <slot></slot>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  col: { type: [Number, String], default: 3 },
+  border: { type: Boolean, default: true },
+  align: { type: String, default: 'left' },
+  gap: { type: [Number, String], default: 0 }
+})
+const emit = defineEmits(['click'])
+
+const colNum = computed(() => {
+  const n = Number(props.col)
+  return isNaN(n) || n <= 0 ? 3 : n
+})
+
+const wrapStyle = computed(() => {
+  const style: Record<string, string> = {
+    justifyContent: props.align === 'center' ? 'center' : (props.align === 'right' ? 'flex-end' : 'flex-start')
+  }
+  if (props.border) {
+    style.borderTopWidth = '1px'
+    style.borderLeftWidth = '1px'
+    style.borderTopStyle = 'solid'
+    style.borderLeftStyle = 'solid'
+    style.borderTopColor = theme.colorBorder
+    style.borderLeftColor = theme.colorBorder
+  }
+  return style
+})
+
+const ctx = {
+  get col() { return colNum.value },
+  get border() { return props.border },
+  get gap() { return props.gap },
+  emitClick: (name: any) => emit('click', name)
+}
+provide('uGrid', ctx)
+
+const onWrapClick = () => {}
+</script>
+
+<style>
+.u-grid {
+  flex-direction: row;
+  flex-wrap: wrap;
+  width: 100%;
+}
+</style>

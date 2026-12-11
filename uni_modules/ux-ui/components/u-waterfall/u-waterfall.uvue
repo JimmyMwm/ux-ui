@@ -1,0 +1,405 @@
+<template>
+  <view class="u-waterfall" :class="'u-waterfall--' + sid">
+    <view class="u-waterfall__col u-waterfall__col--left" :class="'u-waterfall__col-' + sid + '-0'">
+      <slot name="left" :leftList="leftList">
+        <view
+          v-for="(item, index) in leftList"
+          :key="'l-' + keyOf(item, index)"
+          class="u-waterfall__item"
+          :style="cardStyle"
+          @click="onClick(item, index)"
+        >
+          <image
+            v-if="srcOf(item)"
+            class="u-waterfall__img"
+            :src="srcOf(item)"
+            mode="widthFix"
+            @load="onImgLoad"
+            @error="onImgLoad"
+          ></image>
+          <view v-else class="u-waterfall__ph" :style="phStyle(index)"></view>
+          <view class="u-waterfall__body">
+            <text class="u-waterfall__title" :style="titleStyle">{{ titleOf(item) }}</text>
+            <text v-if="descOf(item)" class="u-waterfall__desc" :style="descStyle">{{ descOf(item) }}</text>
+          </view>
+        </view>
+      </slot>
+    </view>
+    <view class="u-waterfall__col u-waterfall__col--right" :class="'u-waterfall__col-' + sid + '-1'">
+      <slot name="right" :rightList="rightList">
+        <view
+          v-for="(item, index) in rightList"
+          :key="'r-' + keyOf(item, index)"
+          class="u-waterfall__item"
+          :style="cardStyle"
+          @click="onClick(item, index)"
+        >
+          <image
+            v-if="srcOf(item)"
+            class="u-waterfall__img"
+            :src="srcOf(item)"
+            mode="widthFix"
+            @load="onImgLoad"
+            @error="onImgLoad"
+          ></image>
+          <view v-else class="u-waterfall__ph" :style="phStyle(index + 1)"></view>
+          <view class="u-waterfall__body">
+            <text class="u-waterfall__title" :style="titleStyle">{{ titleOf(item) }}</text>
+            <text v-if="descOf(item)" class="u-waterfall__desc" :style="descStyle">{{ descOf(item) }}</text>
+          </view>
+        </view>
+      </slot>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  modelValue: { type: Array, default: () => [] },
+  list: { type: Array, default: () => [] },
+  addTime: { type: [Number, String], default: 200 },
+  idKey: { type: String, default: 'id' },
+  srcKey: { type: String, default: 'image' },
+  titleKey: { type: String, default: 'title' },
+  descKey: { type: String, default: 'desc' },
+  gap: { type: [Number, String], default: 8 },
+  borderRadius: { type: [Number, String], default: 8 }
+})
+const emit = defineEmits(['update:modelValue', 'click'])
+
+const sid = 'wf' + String(Date.now()).slice(-5) + String(Math.floor(Math.random() * 900 + 100))
+const leftList = ref<any[]>([])
+const rightList = ref<any[]>([])
+const pending = ref<any[]>([])
+const placedIds = ref<string[]>([])
+const busy = ref(false)
+let timer: any = null
+let measureTimer: any = null
+let leftH = 0
+let rightH = 0
+
+const sourceList = computed(() => {
+  const mv = props.modelValue as any[]
+  if (mv != null && mv.length > 0) return mv
+  const ls = props.list as any[]
+  if (ls != null && ls.length > 0) return ls
+  if (mv != null) return mv
+  return ls != null ? ls : []
+})
+
+const gapRpx = computed(() => {
+  const n = typeof props.gap === 'string' ? parseFloat(props.gap) : Number(props.gap)
+  return !isNaN(n) && n >= 0 ? n : 8
+})
+const radiusRpx = computed(() => {
+  const n = typeof props.borderRadius === 'string' ? parseFloat(props.borderRadius) : Number(props.borderRadius)
+  return !isNaN(n) && n >= 0 ? n : 8
+})
+const addDelay = computed(() => {
+  const n = typeof props.addTime === 'string' ? parseInt(props.addTime) : Number(props.addTime)
+  if (isNaN(n) || n < 0) return 200
+  return n
+})
+
+const keyOf = (item: any, index: number): string => {
+  if (item != null && typeof item === 'object') {
+    const k = props.idKey
+    if (item[k] != null && String(item[k]) !== '') return String(item[k])
+    if (item.id != null && String(item.id) !== '') return String(item.id)
+  }
+  return 'i' + index
+}
+
+const srcOf = (item: any) => {
+  if (item == null) return ''
+  if (typeof item === 'string') return item
+  if (item[props.srcKey] != null) return String(item[props.srcKey])
+  if (item.image != null) return String(item.image)
+  if (item.src != null) return String(item.src)
+  return ''
+}
+const titleOf = (item: any) => {
+  if (item == null) return ''
+  if (typeof item === 'string') return item
+  if (item[props.titleKey] != null) return String(item[props.titleKey])
+  if (item.title != null) return String(item.title)
+  return ''
+}
+const descOf = (item: any) => {
+  if (item == null || typeof item === 'string') return ''
+  if (item[props.descKey] != null) return String(item[props.descKey])
+  return item.desc != null ? String(item.desc) : ''
+}
+
+const cardStyle = computed(() => ({
+  backgroundColor: theme.colorBgWhite,
+  marginBottom: (gapRpx.value * 2) + 'rpx',
+  borderRadius: radiusRpx.value + 'rpx',
+  overflow: 'hidden',
+  borderWidth: '1px',
+  borderStyle: 'solid',
+  borderColor: theme.colorBorder
+}))
+const titleStyle = computed(() => ({
+  color: theme.colorText,
+  fontSize: '28rpx',
+  fontWeight: '500',
+  lineHeight: '40rpx'
+}))
+const descStyle = computed(() => ({
+  color: theme.colorTips,
+  fontSize: '24rpx',
+  lineHeight: '34rpx',
+  marginTop: '6rpx'
+}))
+const PH_COLORS = ['#F2F6FD', '#E7F8FD', '#EFF1F5', '#EFFAF3', '#FFF8EC', '#FEF4F3']
+const PH_HEIGHTS = [160, 220, 180, 200, 240, 170]
+const phStyle = (index: number) => {
+  const i = index >= 0 ? index : 0
+  return {
+    backgroundColor: PH_COLORS[i % PH_COLORS.length],
+    height: PH_HEIGHTS[i % PH_HEIGHTS.length] + 'rpx'
+  }
+}
+
+const queryRect = (selector: string): Promise<any> => {
+  return new Promise((resolve) => {
+    try {
+      const inst = getCurrentInstance()
+      let q: any = uni.createSelectorQuery()
+      if (inst != null && (inst as any).proxy != null && typeof q.in === 'function') {
+        q = q.in((inst as any).proxy)
+      }
+      q.select(selector).boundingClientRect((rect: any) => {
+        resolve(rect)
+      }).exec()
+    } catch (e) {
+      resolve(null)
+    }
+  })
+}
+
+const measureColumns = async () => {
+  const left = await queryRect('.u-waterfall__col-' + sid + '-0')
+  const right = await queryRect('.u-waterfall__col-' + sid + '-1')
+  // Under docs phone-inner transform:scale, both rects share the same scale —
+  // comparing them still picks the shorter column correctly.
+  const lh = left != null && left.height != null ? Number(left.height) : 0
+  const rh = right != null && right.height != null ? Number(right.height) : 0
+  leftH = !isNaN(lh) && lh > 0 ? lh : leftH
+  rightH = !isNaN(rh) && rh > 0 ? rh : rightH
+}
+
+const scheduleMeasure = () => {
+  if (measureTimer != null) clearTimeout(measureTimer)
+  measureTimer = setTimeout(() => {
+    measureTimer = null
+    measureColumns()
+  }, 32)
+}
+
+const onImgLoad = () => {
+  scheduleMeasure()
+}
+
+const pushToColumn = (item: any, toLeft: boolean) => {
+  if (toLeft) {
+    const next: any[] = []
+    for (let i = 0; i < leftList.value.length; i++) next.push(leftList.value[i])
+    next.push(item)
+    leftList.value = next
+  } else {
+    const next: any[] = []
+    for (let i = 0; i < rightList.value.length; i++) next.push(rightList.value[i])
+    next.push(item)
+    rightList.value = next
+  }
+}
+
+const placeOne = async (item: any) => {
+  await measureColumns()
+  const toLeft = leftH <= rightH
+  pushToColumn(item, toLeft)
+  const id = keyOf(item, placedIds.value.length)
+  const ids: string[] = []
+  for (let i = 0; i < placedIds.value.length; i++) ids.push(placedIds.value[i])
+  ids.push(id)
+  placedIds.value = ids
+  await nextTick()
+  await measureColumns()
+}
+
+const processQueue = () => {
+  if (busy.value) return
+  if (pending.value.length === 0) return
+  busy.value = true
+  const item = pending.value[0]
+  const rest: any[] = []
+  for (let i = 1; i < pending.value.length; i++) rest.push(pending.value[i])
+  pending.value = rest
+  placeOne(item).then(() => {
+    const delay = addDelay.value
+    if (timer != null) clearTimeout(timer)
+    timer = setTimeout(() => {
+      timer = null
+      busy.value = false
+      processQueue()
+    }, delay)
+  }).catch(() => {
+    busy.value = false
+    processQueue()
+  })
+}
+
+const enqueueMissing = () => {
+  const arr = sourceList.value as any[]
+  const have: Record<string, boolean> = {}
+  for (let i = 0; i < placedIds.value.length; i++) have[placedIds.value[i]] = true
+  for (let i = 0; i < pending.value.length; i++) {
+    have[keyOf(pending.value[i], -1 - i)] = true
+  }
+  const add: any[] = []
+  for (let i = 0; i < arr.length; i++) {
+    const id = keyOf(arr[i], i)
+    if (!have[id]) {
+      add.push(arr[i])
+      have[id] = true
+    }
+  }
+  if (add.length === 0) return
+  const next: any[] = []
+  for (let i = 0; i < pending.value.length; i++) next.push(pending.value[i])
+  for (let i = 0; i < add.length; i++) next.push(add[i])
+  pending.value = next
+  processQueue()
+}
+
+const resetInternal = () => {
+  if (timer != null) {
+    clearTimeout(timer)
+    timer = null
+  }
+  busy.value = false
+  pending.value = []
+  placedIds.value = []
+  leftList.value = []
+  rightList.value = []
+  leftH = 0
+  rightH = 0
+}
+
+const syncFromSource = () => {
+  const arr = sourceList.value as any[]
+  // Full replace if source shrank or ids no longer match placed set
+  const srcIds: Record<string, boolean> = {}
+  for (let i = 0; i < arr.length; i++) srcIds[keyOf(arr[i], i)] = true
+  let orphan = false
+  for (let i = 0; i < placedIds.value.length; i++) {
+    if (!srcIds[placedIds.value[i]]) {
+      orphan = true
+      break
+    }
+  }
+  if (orphan || arr.length === 0) {
+    resetInternal()
+  }
+  enqueueMissing()
+}
+
+watch(() => props.modelValue, () => { syncFromSource() }, { deep: true })
+watch(() => props.list, () => { syncFromSource() }, { deep: true })
+
+const emitModel = (arr: any[]) => {
+  emit('update:modelValue', arr)
+}
+
+const clear = () => {
+  resetInternal()
+  emitModel([])
+}
+
+const remove = (id: any) => {
+  const target = String(id)
+  const filterCol = (list: any[]) => {
+    const out: any[] = []
+    for (let i = 0; i < list.length; i++) {
+      if (keyOf(list[i], i) !== target) out.push(list[i])
+    }
+    return out
+  }
+  leftList.value = filterCol(leftList.value)
+  rightList.value = filterCol(rightList.value)
+  const ids: string[] = []
+  for (let i = 0; i < placedIds.value.length; i++) {
+    if (placedIds.value[i] !== target) ids.push(placedIds.value[i])
+  }
+  placedIds.value = ids
+  const src = sourceList.value as any[]
+  const next: any[] = []
+  for (let i = 0; i < src.length; i++) {
+    if (keyOf(src[i], i) !== target) next.push(src[i])
+  }
+  emitModel(next)
+  scheduleMeasure()
+}
+
+const onClick = (item: any, index: number) => {
+  emit('click', { item, index })
+}
+
+onMounted(() => {
+  syncFromSource()
+})
+
+onBeforeUnmount(() => {
+  if (timer != null) clearTimeout(timer)
+  if (measureTimer != null) clearTimeout(measureTimer)
+})
+
+defineExpose({ clear, remove, leftList, rightList })
+</script>
+
+<style>
+.u-waterfall {
+  flex-direction: row;
+  align-items: flex-start;
+  width: 100%;
+}
+.u-waterfall__col {
+  flex: 1;
+  width: 0;
+  flex-direction: column;
+  min-height: 1px;
+}
+.u-waterfall__col--left {
+  padding-right: 8rpx;
+}
+.u-waterfall__col--right {
+  padding-left: 8rpx;
+}
+.u-waterfall__item {
+  overflow: hidden;
+  flex-direction: column;
+  width: 100%;
+}
+.u-waterfall__img {
+  width: 100%;
+}
+.u-waterfall__ph {
+  width: 100%;
+}
+.u-waterfall__body {
+  padding: 12rpx 12rpx 14rpx;
+  flex-direction: column;
+}
+.u-waterfall__title {
+  lines: 2;
+  text-overflow: ellipsis;
+}
+.u-waterfall__desc {
+  lines: 2;
+  text-overflow: ellipsis;
+}
+</style>

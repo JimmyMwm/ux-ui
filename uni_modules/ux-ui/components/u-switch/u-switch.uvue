@@ -1,0 +1,97 @@
+<template>
+  <view class="u-switch" :style="trackStyle" @click="onToggle">
+    <view class="u-switch__thumb" :style="thumbStyle">
+      <text v-if="loading" class="u-switch__loading" :style="loadingStyle">{{ iconGlyph('loading') }}</text>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+import { iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+import type { FormItemHook } from '../../libs/types'
+
+const props = defineProps({
+  modelValue: { type: [Boolean, String, Number], default: false },
+  disabled: { type: Boolean, default: false },
+  loading: { type: Boolean, default: false },
+  asyncChange: { type: Boolean, default: false },
+  activeColor: { type: String, default: '' },
+  inactiveColor: { type: String, default: '' },
+  size: { type: Number, default: 62 },
+  space: { type: Number, default: 4 },
+  activeValue: { type: [Boolean, String, Number], default: true },
+  inactiveValue: { type: [Boolean, String, Number], default: false }
+})
+
+const emit = defineEmits(['update:modelValue', 'change'])
+
+const formItem = inject<FormItemHook | null>('uFormItem', null)
+
+const isOn = computed(() => props.modelValue === props.activeValue || props.modelValue === true)
+
+const trackWidth = computed(() => Math.round(props.size * 1.6))
+const trackHeight = computed(() => props.size)
+const thumb = computed(() => props.size - props.space * 2)
+
+const trackStyle = computed(() => {
+  const bg = isOn.value
+    ? (props.activeColor || theme.colorPrimary)
+    : (props.inactiveColor || theme.colorBorder)
+  return {
+    width: trackWidth.value + 'rpx',
+    height: trackHeight.value + 'rpx',
+    borderRadius: '999rpx',
+    backgroundColor: props.disabled ? theme.colorDisabled : bg,
+    opacity: (props.disabled || props.loading) ? 0.6 : 1,
+    paddingLeft: props.space + 'rpx',
+    paddingRight: props.space + 'rpx'
+  }
+})
+
+const thumbStyle = computed(() => {
+  const left = isOn.value ? (trackWidth.value - thumb.value - props.space * 2) : 0
+  return {
+    width: thumb.value + 'rpx',
+    height: thumb.value + 'rpx',
+    borderRadius: '999rpx',
+    backgroundColor: '#ffffff',
+    marginLeft: left + 'rpx',
+    alignItems: 'center',
+    justifyContent: 'center'
+  }
+})
+
+const loadingStyle = computed(() => ({
+  color: isOn.value ? (props.activeColor || theme.colorPrimary) : theme.colorTips,
+  fontSize: Math.max(18, props.size - 28) + 'rpx',
+  fontFamily: ICON_FONT_FAMILY
+}))
+
+const onToggle = () => {
+  if (props.disabled || props.loading) return
+  const next = isOn.value ? props.inactiveValue : props.activeValue
+  if (props.asyncChange) {
+    emit('change', next)
+    return
+  }
+  emit('update:modelValue', next)
+  emit('change', next)
+  if (formItem != null) formItem.onChange()
+}
+</script>
+
+<style lang="scss">
+.u-switch {
+  flex-direction: row;
+  align-items: center;
+  flex-shrink: 0;
+}
+.u-switch__thumb {
+  flex-shrink: 0;
+}
+</style>
+
+<style>
+@import '../../libs/icon-font.css';
+</style>

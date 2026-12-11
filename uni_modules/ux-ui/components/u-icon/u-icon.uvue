@@ -1,0 +1,59 @@
+<template>
+  <text class="u-icon icon-class" :class="nameClass" :style="iconStyle" @click="onClick">{{ glyph }}</text>
+</template>
+
+<script setup lang="ts">
+import { iconGlyph, iconClassName, ICON_FONT_FAMILY, isUxIcon } from '../../libs/util'
+import { theme } from '../../libs/theme'
+
+defineOptions({
+  externalClasses: ["icon-class"]
+})
+
+const props = defineProps({
+  name: { type: String, default: '' },
+  size: { type: [String, Number], default: 32 },
+  color: { type: String, default: '' },
+  bold: { type: Boolean, default: false }
+})
+const emit = defineEmits(['click'])
+const glyph = computed(() => iconGlyph(props.name))
+const nameClass = computed(() => {
+  if (!isUxIcon(props.name)) return ''
+  return iconClassName(props.name)
+})
+const iconSize = (size: string | number): string => {
+  if (typeof size === 'number') return size + 'rpx'
+  const raw = String(size).trim()
+  if (/^\d+(\.\d+)?$/.test(raw)) return raw + 'rpx'
+  return raw
+}
+
+const iconStyle = computed(() => {
+  const s = iconSize(props.size)
+  if (isUxIcon(props.name)) {
+    return {
+      color: props.color || theme.colorText,
+      fontSize: s,
+      fontWeight: '400',
+      lineHeight: s,
+      fontFamily: ICON_FONT_FAMILY,
+      textAlign: 'center'
+    }
+  }
+  return {
+    color: props.color || theme.colorText,
+    fontSize: s,
+    fontWeight: props.bold ? '700' : '400',
+    lineHeight: s
+  }
+})
+const onClick = () => emit('click')
+</script>
+
+<style>
+@import '../../libs/icon-font.css';
+.u-icon {
+  text-align: center;
+}
+</style>

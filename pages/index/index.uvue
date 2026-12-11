@@ -1,0 +1,109 @@
+<template>
+	<view class="page">
+		<view class="hero">
+			<image class="logo" src="/static/logo.png"></image>
+			<text class="name">ux-ui</text>
+			<text class="tagline">面向 uni-app x 蒸汽模式的移动端组件库</text>
+			<text class="ver">1.6.2</text>
+		</view>
+		<view class="actions">
+			<view class="btn-primary" @click="goDemo">
+				<text class="btn-primary-text">查看组件示例</text>
+			</view>
+			<view class="btn-secondary" @click="goDocs">
+				<text class="btn-secondary-text">打开组件文档</text>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+	const goDemo = () => {
+		uni.navigateTo({ url: '/pages/demo/demo' })
+	}
+	const goDocs = () => {
+		uni.navigateTo({ url: '/pages/docs/docs' })
+	}
+</script>
+
+<style>
+	.page {
+		background-color: var(--color-bg-canvas, #ffffff);
+		padding-left: 48rpx;
+		padding-right: 48rpx;
+		padding-bottom: 80rpx;
+		flex: 1;
+	}
+
+	.hero {
+		align-items: center;
+		padding-top: 160rpx;
+	}
+
+	.logo {
+		height: 160rpx;
+		width: 160rpx;
+		margin-bottom: 32rpx;
+	}
+
+	.name {
+		font-size: 44rpx;
+		font-weight: 600;
+		color: var(--color-text, #1a1c1e);
+		line-height: 60rpx;
+		text-align: center;
+	}
+
+	.tagline {
+		margin-top: 12rpx;
+		font-size: 28rpx;
+		color: var(--color-text-secondary, #6b7280);
+		line-height: 40rpx;
+		text-align: center;
+	}
+
+	.ver {
+		margin-top: 16rpx;
+		font-size: 24rpx;
+		color: var(--color-text-secondary, #6b7280);
+		line-height: 32rpx;
+		text-align: center;
+	}
+
+	.actions {
+		margin-top: 80rpx;
+	}
+
+	.btn-primary {
+		height: 88rpx;
+		background-color: #2A63D4;
+		border-radius: 16rpx;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.btn-primary-text {
+		font-size: 30rpx;
+		font-weight: 600;
+		color: #ffffff;
+	}
+
+	.btn-secondary {
+		margin-top: 24rpx;
+		height: 88rpx;
+		background-color: var(--color-bg-surface, #ffffff);
+		border-radius: 16rpx;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #2A63D4;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.btn-secondary-text {
+		font-size: 30rpx;
+		font-weight: 600;
+		color: #2A63D4;
+	}
+
+</style>

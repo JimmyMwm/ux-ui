@@ -1,0 +1,126 @@
+<template>
+  <u-popup
+    :show="show"
+    position="bottom"
+    :round="round"
+    :close-on-click-overlay="closeOnClickOverlay"
+    :safe-area-inset-bottom="safeAreaInsetBottom"
+    @update:show="onUpdate"
+    @close="onClose"
+  >
+    <view class="u-action-sheet">
+      <view v-if="title || description" class="u-action-sheet__header">
+        <text v-if="title" class="u-action-sheet__title" :style="titleStyle">{{ title }}</text>
+        <text v-if="description" class="u-action-sheet__desc" :style="descStyle">{{ description }}</text>
+      </view>
+      <view
+        v-for="(item, index) in actions"
+        :key="index"
+        class="u-action-sheet__item"
+        :style="itemLine"
+        @click="onSelect(item, index)"
+      >
+        <view v-if="item.loading" class="u-action-sheet__spinner" :style="itemSpinStyle"></view>
+        <text v-else class="u-action-sheet__item-text" :style="itemText(item)">{{ item.name }}</text>
+        <text v-if="item.subname && !item.loading" class="u-action-sheet__sub" :style="subStyle">{{ item.subname }}</text>
+      </view>
+      <view v-if="cancelText" class="u-action-sheet__gap"></view>
+      <view v-if="cancelText" class="u-action-sheet__item u-action-sheet__cancel" @click="onCancel">
+        <text class="u-action-sheet__item-text" :style="cancelStyle">{{ cancelText }}</text>
+      </view>
+    </view>
+  </u-popup>
+</template>
+
+<script setup lang="ts">
+import UPopup from '../u-popup/u-popup.uvue'
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  show: { type: Boolean, default: false },
+  title: { type: String, default: '' },
+  description: { type: String, default: '' },
+  actions: { type: Array, default: () => [] },
+  cancelText: { type: String, default: '取消' },
+  closeOnClickAction: { type: Boolean, default: true },
+  closeOnClickOverlay: { type: Boolean, default: true },
+  safeAreaInsetBottom: { type: Boolean, default: true },
+  round: { type: [Boolean, Number, String], default: true }
+})
+const emit = defineEmits(['update:show', 'select', 'close', 'cancel'])
+const titleStyle = computed(() => ({ color: theme.colorText, fontSize: '32rpx', fontWeight: '600', textAlign: 'center' }))
+const descStyle = computed(() => ({ color: theme.colorTips, fontSize: '24rpx', textAlign: 'center', lineHeight: '36rpx' }))
+const subStyle = computed(() => ({ color: theme.colorTips, fontSize: '24rpx', textAlign: 'center', marginTop: '6rpx' }))
+const itemLine = computed(() => ({
+  borderTopWidth: '2rpx',
+  borderTopStyle: 'solid',
+  borderTopColor: theme.colorBorder
+}))
+const itemText = (item: any) => ({
+  color: item.disabled ? theme.colorDisabled : (item.color || theme.colorText),
+  fontSize: item.fontSize != null ? String(item.fontSize) : '32rpx'
+})
+const cancelStyle = computed(() => ({ color: theme.colorTextSecondary, fontSize: '32rpx' }))
+const itemSpinStyle = computed(() => ({
+  width: '36rpx',
+  height: '36rpx',
+  borderWidth: '4rpx',
+  borderStyle: 'solid',
+  borderColor: theme.colorBorder,
+  borderTopColor: theme.colorTips,
+  borderRadius: '999rpx'
+}))
+const close = () => emit('update:show', false)
+const onUpdate = (v: boolean) => emit('update:show', v)
+const onClose = () => emit('close')
+const onSelect = (item: any, index: number) => {
+  if (item && (item.disabled || item.loading)) return
+  emit('select', { item, index, name: item != null ? item.name : '' })
+  if (props.closeOnClickAction) close()
+}
+const onCancel = () => {
+  emit('cancel')
+  close()
+}
+</script>
+
+<style lang="scss">
+@import '../../theme.scss';
+
+.u-action-sheet {
+  background-color: var(--color-bg-surface, #{$ux-color-bg-white});
+}
+.u-action-sheet__header {
+  padding: 28rpx 32rpx 20rpx 32rpx;
+  align-items: center;
+}
+.u-action-sheet__title {
+  text-align: center;
+}
+.u-action-sheet__desc {
+  text-align: center;
+  margin-top: 8rpx;
+}
+.u-action-sheet__item {
+  min-height: 110rpx;
+  align-items: center;
+  justify-content: center;
+  padding: 24rpx 32rpx;
+}
+.u-action-sheet__item-text {
+  text-align: center;
+}
+.u-action-sheet__sub {
+  text-align: center;
+}
+.u-action-sheet__gap {
+  height: 12rpx;
+  background-color: var(--color-bg-subtle, #F7F8FA);
+}
+.u-action-sheet__cancel {
+  border-top-width: 0;
+}
+.u-action-sheet__spinner {
+  flex-shrink: 0;
+}
+</style>

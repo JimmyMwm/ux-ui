@@ -1,0 +1,99 @@
+<template>
+  <view class="u-collapse-item" :class="disabled ? 'u-collapse-item--disabled' : ''">
+    <view class="u-collapse-item__head" :style="headStyle" @click="onToggle">
+      <text class="u-collapse-item__title" :style="titleStyle">{{ title }}</text>
+      <text v-if="isLink" class="u-collapse-item__arrow" :style="arrowStyle">{{ iconGlyph(open ? 'chevron-up' : 'chevron-down') }}</text>
+    </view>
+    <view v-if="open" class="u-collapse-item__body">
+      <view class="u-collapse-item__content">
+        <slot>
+          <text class="u-collapse-item__text" :style="bodyTextStyle">{{ content }}</text>
+        </slot>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  title: { type: String, default: '' },
+  name: { type: [String, Number], default: '' },
+  disabled: { type: Boolean, default: false },
+  /** Official-compatible: show right arrow */
+  isLink: { type: Boolean, default: true },
+  content: { type: String, default: '' },
+  border: { type: Boolean, default: true }
+})
+const parent = inject<any>('uCollapse', null)
+const open = computed(() => parent != null ? parent.isOpen(props.name) : false)
+const showBorder = computed(() => {
+  const parentBorder = parent != null && parent.border != null ? parent.border !== false : true
+  return props.border && parentBorder
+})
+
+const headStyle = computed(() => {
+  const style: Record<string, string> = {
+    paddingTop: '20rpx',
+    paddingBottom: '20rpx',
+    paddingLeft: '30rpx',
+    paddingRight: '30rpx'
+  }
+  if (showBorder.value) {
+    style.borderBottomWidth = '1px'
+    style.borderBottomStyle = 'solid'
+    style.borderBottomColor = theme.colorBorder
+  }
+  return style
+})
+const titleStyle = computed(() => ({
+  color: props.disabled ? theme.colorDisabled : theme.colorText,
+  fontSize: '30rpx',
+  lineHeight: '44rpx',
+  flex: '1'
+}))
+const arrowStyle = computed(() => ({
+  color: props.disabled ? theme.colorDisabled : theme.colorTips,
+  fontSize: '30rpx',
+  fontFamily: ICON_FONT_FAMILY,
+  marginLeft: '16rpx'
+}))
+const bodyTextStyle = computed(() => ({
+  color: theme.colorTextSecondary,
+  fontSize: '28rpx',
+  lineHeight: '36rpx'
+}))
+
+const onToggle = () => {
+  if (props.disabled || parent == null) return
+  parent.toggle(props.name)
+}
+</script>
+
+<style>
+@import '../../libs/icon-font.css';
+.u-collapse-item {
+  width: 100%;
+  background-color: var(--color-bg-surface, #ffffff);
+}
+.u-collapse-item--disabled {
+  opacity: 0.6;
+}
+.u-collapse-item__head {
+  flex-direction: row;
+  align-items: center;
+  min-height: 44px;
+}
+.u-collapse-item__body {
+  width: 100%;
+  overflow: hidden;
+}
+.u-collapse-item__content {
+  padding: 24rpx 15px;
+}
+.u-collapse-item__text {
+  width: 100%;
+}
+</style>

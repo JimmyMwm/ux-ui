@@ -1,0 +1,126 @@
+<template>
+  <view class="u-dropdown">
+    <view class="u-dropdown__bar" :style="barStyle">
+      <slot></slot>
+    </view>
+    <view v-if="activeName !== ''" class="u-dropdown__mask" @click="close"></view>
+    <view v-if="activeName !== ''" class="u-dropdown__panel" :style="panelStyle">
+      <view v-for="(opt, index) in activeOptions" :key="index" class="u-dropdown__option" :style="optLine" @click="onPick(opt, index)">
+        <text class="u-dropdown__option-text" :style="optText(opt)">{{ labelOf(opt) }}</text>
+        <text v-if="isActive(opt)" class="u-dropdown__check" :style="checkStyle">{{ iconGlyph('check') }}</text>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+import { theme, themeTokens } from '../../libs/theme'
+
+const emit = defineEmits(['open', 'close', 'select'])
+const activeName = ref('')
+const activeOptions = ref<any[]>([])
+const activeValue = ref<any>('')
+let pickHandler: any = null
+
+const barStyle = computed(() => ({
+  backgroundColor: theme.colorBgWhite,
+  borderBottomWidth: '1px',
+  borderBottomStyle: 'solid',
+  borderBottomColor: theme.colorBorder
+}))
+const panelStyle = computed(() => ({
+  backgroundColor: theme.colorBgWhite,
+  boxShadow: themeTokens['shadow-lg'],
+  zIndex: '1'
+}))
+const optLine = computed(() => ({
+  borderBottomWidth: '1px',
+  borderBottomStyle: 'solid',
+  borderBottomColor: theme.colorBorder
+}))
+const checkStyle = computed(() => ({ color: theme.colorPrimary, fontSize: '28rpx', fontFamily: ICON_FONT_FAMILY }))
+const labelOf = (opt: any) => {
+  if (opt == null) return ''
+  if (typeof opt === 'string' || typeof opt === 'number') return String(opt)
+  return String(opt.text != null ? opt.text : (opt.label != null ? opt.label : (opt.name != null ? opt.name : opt.value)))
+}
+const valueOf = (opt: any) => {
+  if (opt == null) return opt
+  if (typeof opt === 'object') return opt.value != null ? opt.value : (opt.name != null ? opt.name : opt.text)
+  return opt
+}
+const isActive = (opt: any) => valueOf(opt) === activeValue.value
+const optText = (opt: any) => ({
+  color: isActive(opt) ? theme.colorPrimary : theme.colorText,
+  fontSize: '30rpx',
+  flex: '1'
+})
+const close = () => {
+  activeName.value = ''
+  activeOptions.value = []
+  pickHandler = null
+  emit('close')
+}
+const open = (name: string, options: any[], value: any, handler: any) => {
+  if (activeName.value === name) {
+    close()
+    return
+  }
+  activeName.value = name
+  activeOptions.value = options
+  activeValue.value = value
+  pickHandler = handler
+  emit('open', name)
+}
+const onPick = (opt: any, index: number) => {
+  emit('select', { name: activeName.value, option: opt, index, value: valueOf(opt) })
+  if (pickHandler != null) pickHandler(opt, index)
+  close()
+}
+const isOpen = (name: string) => activeName.value === name
+provide('uDropdown', { open, close, isOpen })
+</script>
+
+<style lang="scss">
+@import '../../theme.scss';
+
+.u-dropdown {
+  position: relative;
+  width: 100%;
+  z-index: 20;
+}
+.u-dropdown__bar {
+  flex-direction: row;
+  width: 100%;
+  min-height: 80rpx;
+  z-index: 2;
+}
+.u-dropdown__mask {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 80rpx;
+  height: 2000rpx;
+  background-color: var(--color-overlay, #{$ux-color-overlay-medium});
+  z-index: 0;
+}
+.u-dropdown__panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 80rpx;
+  z-index: 1;
+}
+.u-dropdown__option {
+  flex-direction: row;
+  align-items: center;
+  min-height: 100rpx;
+  padding-left: 30rpx;
+  padding-right: 30rpx;
+}
+</style>
+
+<style>
+@import '../../libs/icon-font.css';
+</style>

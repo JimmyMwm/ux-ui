@@ -1,0 +1,249 @@
+<template>
+  <view v-if="visible" class="u-notice-bar" :style="wrapStyle" @click="onClick">
+    <text v-if="showLeftIcon" class="u-notice-bar__icon" :style="iconStyle">{{ leftIcon }}</text>
+    <view class="u-notice-bar__body">
+      <text class="u-notice-bar__text u-notice-bar__text--measure" :style="measureStyle">{{ display }}</text>
+      <view v-if="useMarquee" class="u-notice-bar__marquee" :style="marqueeStyle">
+        <text class="u-notice-bar__text" :style="textStyle">{{ display }}</text>
+        <text class="u-notice-bar__text u-notice-bar__text--gap" :style="textStyle">{{ display }}</text>
+      </view>
+      <text v-else class="u-notice-bar__text" :style="textStyle">{{ display }}</text>
+    </view>
+    <text v-if="mode === 'closable'" class="u-notice-bar__close" :style="iconStyle" @click.stop="onClose">{{ closeIcon }}</text>
+    <text v-else-if="mode === 'link'" class="u-notice-bar__link" :style="iconStyle">{{ linkIcon }}</text>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme, typeColor, typeLightColor } from '../../libs/theme'
+import { iconGlyph as glyphOf, ICON_FONT_FAMILY } from '../../libs/util'
+
+const props = defineProps({
+  text: { type: [String, Array], default: '' },
+  type: { type: String, default: 'warning' },
+  icon: { type: String, default: 'bell' },
+  mode: { type: String, default: '' },
+  speed: { type: Number, default: 80 },
+  color: { type: String, default: '' },
+  bgColor: { type: String, default: '' },
+  direction: { type: String, default: 'row' },
+  step: { type: Boolean, default: false },
+  fontSize: { type: [String, Number], default: 14 },
+  duration: { type: [String, Number], default: 2000 },
+  url: { type: String, default: '' },
+  linkType: { type: String, default: 'navigateTo' }
+})
+const emit = defineEmits(['click', 'close'])
+const visible = ref(true)
+const index = ref(0)
+const offsetX = ref(0)
+let timer: any = null
+let marqueeTimer: any = null
+
+const list = computed(() => {
+  if (Array.isArray(props.text)) return props.text as string[]
+  const s = String(props.text || '')
+  return s !== '' ? [s] : ['']
+})
+
+const display = computed(() => {
+  const arr = list.value
+  if (arr.length === 0) return ''
+  return arr[index.value % arr.length]
+})
+
+const color = computed(() => props.color || typeColor(props.type, theme.colorWarning))
+const wrapStyle = computed(() => ({
+  backgroundColor: props.bgColor || typeLightColor(props.type)
+}))
+const showLeftIcon = computed(() => props.icon !== '' && props.icon !== 'none' && props.icon !== 'false')
+const leftIcon = computed(() => showLeftIcon.value ? glyphOf(props.icon || 'bell') : '')
+const closeIcon = glyphOf('close')
+const linkIcon = glyphOf('arrow')
+const fontPx = computed(() => {
+  const n = Number(props.fontSize)
+  return isNaN(n) ? 14 : n
+})
+const fontRpx = computed(() => (fontPx.value * 2) + 'rpx')
+const iconStyle = computed(() => ({ color: color.value, fontSize: fontRpx.value, fontFamily: ICON_FONT_FAMILY }))
+const textStyle = computed(() => ({ color: color.value, fontSize: fontRpx.value }))
+
+const useMarquee = computed(() => {
+  // 单条横滑：非 column、非 step、且只有一条（或 row 且非 step）
+  if (props.direction === 'column') return false
+  if (props.step) return false
+  if (list.value.length > 1) return false
+  return String(display.value).length > 0
+})
+
+const marqueeStyle = computed(() => ({
+  transform: 'translateX(' + offsetX.value + 'px)',
+  flexDirection: 'row'
+}))
+
+const onClick = () => {
+  if (!visible.value) return
+  emit('click', index.value)
+  if (props.url !== '') {
+    const url = props.url
+    const lt = props.linkType
+    if (lt === 'redirectTo') uni.redirectTo({ url })
+    else if (lt === 'reLaunch') uni.reLaunch({ url })
+    else if (lt === 'switchTab') uni.switchTab({ url })
+    else uni.navigateTo({ url })
+  }
+}
+const onClose = () => {
+  visible.value = false
+  emit('close')
+}
+
+const tickMs = computed(() => {
+  const d = Number(props.duration)
+  if (!isNaN(d) && d > 0) return d
+  return Math.max(1200, props.speed * 30)
+})
+
+const measuredWidth = ref(0)
+const measureStyle = computed(() => ({
+  color: color.value,
+  fontSize: fontRpx.value,
+  position: 'absolute',
+  left: '-9999px',
+  top: '0',
+  opacity: '0',
+  pointerEvents: 'none',
+  whiteSpace: 'nowrap'
+}))
+const estimateTextWidth = () => {
+  // 粗估兜底：中文约 1em，英文约 0.55em
+  const s = String(display.value)
+  let w = 0
+  for (let i = 0; i < s.length; i++) {
+    const code = s.charCodeAt(i)
+    w += code > 255 ? fontPx.value : fontPx.value * 0.55
+  }
+  return Math.max(w + 40, 120)
+}
+const textWidthPx = computed(() => {
+  if (measuredWidth.value > 0) return measuredWidth.value
+  return estimateTextWidth()
+})
+
+const applyMeasuredWidth = (w: number) => {
+  if (w > 0 && Math.abs(w - measuredWidth.value) > 0.5) {
+    measuredWidth.value = w
+  }
+}
+
+const measureTextWidth = () => {
+  // 优先 DOM 实测单份文案宽度；失败则保留字符粗估
+  try {
+    const inst = getCurrentInstance()
+    let q: any = uni.createSelectorQuery()
+    if (inst != null && (inst as any).proxy != null && typeof q.in === 'function') {
+      q = q.in((inst as any).proxy)
+    }
+    q.select('.u-notice-bar__text--measure').boundingClientRect((rect: any) => {
+      if (rect != null && rect.width != null && Number(rect.width) > 0) {
+        applyMeasuredWidth(Number(rect.width))
+      }
+    }).exec()
+  } catch (e) {}
+}
+
+const startMarquee = () => {
+  stopMarquee()
+  offsetX.value = 0
+  measureTextWidth()
+  const gap = 40
+  const pxPerTick = Math.max(1, Math.round(props.speed / 20))
+  marqueeTimer = setInterval(() => {
+    const loop = textWidthPx.value + gap
+    let next = offsetX.value - pxPerTick
+    if (Math.abs(next) >= loop) next = 0
+    offsetX.value = next
+  }, 32)
+}
+const stopMarquee = () => {
+  if (marqueeTimer != null) {
+    clearInterval(marqueeTimer)
+    marqueeTimer = null
+  }
+}
+
+const startRotate = () => {
+  stopRotate()
+  const multi = list.value.length > 1 || props.direction === 'column' || props.step
+  if (multi && list.value.length > 1) {
+    timer = setInterval(() => {
+      index.value = (index.value + 1) % list.value.length
+    }, tickMs.value)
+  }
+}
+const stopRotate = () => {
+  if (timer != null) {
+    clearInterval(timer)
+    timer = null
+  }
+}
+
+watch(useMarquee, (v) => {
+  if (v) startMarquee()
+  else stopMarquee()
+})
+watch(display, () => {
+  measuredWidth.value = 0
+  if (useMarquee.value) startMarquee()
+  else measureTextWidth()
+})
+
+onMounted(() => {
+  startRotate()
+  measureTextWidth()
+  if (useMarquee.value) startMarquee()
+})
+onUnmounted(() => {
+  stopRotate()
+  stopMarquee()
+})
+</script>
+
+<style>
+@import '../../libs/icon-font.css';
+.u-notice-bar {
+  flex-direction: row;
+  align-items: center;
+  padding: 18rpx 24rpx;
+  border-radius: 12rpx;
+}
+.u-notice-bar__icon {
+  margin-right: 10rpx;
+}
+.u-notice-bar__body {
+  flex: 1;
+  overflow: hidden;
+  height: 40rpx;
+  justify-content: center;
+  position: relative;
+}
+.u-notice-bar__text--measure {
+  white-space: nowrap;
+}
+.u-notice-bar__marquee {
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+.u-notice-bar__text {
+  flex-shrink: 0;
+  white-space: nowrap;
+  lines: 1;
+}
+.u-notice-bar__text--gap {
+  margin-left: 80rpx;
+}
+.u-notice-bar__close, .u-notice-bar__link {
+  margin-left: 10rpx;
+}
+</style>

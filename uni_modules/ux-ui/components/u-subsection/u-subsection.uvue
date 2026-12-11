@@ -1,0 +1,236 @@
+<template>
+  <view class="u-subsection" :class="modeClass" :style="wrapStyle">
+    <view class="u-subsection__slider" :style="sliderStyle"></view>
+    <view
+      v-for="(item, index) in items"
+      :key="index"
+      class="u-subsection__item"
+      :style="itemStyle(index)"
+      @click="onSelect(index)"
+    >
+      <text class="u-subsection__text" :style="textStyle(index)">{{ item }}</text>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme, onFillText } from '../../libs/theme'
+
+const props = defineProps({
+  list: { type: Array, default: () => [] },
+  current: { type: [Number, String], default: 0 },
+  activeColor: { type: String, default: '' },
+  inactiveColor: { type: String, default: '' },
+  bgColor: { type: String, default: '' },
+  mode: { type: String, default: 'button' },
+  fontSize: { type: [String, Number], default: 12 },
+  bold: { type: Boolean, default: true },
+  keyName: { type: String, default: 'name' },
+  /** 是否开启动画：滑块从当前项滑到目标项。默认 true */
+  animation: { type: Boolean, default: true },
+  /** 滑块动画时长，单位 ms */
+  duration: { type: [String, Number], default: 280 }
+})
+const emit = defineEmits(['update:current', 'change'])
+
+const currentIndex = computed(() => {
+  const n = Number(props.current)
+  return isNaN(n) ? 0 : n
+})
+const isButton = computed(() => props.mode !== 'subsection')
+const modeClass = computed(() => isButton.value ? 'u-subsection--button' : 'u-subsection--segment')
+
+const items = computed(() => {
+  const arr = props.list as any[]
+  const key = props.keyName || 'name'
+  const out: string[] = []
+  for (let i = 0; i < arr.length; i++) {
+    const it = arr[i]
+    if (it != null && typeof it === 'object') {
+      const v = it[key] != null ? it[key] : (it.name != null ? it.name : (it.label != null ? it.label : ''))
+      out.push(String(v))
+    } else {
+      out.push(String(it))
+    }
+  }
+  return out
+})
+
+const color = computed(() => props.activeColor || theme.colorPrimary)
+const inactive = computed(() => props.inactiveColor || theme.colorText)
+const fontRpx = computed(() => {
+  const n = Number(props.fontSize)
+  return ((isNaN(n) ? 12 : n) * 2) + 'rpx'
+})
+
+const wrapStyle = computed(() => {
+  if (isButton.value) {
+    return {
+      backgroundColor: props.bgColor || theme.colorDisabledBg,
+      borderWidth: '0',
+      borderStyle: 'solid',
+      borderColor: 'transparent',
+      padding: '6rpx'
+    }
+  }
+  return {
+    backgroundColor: theme.colorBgWhite,
+    borderWidth: '2rpx',
+    borderStyle: 'solid',
+    borderColor: color.value,
+    padding: '0'
+  }
+})
+
+const itemCount = computed(() => {
+  const n = items.value.length
+  return n > 0 ? n : 1
+})
+
+/** 滑块位置，单位为「项索引」，可为小数；用 JS 插值，避免 docs phone-inner scale 下 CSS transition 冻结 */
+const sliderPos = ref(0)
+let animTimer: any = null
+
+const clearAnim = () => {
+  if (animTimer != null) {
+    clearInterval(animTimer)
+    animTimer = null
+  }
+}
+
+const easeOutCubic = (t: number): number => {
+  if (t >= 1) return 1
+  if (t <= 0) return 0
+  const inv = 1 - t
+  return 1 - inv * inv * inv
+}
+
+const animDuration = (): number => {
+  const n = Number(props.duration)
+  return isNaN(n) ? 280 : Math.max(0, n)
+}
+
+const snapTo = (target: number) => {
+  clearAnim()
+  sliderPos.value = target
+}
+
+const animateTo = (target: number, instant: boolean) => {
+  if (instant || props.animation !== true || animDuration() <= 0) {
+    snapTo(target)
+    return
+  }
+  const from = sliderPos.value
+  if (Math.abs(from - target) < 0.001) {
+    snapTo(target)
+    return
+  }
+  clearAnim()
+  const dur = animDuration()
+  const started = Date.now()
+  animTimer = setInterval(() => {
+    const t = Math.min(1, (Date.now() - started) / dur)
+    sliderPos.value = from + (target - from) * easeOutCubic(t)
+    if (t >= 1) {
+      snapTo(target)
+    }
+  }, 16)
+}
+
+watch(currentIndex, (n: number) => {
+  animateTo(n, false)
+})
+watch(() => items.value.length, () => {
+  snapTo(currentIndex.value)
+})
+watch(() => props.animation, (on: boolean) => {
+  if (on !== true) snapTo(currentIndex.value)
+})
+onMounted(() => {
+  snapTo(currentIndex.value)
+})
+onUnmounted(() => {
+  clearAnim()
+})
+
+const sliderStyle = computed(() => {
+  const pct = 100 / itemCount.value
+  // 不用 CSS transition：文档预览 transform:scale 会冻结绘制（1.6.27）
+  const style: Record<string, string> = {
+    width: pct + '%',
+    transform: 'translateX(' + (sliderPos.value * 100) + '%)'
+  }
+  if (isButton.value) {
+    style.backgroundColor = theme.colorBgWhite
+    style.borderRadius = '12rpx'
+    style.top = '6rpx'
+    style.bottom = '6rpx'
+    style.left = '6rpx'
+    style.width = 'calc(' + pct + '% - 4rpx)'
+  } else {
+    style.backgroundColor = color.value
+    style.borderRadius = '0'
+    style.top = '0'
+    style.bottom = '0'
+    style.left = '0'
+  }
+  return style
+})
+
+const itemStyle = (index: number) => {
+  const style: Record<string, string> = { flex: '1' }
+  if (!isButton.value && index < items.value.length - 1) {
+    style.borderRightWidth = '2rpx'
+    style.borderRightStyle = 'solid'
+    style.borderRightColor = color.value
+  }
+  return style
+}
+
+const textStyle = (index: number) => {
+  const active = index === currentIndex.value
+  if (isButton.value) {
+    return {
+      color: active ? color.value : inactive.value,
+      fontSize: fontRpx.value,
+      fontWeight: active && props.bold ? '600' : '400'
+    }
+  }
+  return {
+    color: active ? onFillText('primary') : color.value,
+    fontSize: fontRpx.value,
+    fontWeight: active && props.bold ? '600' : '400'
+  }
+}
+
+const onSelect = (index: number) => {
+  if (index === currentIndex.value) return
+  emit('update:current', index)
+  emit('change', index)
+}
+</script>
+
+<style>
+.u-subsection {
+  flex-direction: row;
+  width: 100%;
+  height: 64rpx;
+  border-radius: 16rpx;
+  overflow: hidden;
+  position: relative;
+}
+.u-subsection--button {
+  height: 64rpx;
+}
+.u-subsection__slider {
+  position: absolute;
+  z-index: 0;
+}
+.u-subsection__item {
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  position: relative;
+  z-index: 1;
+}
+</style>

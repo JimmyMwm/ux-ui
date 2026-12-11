@@ -1,0 +1,141 @@
+<template>
+  <view class="u-scroll-list">
+    <scroll-view
+      class="u-scroll-list__scroll"
+      direction="horizontal"
+      :show-scrollbar="false"
+      @scroll="onScroll"
+      @scrolltolower="onRight"
+      @scrolltoupper="onLeft"
+    >
+      <view class="u-scroll-list__inner">
+        <slot></slot>
+      </view>
+    </scroll-view>
+    <view v-if="indicator" class="u-scroll-list__indicator" :style="indicatorWrapStyle">
+      <view class="u-scroll-list__indicator-track" :style="trackStyle">
+        <view class="u-scroll-list__indicator-bar" :style="barStyle"></view>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  indicator: { type: Boolean, default: true },
+  indicatorWidth: { type: [String, Number], default: 50 },
+  indicatorBarWidth: { type: [String, Number], default: 20 },
+  indicatorColor: { type: String, default: '' },
+  indicatorActiveColor: { type: String, default: '' },
+  indicatorStyle: { type: [String, Object], default: '' }
+})
+const emit = defineEmits(['left', 'right', 'scroll'])
+
+const progress = ref(0)
+
+const toPxNum = (v: any, fallback: number) => {
+  if (typeof v === 'number') return v
+  const n = parseFloat(String(v))
+  return isNaN(n) ? fallback : n
+}
+
+const indicatorWrapStyle = computed(() => {
+  const out: Record<string, string> = {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: '12rpx'
+  }
+  const custom = props.indicatorStyle
+  if (custom != null && typeof custom === 'object') {
+    const keys = Object.keys(custom as any)
+    for (let i = 0; i < keys.length; i++) {
+      out[keys[i]] = String((custom as any)[keys[i]])
+    }
+  }
+  return out
+})
+
+const trackStyle = computed(() => ({
+  width: toPxNum(props.indicatorWidth, 50) + 'px',
+  height: '8rpx',
+  borderRadius: '100px',
+  backgroundColor: props.indicatorColor || theme.colorDisabledBg,
+  overflow: 'hidden'
+}))
+
+const barStyle = computed(() => {
+  const track = toPxNum(props.indicatorWidth, 50)
+  const bar = Math.min(track, toPxNum(props.indicatorBarWidth, 20))
+  const max = Math.max(0, track - bar)
+  const left = max * progress.value
+  return {
+    width: bar + 'px',
+    height: '8rpx',
+    borderRadius: '100px',
+    backgroundColor: props.indicatorActiveColor || theme.colorPrimary,
+    transform: 'translateX(' + left + 'px)'
+  }
+})
+
+const onScroll = (e: any) => {
+  emit('scroll', e)
+  try {
+    const d = e != null ? e.detail : null
+    if (d == null) return
+    const scrollLeft = Number(d.scrollLeft || 0)
+    const scrollWidth = Number(d.scrollWidth || 0)
+    const width = Number(d.scrollWidth != null && d.width != null ? d.width : 0)
+    // uni-app x 可能给 scrollWidth / clientWidth；兜底
+    let client = Number((d as any).scrollWidth > 0 && (d as any).clientWidth != null ? (d as any).clientWidth : 0)
+    if (client <= 0 && scrollWidth > 0) {
+      // 无法精确时用经验：用 scrollLeft 相对估算
+      const approx = scrollWidth - scrollLeft
+      client = approx > 0 ? Math.min(approx, scrollWidth) : scrollWidth
+    }
+    const maxScroll = Math.max(1, scrollWidth - (client > 0 ? client : 1))
+    let p = scrollLeft / maxScroll
+    if (p < 0) p = 0
+    if (p > 1) p = 1
+    progress.value = p
+    if (scrollLeft <= 2) emit('left')
+    if (scrollLeft >= maxScroll - 2) emit('right')
+  } catch (err) {}
+}
+
+const onLeft = () => {
+  progress.value = 0
+  emit('left')
+}
+const onRight = () => {
+  progress.value = 1
+  emit('right')
+}
+</script>
+
+<style>
+.u-scroll-list {
+  width: 100%;
+}
+.u-scroll-list__scroll {
+  width: 100%;
+}
+.u-scroll-list__inner {
+  flex-direction: row;
+  align-items: stretch;
+  flex-wrap: nowrap;
+}
+.u-scroll-list__indicator {
+  width: 100%;
+  flex-direction: row;
+}
+.u-scroll-list__indicator-track {
+  position: relative;
+}
+.u-scroll-list__indicator-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+</style>

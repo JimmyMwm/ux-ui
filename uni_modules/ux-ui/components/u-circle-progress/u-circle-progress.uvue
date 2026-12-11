@@ -1,0 +1,115 @@
+<template>
+  <view class="u-circle-progress">
+    <canvas class="u-circle-progress__canvas" :id="canvasId" type="2d" :style="canvasStyle"></canvas>
+    <view class="u-circle-progress__center" :style="centerStyle">
+      <text class="u-circle-progress__text" :style="textStyle">{{ percentText }}</text>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+import { rpxToPx } from '../../libs/util'
+
+const props = defineProps({
+  percentage: { type: Number, default: 0 },
+  width: { type: Number, default: 160 },
+  strokeWidth: { type: Number, default: 16 },
+  activeColor: { type: String, default: '' },
+  inactiveColor: { type: String, default: '' }
+})
+let seq = Date.now() % 100000
+const canvasId = 'ux-cp-' + String(seq) + '-' + String(Math.floor(Math.random() * 10000))
+const pct = computed(() => Math.max(0, Math.min(100, Number(props.percentage))))
+const percentText = computed(() => Math.round(pct.value) + '%')
+const cssPx = computed(() => rpxToPx(props.width))
+const canvasStyle = computed(() => ({
+  width: cssPx.value + 'px',
+  height: cssPx.value + 'px'
+}))
+const centerStyle = computed(() => ({
+  width: cssPx.value + 'px',
+  height: cssPx.value + 'px'
+}))
+const textStyle = computed(() => ({
+  color: theme.colorText,
+  fontSize: Math.max(22, props.width * 0.22) + 'rpx',
+  fontWeight: '700'
+}))
+let ctx: any = null
+let canvasEl: any = null
+const paint = () => {
+  if (ctx == null) return
+  const size = cssPx.value
+  const dpr = (() => {
+    try {
+      const info = uni.getDeviceInfo()
+      const n = info != null ? (info as any).devicePixelRatio : 1
+      return typeof n === 'number' && n > 0 ? n : 1
+    } catch (e) { return 1 }
+  })()
+  if (canvasEl != null) {
+    canvasEl.width = Math.max(1, Math.round(size * dpr))
+    canvasEl.height = Math.max(1, Math.round(size * dpr))
+    if (typeof ctx.scale === 'function') ctx.scale(dpr, dpr)
+  }
+  const lw = rpxToPx(props.strokeWidth)
+  const r = size / 2 - lw / 2
+  const cx = size / 2
+  const cy = size / 2
+  if (typeof ctx.clearRect === 'function') ctx.clearRect(0, 0, size, size)
+  let prevCap: any = null
+  try { prevCap = ctx.lineCap } catch (e) {}
+  try { ctx.lineCap = 'round' } catch (e) {}
+  ctx.beginPath()
+  ctx.arc(cx, cy, r, 0, Math.PI * 2, false)
+  ctx.strokeStyle = props.inactiveColor || theme.colorBorder
+  ctx.lineWidth = lw
+  if (typeof ctx.stroke === 'function') ctx.stroke()
+  const ratio = pct.value / 100
+  if (ratio > 0) {
+    ctx.beginPath()
+    const start = -Math.PI / 2
+    if (ratio >= 1) ctx.arc(cx, cy, r, 0, Math.PI * 2, false)
+    else ctx.arc(cx, cy, r, start, start + Math.PI * 2 * ratio, false)
+    ctx.strokeStyle = props.activeColor || theme.colorPrimary
+    ctx.lineWidth = lw
+    if (typeof ctx.stroke === 'function') ctx.stroke()
+  }
+  try { ctx.lineCap = (prevCap != null && prevCap !== '') ? prevCap : 'butt' } catch (e) {}
+  if (typeof ctx.draw === 'function') ctx.draw()
+}
+const initCanvas = () => {
+  const instance = getCurrentInstance()
+  const proxy = instance != null ? instance.proxy : null
+  uni.createCanvasContextAsync({
+    id: canvasId,
+    component: proxy as any,
+    success: (context: any) => {
+      try {
+        ctx = context.getContext('2d')
+        canvasEl = ctx != null ? ctx.canvas : null
+        paint()
+      } catch (e) {}
+    }
+  })
+}
+watch(() => [props.percentage, props.width, props.strokeWidth, props.activeColor, props.inactiveColor], () => paint())
+onReady(() => initCanvas())
+onMounted(() => nextTick(() => { if (ctx == null) initCanvas() }))
+</script>
+
+<style>
+.u-circle-progress {
+  position: relative;
+  align-items: center;
+  justify-content: center;
+}
+.u-circle-progress__center {
+  position: absolute;
+  left: 0;
+  top: 0;
+  align-items: center;
+  justify-content: center;
+}
+</style>

@@ -1,0 +1,186 @@
+<template>
+  <view class="u-number-box">
+    <view
+      v-if="showMinus"
+      class="u-number-box__btn"
+      :style="minusStyle"
+      @click="changeBy(-step)"
+      @touchstart="onPressStart(-step)"
+      @touchend="onPressEnd"
+      @touchcancel="onPressEnd"
+    >
+      <text class="u-number-box__btn-text" :style="minusTextStyle">{{ iconGlyph('minus') }}</text>
+    </view>
+    <input
+      class="u-number-box__input"
+      type="digit"
+      :value="displayValue"
+      :disabled="disabled || disableInput"
+      :style="inputStyle"
+      @blur="onBlur"
+    />
+    <view
+      class="u-number-box__btn"
+      :style="plusStyle"
+      @click="changeBy(step)"
+      @touchstart="onPressStart(step)"
+      @touchend="onPressEnd"
+      @touchcancel="onPressEnd"
+    >
+      <text class="u-number-box__btn-text" :style="plusTextStyle">{{ iconGlyph('plus') }}</text>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+import { theme } from '../../libs/theme'
+import type { FormItemHook } from '../../libs/types'
+
+const props = defineProps({
+  modelValue: { type: Number, default: 0 },
+  min: { type: Number, default: 0 },
+  max: { type: Number, default: 99 },
+  step: { type: Number, default: 1 },
+  disabled: { type: Boolean, default: false },
+  disableInput: { type: Boolean, default: false },
+  disableLongPress: { type: Boolean, default: false },
+  integer: { type: Boolean, default: false },
+  decimalLength: { type: Number, default: -1 },
+  asyncChange: { type: Boolean, default: false },
+  inputWidth: { type: Number, default: 80 },
+  buttonSize: { type: Number, default: 60 },
+  buttonWidth: { type: Number, default: 0 },
+  buttonRadius: { type: Number, default: 12 },
+  color: { type: String, default: '' },
+  bgColor: { type: String, default: '' },
+  inputBgColor: { type: String, default: '' },
+  hideMinusWhenZero: { type: Boolean, default: false }
+})
+const emit = defineEmits(['update:modelValue', 'change', 'blur', 'overlimit'])
+const formItem = inject<FormItemHook | null>('uFormItem', null)
+
+const formatValue = (v: number) => {
+  let n = Number(v)
+  if (isNaN(n)) n = props.min
+  if (props.integer) n = Math.round(n)
+  if (props.decimalLength >= 0) {
+    const p = Math.pow(10, props.decimalLength)
+    n = Math.round(n * p) / p
+  }
+  return n
+}
+
+const displayValue = computed(() => {
+  const n = formatValue(Number(props.modelValue))
+  if (props.decimalLength >= 0) return n.toFixed(props.decimalLength)
+  return String(n)
+})
+
+const atMin = computed(() => Number(props.modelValue) <= props.min)
+const atMax = computed(() => Number(props.modelValue) >= props.max)
+const showMinus = computed(() => !(props.hideMinusWhenZero && Number(props.modelValue) === 0))
+
+const btnW = computed(() => (props.buttonWidth > 0 ? props.buttonWidth : props.buttonSize) + 'rpx')
+const btnH = computed(() => props.buttonSize + 'rpx')
+
+const btnBase = (): Record<string, string> => ({
+  backgroundColor: props.bgColor || theme.colorDisabledBg,
+  width: btnW.value,
+  height: btnH.value,
+  borderRadius: props.buttonRadius + 'rpx',
+  opacity: '1'
+})
+const minusStyle = computed(() => {
+  const s = btnBase()
+  if (props.disabled || atMin.value) s.opacity = '0.45'
+  return s
+})
+const plusStyle = computed(() => {
+  const s = btnBase()
+  if (props.disabled || atMax.value) s.opacity = '0.45'
+  return s
+})
+const textColor = (dim: boolean) => dim ? theme.colorDisabled : (props.color || theme.colorText)
+const minusTextStyle = computed(() => ({ color: textColor(props.disabled || atMin.value), fontSize: '28rpx', fontFamily: ICON_FONT_FAMILY }))
+const plusTextStyle = computed(() => ({ color: textColor(props.disabled || atMax.value), fontSize: '28rpx', fontFamily: ICON_FONT_FAMILY }))
+const inputStyle = computed(() => ({
+  width: props.inputWidth + 'rpx',
+  height: btnH.value,
+  color: props.disabled ? theme.colorDisabled : (props.color || theme.colorText),
+  fontSize: '28rpx',
+  textAlign: 'center',
+  backgroundColor: props.inputBgColor || 'transparent'
+}))
+
+const clamp = (v: number) => formatValue(Math.max(props.min, Math.min(props.max, v)))
+
+const commit = (next: number, over: boolean) => {
+  if (over) emit('overlimit', next)
+  if (props.asyncChange) {
+    emit('change', next)
+    return
+  }
+  emit('update:modelValue', next)
+  emit('change', next)
+  if (formItem != null) formItem.onChange()
+}
+
+const changeBy = (delta: number) => {
+  if (props.disabled) return
+  const raw = Number(props.modelValue) + delta
+  const next = clamp(raw)
+  if (next === Number(props.modelValue)) {
+    emit('overlimit', raw)
+    return
+  }
+  commit(next, false)
+}
+
+let pressTimer: any = null
+let pressLoop: any = null
+const clearPress = () => {
+  if (pressTimer != null) { clearTimeout(pressTimer); pressTimer = null }
+  if (pressLoop != null) { clearInterval(pressLoop); pressLoop = null }
+}
+const onPressStart = (delta: number) => {
+  if (props.disabled || props.disableLongPress) return
+  clearPress()
+  pressTimer = setTimeout(() => {
+    pressLoop = setInterval(() => changeBy(delta), 120)
+  }, 400)
+}
+const onPressEnd = () => clearPress()
+onUnmounted(() => clearPress())
+
+const onBlur = (e: any) => {
+  const raw = e && e.detail && e.detail.value != null ? Number(e.detail.value) : Number(props.modelValue)
+  const next = clamp(isNaN(raw) ? props.min : raw)
+  if (props.asyncChange) {
+    emit('blur', next)
+    emit('change', next)
+    if (formItem != null) formItem.onBlur()
+    return
+  }
+  emit('update:modelValue', next)
+  emit('blur', next)
+  emit('change', next)
+  if (formItem != null) formItem.onBlur()
+}
+</script>
+
+<style>
+@import '../../libs/icon-font.css';
+.u-number-box {
+  flex-direction: row;
+  align-items: center;
+}
+.u-number-box__btn {
+  align-items: center;
+  justify-content: center;
+}
+.u-number-box__input {
+  margin-left: 8rpx;
+  margin-right: 8rpx;
+}
+</style>

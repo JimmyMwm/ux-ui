@@ -1,0 +1,112 @@
+<template>
+  <view v-if="visible" class="u-transition" :style="wrapStyle">
+    <slot></slot>
+  </view>
+</template>
+
+<script setup lang="ts">
+/**
+ * 蒸汽模式兼容：仅用 opacity / transform + transition，不用 @keyframes。
+ * mode 支持：fade / zoom / fade-zoom / fade-* / slide-*
+ */
+const props = defineProps({
+  show: { type: Boolean, default: false },
+  mode: { type: String, default: 'fade' },
+  duration: { type: [Number, String], default: 300 },
+  timingFunction: { type: String, default: 'ease-out' }
+})
+
+const visible = ref(props.show)
+const shown = ref(props.show)
+let timer: number | null = null
+
+const durationMs = computed(() => {
+  const n = typeof props.duration === 'string' ? parseInt(props.duration) : props.duration
+  return (n != null && !isNaN(n as number) && (n as number) > 0) ? (n as number) : 300
+})
+
+const modeKey = computed(() => {
+  const m = (props.mode != null ? String(props.mode) : 'fade').toLowerCase()
+  return m !== '' ? m : 'fade'
+})
+
+const hiddenTransform = computed(() => {
+  const m = modeKey.value
+  if (m === 'zoom' || m === 'fade-zoom') return 'scale(0.95)'
+  if (m === 'fade-up' || m === 'slide-up') return 'translateY(100%)'
+  if (m === 'fade-down' || m === 'slide-down') return 'translateY(-100%)'
+  if (m === 'fade-left' || m === 'slide-left') return 'translateX(-100%)'
+  if (m === 'fade-right' || m === 'slide-right') return 'translateX(100%)'
+  return 'none'
+})
+
+const usesOpacity = computed(() => {
+  const m = modeKey.value
+  return m === 'fade' || m.indexOf('fade') === 0
+})
+
+const usesTransform = computed(() => {
+  const m = modeKey.value
+  return m !== 'fade'
+})
+
+const wrapStyle = computed(() => {
+  const style: Record<string, string> = {
+    transitionDuration: durationMs.value + 'ms',
+    transitionTimingFunction: props.timingFunction != null && props.timingFunction !== '' ? props.timingFunction : 'ease-out'
+  }
+  const propsList: string[] = []
+  if (usesOpacity.value) {
+    propsList.push('opacity')
+    style.opacity = shown.value ? '1' : '0'
+  } else {
+    style.opacity = '1'
+  }
+  if (usesTransform.value) {
+    propsList.push('transform')
+    style.transform = shown.value ? 'translateX(0) translateY(0) scale(1)' : hiddenTransform.value
+  } else {
+    style.transform = 'none'
+  }
+  style.transitionProperty = propsList.length > 0 ? propsList.join(', ') : 'opacity'
+  return style
+})
+
+const clearTimer = () => {
+  if (timer != null) {
+    clearTimeout(timer)
+    timer = null
+  }
+}
+
+watch(() => props.show, (val: boolean) => {
+  clearTimer()
+  if (val) {
+    visible.value = true
+    shown.value = false
+    timer = setTimeout(() => {
+      shown.value = true
+      timer = null
+    }, 16) as unknown as number
+  } else {
+    shown.value = false
+    timer = setTimeout(() => {
+      visible.value = false
+      timer = null
+    }, durationMs.value) as unknown as number
+  }
+})
+
+onMounted(() => {
+  visible.value = props.show
+  shown.value = props.show
+})
+
+onUnmounted(() => clearTimer())
+</script>
+
+<style>
+.u-transition {
+  width: 100%;
+}
+</style>

@@ -1,0 +1,66 @@
+<template>
+  <view class="u-divider" :style="wrapStyle">
+    <view class="u-divider__line" :style="lineStyle"></view>
+    <text v-if="hasText" class="u-divider__text" :style="textStyle">{{ text }}</text>
+    <view v-if="hasText" class="u-divider__line" :style="lineStyle"></view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  text: { type: String, default: '' },
+  hairline: { type: Boolean, default: true },
+  dashed: { type: Boolean, default: false },
+  color: { type: String, default: '' },
+  lineColor: { type: String, default: '' }
+})
+
+const hasText = computed(() => props.text !== '')
+
+const wrapStyle = computed(() => {
+  return {
+    marginTop: '30rpx',
+    marginBottom: '30rpx',
+    paddingTop: '0',
+    paddingBottom: '0'
+  }
+})
+
+const lineStyle = computed(() => {
+  return {
+    height: '1px',
+    backgroundColor: props.dashed ? 'transparent' : (props.lineColor || theme.colorBorder),
+    borderTopWidth: props.dashed ? '1px' : '0',
+    borderTopStyle: props.dashed ? 'dashed' : 'solid',
+    borderTopColor: props.lineColor || theme.colorBorder,
+    flex: 1
+  }
+})
+
+const textStyle = computed(() => {
+  return {
+    color: props.color || theme.colorTips,
+    fontSize: '28rpx',
+    marginLeft: '30rpx',
+    marginRight: '30rpx',
+    paddingLeft: '0',
+    paddingRight: '0'
+  }
+})
+</script>
+
+<style lang="scss">
+.u-divider {
+  width: 100%;
+  flex-direction: row;
+  align-items: center;
+}
+.u-divider__line {
+  flex: 1;
+}
+.u-divider__text {
+  flex-shrink: 0;
+}
+</style>

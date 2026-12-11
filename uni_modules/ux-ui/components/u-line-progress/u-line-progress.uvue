@@ -1,0 +1,54 @@
+<template>
+  <view class="u-line-progress">
+    <view class="u-line-progress__track" :style="trackStyle">
+      <view class="u-line-progress__bar" :style="barStyle"></view>
+    </view>
+    <text v-if="showLabel" class="u-line-progress__text" :style="textStyle">{{ percentText }}</text>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  percentage: { type: Number, default: 0 },
+  height: { type: Number, default: 12 },
+  activeColor: { type: String, default: '' },
+  inactiveColor: { type: String, default: '' },
+  showPercent: { type: Boolean, default: true },
+  showText: { type: Boolean, default: true },
+  rounded: { type: Boolean, default: true }
+})
+const pct = computed(() => Math.max(0, Math.min(100, Number(props.percentage))))
+const showLabel = computed(() => props.showPercent && props.showText)
+const percentText = computed(() => Math.round(pct.value) + '%')
+const radius = computed(() => props.rounded ? (props.height / 2) + 'rpx' : '4rpx')
+const trackStyle = computed(() => ({
+  height: props.height + 'rpx',
+  backgroundColor: props.inactiveColor || theme.colorBorder,
+  borderRadius: '100px',
+  flex: '1',
+  overflow: 'hidden'
+}))
+const barStyle = computed(() => ({
+  width: pct.value + '%',
+  height: props.height + 'rpx',
+  backgroundColor: props.activeColor || theme.colorPrimary,
+  borderRadius: '100px'
+}))
+const textStyle = computed(() => ({
+  color: theme.colorTextSecondary,
+  fontSize: '20rpx',
+  marginLeft: '16rpx',
+  width: '72rpx',
+  textAlign: 'right'
+}))
+</script>
+
+<style>
+.u-line-progress {
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+}
+</style>

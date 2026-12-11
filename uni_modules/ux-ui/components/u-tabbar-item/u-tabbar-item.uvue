@@ -1,0 +1,96 @@
+<template>
+  <view class="u-tabbar-item" @click="onClick">
+    <view class="u-tabbar-item__icon-wrap">
+      <text v-if="icon" class="u-tabbar-item__icon" :style="iconStyle">{{ iconGlyph(icon) }}</text>
+      <view v-if="badge || dot" class="u-tabbar-item__badge-wrap">
+        <u-badge :value="badge" :dot="dot" :max="99"></u-badge>
+      </view>
+    </view>
+    <text class="u-tabbar-item__text" :style="textStyle">{{ text }}</text>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+import { iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+import UBadge from '../u-badge/u-badge.uvue'
+
+const props = defineProps({
+  name: { type: [String, Number], default: '' },
+  text: { type: String, default: '' },
+  icon: { type: String, default: '' },
+  badge: { type: [String, Number], default: '' },
+  dot: { type: Boolean, default: false }
+})
+
+const emit = defineEmits(['click'])
+
+const tabbar = inject<any>('uTabbar', null)
+
+const computedName = computed(() => props.name)
+
+const active = computed(() => {
+  if (tabbar == null || tabbar.props == null) return false
+  return tabbar.props.modelValue === computedName.value
+})
+
+const activeColor = computed(() => {
+  if (tabbar != null && tabbar.props && tabbar.props.activeColor) return tabbar.props.activeColor
+  return theme.colorPrimary
+})
+
+const inactiveColor = computed(() => {
+  if (tabbar != null && tabbar.props && tabbar.props.inactiveColor) return tabbar.props.inactiveColor
+  return theme.colorTips
+})
+
+const currentColor = computed(() => active.value ? activeColor.value : inactiveColor.value)
+
+const iconStyle = computed(() => {
+  return {
+    color: currentColor.value,
+    fontSize: '40rpx',
+    lineHeight: '44rpx',
+    fontFamily: ICON_FONT_FAMILY
+  }
+})
+
+const textStyle = computed(() => {
+  return {
+    color: currentColor.value,
+    fontSize: '24rpx',
+    marginTop: '4rpx',
+    fontWeight: '400'
+  }
+})
+
+const onClick = () => {
+  if (tabbar != null) tabbar.select(computedName.value)
+  emit('click', computedName.value)
+}
+</script>
+
+<style lang="scss">
+.u-tabbar-item {
+  flex: 1;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+}
+.u-tabbar-item__icon-wrap {
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  min-width: 44rpx;
+  min-height: 44rpx;
+}
+.u-tabbar-item__badge-wrap {
+  position: absolute;
+  top: -8rpx;
+  right: -16rpx;
+}
+</style>
+
+<style>
+@import '../../libs/icon-font.css';
+</style>

@@ -1,0 +1,57 @@
+<template>
+  <view class="u-time-line-item">
+    <view class="u-time-line-item__left">
+      <view class="u-time-line-item__dot" :style="dotStyle"></view>
+      <view class="u-time-line-item__line" :style="lineStyle"></view>
+    </view>
+    <view class="u-time-line-item__body">
+      <text v-if="title" class="u-time-line-item__title" :style="titleStyle">{{ title }}</text>
+      <text v-if="time" class="u-time-line-item__time" :style="timeStyle">{{ time }}</text>
+      <slot></slot>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  title: { type: String, default: '' },
+  time: { type: String, default: '' },
+  color: { type: String, default: '' }
+})
+const dotStyle = computed(() => ({
+  backgroundColor: props.color || theme.colorPrimary
+}))
+const lineStyle = computed(() => ({ backgroundColor: theme.colorBorder }))
+const titleStyle = computed(() => ({ color: theme.colorText, fontSize: '30rpx', fontWeight: '600' }))
+const timeStyle = computed(() => ({ color: theme.colorTips, fontSize: '26rpx', marginTop: '8rpx', marginBottom: '12rpx' }))
+</script>
+
+<style>
+.u-time-line-item {
+  flex-direction: row;
+  align-items: stretch;
+}
+.u-time-line-item__left {
+  width: 32rpx;
+  align-items: center;
+}
+.u-time-line-item__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 100px;
+  margin-top: 10rpx;
+}
+.u-time-line-item__line {
+  width: 1px;
+  flex: 1;
+  margin-top: 12rpx;
+  background-color: var(--color-border, #DEE2E9);
+}
+.u-time-line-item__body {
+  flex: 1;
+  padding-left: 24rpx;
+  padding-bottom: 40rpx;
+}
+</style>

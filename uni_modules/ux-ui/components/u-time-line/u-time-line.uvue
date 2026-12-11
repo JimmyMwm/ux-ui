@@ -1,0 +1,15 @@
+<template>
+  <view class="u-time-line">
+    <slot></slot>
+  </view>
+</template>
+
+<script setup lang="ts">
+</script>
+
+<style>
+.u-time-line {
+  width: 100%;
+  padding-left: 8rpx;
+}
+</style>

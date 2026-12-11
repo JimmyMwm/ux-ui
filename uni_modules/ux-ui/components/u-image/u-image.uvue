@@ -1,0 +1,100 @@
+<template>
+  <view class="u-image" :style="wrapStyle" @click="onClick">
+    <image
+      v-if="src && !failed"
+      class="u-image__img"
+      :src="src"
+      :mode="mode"
+      :lazy-load="lazyLoad"
+      :style="imgStyle"
+      @error="onError"
+      @load="onLoad"
+    ></image>
+    <view v-if="!src || failed || loading" class="u-image__status" :style="imgStyle">
+      <text class="u-image__status-icon" :style="statusIconStyle">{{ statusIcon }}</text>
+      <text class="u-image__status-text" :style="statusTextStyle">{{ statusLabel }}</text>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+import { iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+
+const props = defineProps({
+  src: { type: String, default: '' },
+  mode: { type: String, default: 'aspectFill' },
+  width: { type: [String, Number], default: 200 },
+  height: { type: [String, Number], default: 200 },
+  radius: { type: [String, Number], default: 0 },
+  lazyLoad: { type: Boolean, default: true },
+  errorText: { type: String, default: '' }
+})
+const emit = defineEmits(['click', 'error', 'load'])
+const failed = ref(false)
+const loading = ref(true)
+watch(() => props.src, () => {
+  failed.value = false
+  loading.value = true
+})
+const toSize = (v: any) => typeof v === 'number' ? v + 'rpx' : String(v)
+const wrapStyle = computed(() => {
+  return {
+    width: toSize(props.width),
+    height: toSize(props.height),
+    borderRadius: toSize(props.radius),
+    overflow: 'hidden',
+    backgroundColor: theme.colorDisabledBg
+  }
+})
+const imgStyle = computed(() => {
+  return {
+    width: toSize(props.width),
+    height: toSize(props.height),
+    borderRadius: toSize(props.radius)
+  }
+})
+const statusLabel = computed(() => {
+  if (failed.value) return props.errorText || '加载失败'
+  if (props.src) return '加载中'
+  return '暂无图片'
+})
+const statusIcon = computed(() => iconGlyph(failed.value ? 'close' : 'image'))
+const statusIconStyle = computed(() => ({
+  color: theme.colorTips,
+  fontSize: '36rpx',
+  marginBottom: '8rpx',
+  fontFamily: ICON_FONT_FAMILY
+}))
+const statusTextStyle = computed(() => ({
+  color: theme.colorTips,
+  fontSize: '24rpx'
+}))
+const onError = () => {
+  failed.value = true
+  loading.value = false
+  emit('error')
+}
+const onLoad = () => {
+  failed.value = false
+  loading.value = false
+  emit('load')
+}
+const onClick = () => emit('click')
+</script>
+
+<style>
+@import '../../libs/icon-font.css';
+.u-image {
+  position: relative;
+  align-items: center;
+  justify-content: center;
+}
+.u-image__status {
+  position: absolute;
+  left: 0;
+  top: 0;
+  align-items: center;
+  justify-content: center;
+}
+</style>

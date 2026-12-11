@@ -1,0 +1,63 @@
+<template>
+  <view v-if="show" class="u-toolbar">
+    <view class="u-toolbar__side" @click="onCancel">
+      <text class="u-toolbar__btn" :style="{ color: cancelColor }">{{ cancelText }}</text>
+    </view>
+    <text v-if="title" class="u-toolbar__title">{{ title }}</text>
+    <view class="u-toolbar__side u-toolbar__side--right" @click="onConfirm">
+      <text class="u-toolbar__btn" :style="{ color: confirmColor }">{{ confirmText }}</text>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+/** Toolbar — 选择器顶部取消/确认条 */
+const props = defineProps({
+  show: { type: Boolean, default: true },
+  cancelText: { type: String, default: '取消' },
+  confirmText: { type: String, default: '确认' },
+  cancelColor: { type: String, default: '' },
+  confirmColor: { type: String, default: '' },
+  title: { type: String, default: '' }
+})
+const emit = defineEmits(['cancel', 'confirm'])
+const confirmColor = computed(() => props.confirmColor || theme.colorPrimary)
+const onCancel = () => emit('cancel')
+const onConfirm = () => emit('confirm')
+</script>
+
+<style>
+.u-toolbar {
+  height: 88rpx;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 24rpx;
+  padding-right: 24rpx;
+  background-color: var(--color-bg-surface, #ffffff);
+  border-bottom-width: 1px;
+  border-bottom-style: solid;
+  border-bottom-color: var(--color-border, #DEE2E9);
+}
+.u-toolbar__side {
+  min-width: 100rpx;
+  flex-direction: row;
+  align-items: center;
+}
+.u-toolbar__side--right {
+  justify-content: flex-end;
+}
+.u-toolbar__btn {
+  font-size: 30rpx;
+  line-height: 42rpx;
+}
+.u-toolbar__title {
+  flex: 1;
+  text-align: center;
+  font-size: 30rpx;
+  line-height: 42rpx;
+  color: var(--color-text, #181C25);
+  font-weight: 600;
+}
+</style>

@@ -1,0 +1,36 @@
+<template>
+  <view class="u-line" :style="lineStyle"></view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  color: { type: String, default: '' },
+  length: { type: [String, Number], default: '100%' },
+  direction: { type: String, default: 'row' },
+  hairline: { type: Boolean, default: true }
+})
+const lineStyle = computed(() => {
+  const len = typeof props.length === 'number' ? props.length + 'rpx' : String(props.length)
+  const thick = props.hairline ? '1px' : '2px'
+  if (props.direction === 'col' || props.direction === 'column') {
+    return {
+      width: thick,
+      height: len,
+      backgroundColor: props.color || theme.colorBorder
+    }
+  }
+  return {
+    width: len,
+    height: thick,
+    backgroundColor: props.color || theme.colorBorder
+  }
+})
+</script>
+
+<style>
+.u-line {
+  flex-shrink: 0;
+}
+</style>

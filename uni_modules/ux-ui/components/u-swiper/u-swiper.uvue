@@ -1,0 +1,141 @@
+<template>
+  <view class="u-swiper-wrap" :style="wrapStyle">
+    <view v-if="loading" class="u-swiper__loading">
+      <u-loading :show="true" text="加载中"></u-loading>
+    </view>
+    <swiper
+      v-else
+      class="u-swiper"
+      :style="swiperStyle"
+      :autoplay="autoplay"
+      :circular="circular"
+      :interval="interval"
+      :duration="duration"
+      :indicator-dots="indicator"
+      :indicator-color="indicatorColor"
+      :indicator-active-color="indicatorActiveColor"
+      :current="current"
+      :previous-margin="prevMargin"
+      :next-margin="nextMargin"
+      @change="onChange"
+    >
+      <swiper-item v-for="(item, index) in list" :key="index">
+        <view class="u-swiper__item" @click="onClick(index, item)">
+          <image class="u-swiper__img" :src="srcOf(item)" :mode="imgMode"></image>
+          <view v-if="showTitle && titleOf(item)" class="u-swiper__title">
+            <text class="u-swiper__title-text">{{ titleOf(item) }}</text>
+          </view>
+        </view>
+      </swiper-item>
+    </swiper>
+  </view>
+</template>
+
+<script setup lang="ts">
+import ULoading from '../u-loading/u-loading.uvue'
+
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  list: { type: Array, default: () => [] },
+  height: { type: [Number, String], default: 130 },
+  autoplay: { type: Boolean, default: true },
+  circular: { type: Boolean, default: true },
+  interval: { type: [Number, String], default: 3000 },
+  duration: { type: [Number, String], default: 300 },
+  indicator: { type: Boolean, default: false },
+  indicatorColor: { type: String, default: 'rgba(255,255,255,0.35)' },
+  indicatorActiveColor: { type: String, default: '#ffffff' },
+  indicatorMode: { type: String, default: 'line' },
+  current: { type: [Number, String], default: 0 },
+  imgMode: { type: String, default: 'aspectFill' },
+  keyName: { type: String, default: 'url' },
+  titleName: { type: String, default: 'title' },
+  radius: { type: [Number, String], default: 8 },
+  bgColor: { type: String, default: '' },
+  loading: { type: Boolean, default: false },
+  showTitle: { type: Boolean, default: false },
+  previousMargin: { type: [Number, String], default: 0 },
+  nextMargin: { type: [Number, String], default: 0 }
+})
+const emit = defineEmits(['change', 'click', 'update:current'])
+
+const toCss = (v: any, unitFallback: string) => {
+  if (typeof v === 'number') return v + unitFallback
+  const s = String(v)
+  if (s.indexOf('px') >= 0 || s.indexOf('rpx') >= 0 || s.indexOf('%') >= 0) return s
+  return s + unitFallback
+}
+
+const wrapStyle = computed(() => ({
+  height: toCss(props.height, 'px'),
+  width: '100%',
+  backgroundColor: props.bgColor || theme.colorDisabledBg,
+  borderRadius: toCss(props.radius, 'px'),
+  overflow: 'hidden'
+}))
+const swiperStyle = computed(() => ({ height: '100%', width: '100%' }))
+const prevMargin = computed(() => toCss(props.previousMargin, 'px'))
+const nextMargin = computed(() => toCss(props.nextMargin, 'px'))
+
+const srcOf = (item: any) => {
+  if (item == null) return ''
+  if (typeof item === 'string') return item
+  if (item[props.keyName] != null) return item[props.keyName]
+  if (item.url != null) return item.url
+  if (item.src != null) return item.src
+  if (item.image != null) return item.image
+  return ''
+}
+const titleOf = (item: any) => {
+  if (item == null || typeof item === 'string') return ''
+  if (item[props.titleName] != null) return String(item[props.titleName])
+  if (item.title != null) return String(item.title)
+  return ''
+}
+const onChange = (e: any) => {
+  const current = e && e.detail && e.detail.current != null ? e.detail.current : 0
+  emit('update:current', current)
+  emit('change', current)
+}
+const onClick = (index: number, item: any) => emit('click', index)
+</script>
+
+<style lang="scss">
+@import '../../theme.scss';
+.u-swiper-wrap {
+  width: 100%;
+  position: relative;
+}
+.u-swiper {
+  width: 100%;
+  height: 100%;
+}
+.u-swiper__loading {
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+}
+.u-swiper__item {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+.u-swiper__img {
+  width: 100%;
+  height: 100%;
+}
+.u-swiper__title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 16rpx 20rpx;
+  background-color: var(--ux-color-overlay-strong, #{$ux-color-overlay-strong});
+}
+.u-swiper__title-text {
+  color: var(--ux-color-text-inverse, #{$ux-color-text-inverse});
+  font-size: 28rpx;
+}
+</style>

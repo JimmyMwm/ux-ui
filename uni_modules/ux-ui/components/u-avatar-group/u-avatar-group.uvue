@@ -1,0 +1,90 @@
+<template>
+  <view class="u-avatar-group" :style="wrapStyle">
+    <view
+      v-for="(item, index) in showList"
+      :key="index"
+      class="u-avatar-group__item"
+      :style="itemStyle(index)"
+      @click="onClick(index)"
+    >
+      <u-avatar :src="itemSrc(item)" :size="size" :shape="shape"></u-avatar>
+    </view>
+    <view v-if="extra > 0" class="u-avatar-group__item u-avatar-group__more" :style="itemStyle(showList.length)">
+      <text class="u-avatar-group__more-text" :style="{ fontSize: (sizeNum * 0.35) + 'px' }">+{{ extra }}</text>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+/** AvatarGroup — 头像组叠放 */
+const props = defineProps({
+  urls: { type: Array, default: () => [] },
+  maxCount: { type: [String, Number], default: 5 },
+  size: { type: [String, Number], default: 40 },
+  shape: { type: String, default: 'circle' },
+  gap: { type: [String, Number], default: -10 },
+  keyName: { type: String, default: 'url' }
+})
+const emit = defineEmits(['click'])
+
+const sizeNum = computed(() => {
+  const s = props.size
+  if (typeof s === 'number') return s
+  const n = parseFloat(String(s))
+  if (String(s).indexOf('rpx') >= 0) return isNaN(n) ? 40 : n / 2
+  return isNaN(n) ? 40 : n
+})
+const maxN = computed(() => {
+  const n = Number(props.maxCount)
+  return isNaN(n) || n <= 0 ? 5 : n
+})
+const gapPx = computed(() => {
+  const g = props.gap
+  if (typeof g === 'number') return g
+  const n = parseFloat(String(g))
+  return isNaN(n) ? -10 : n
+})
+const list = computed(() => (props.urls as any[]) || [])
+const showList = computed(() => list.value.slice(0, maxN.value))
+const extra = computed(() => Math.max(0, list.value.length - maxN.value))
+const wrapStyle = computed(() => ({
+  height: sizeNum.value + 'px'
+}))
+const itemSrc = (item: any) => {
+  if (item == null) return ''
+  if (typeof item === 'string') return item
+  const k = props.keyName || 'url'
+  return String(item[k] != null ? item[k] : (item.url != null ? item.url : (item.src != null ? item.src : '')))
+}
+const itemStyle = (index: number) => ({
+  marginLeft: index === 0 ? '0' : gapPx.value + 'px',
+  zIndex: String(index + 1),
+  width: sizeNum.value + 'px',
+  height: sizeNum.value + 'px'
+})
+const onClick = (index: number) => emit('click', index)
+</script>
+
+<style>
+.u-avatar-group {
+  flex-direction: row;
+  align-items: center;
+}
+.u-avatar-group__item {
+  flex-shrink: 0;
+  border-radius: 999px;
+  border-width: 2px;
+  border-style: solid;
+  border-color: var(--color-bg-surface, #ffffff);
+  overflow: hidden;
+}
+.u-avatar-group__more {
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-bg-muted, #EFF1F5);
+}
+.u-avatar-group__more-text {
+  color: var(--color-text-secondary, #555D6C);
+  font-weight: 600;
+}
+</style>

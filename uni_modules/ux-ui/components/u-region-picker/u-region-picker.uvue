@@ -1,0 +1,80 @@
+<template>
+  <u-picker
+    :show="show"
+    :columns="tree"
+    :model-value="codes"
+    :cascade="true"
+    key-name="name"
+    value-name="code"
+    :title="title"
+    :confirm-text="confirmText"
+    :cancel-text="cancelText"
+    :loading="loading"
+    :close-on-click-overlay="closeOnClickOverlay"
+    @update:show="onPopupShow"
+    @change="onChange"
+    @confirm="onPickerConfirm"
+    @cancel="onCancel"
+  ></u-picker>
+</template>
+
+<script setup lang="ts">
+import { getRegionTree, findRegionByCodes, regionNames } from '../../libs/region-data'
+import type { PickerConfirmEvent } from '../../libs/picker'
+import UPicker from '../u-picker/u-picker.uvue'
+
+const props = defineProps({
+  show: { type: Boolean, default: false },
+  modelValue: { type: [Array, Object], default: () => [] },
+  level: { type: Number, default: 3 },
+  title: { type: String, default: '选择地区' },
+  confirmText: { type: String, default: '确定' },
+  cancelText: { type: String, default: '取消' },
+  loading: { type: Boolean, default: false },
+  closeOnClickOverlay: { type: Boolean, default: true }
+})
+
+const emit = defineEmits(['update:show', 'update:modelValue', 'confirm', 'cancel', 'change', 'close'])
+
+const tree = computed(() => getRegionTree(props.level || 3))
+
+const extractCodes = (value: any): string[] => {
+  if (value == null) return []
+  if (Array.isArray(value)) return value.map((v) => String(v))
+  if (typeof value === 'object' && Array.isArray(value.codes)) return value.codes.map((v: any) => String(v))
+  return []
+}
+
+const codes = computed(() => extractCodes(props.modelValue))
+
+const onPopupShow = (val: boolean) => {
+  emit('update:show', val)
+  if (!val) emit('close')
+}
+
+const pack = (codeList: string[]) => {
+  const names = regionNames(codeList)
+  const nodes = findRegionByCodes(codeList)
+  return {
+    codes: codeList,
+    names,
+    texts: names,
+    value: codeList,
+    nodes
+  }
+}
+
+const onChange = (e: PickerConfirmEvent) => {
+  emit('change', pack((e.value || []).map((v) => String(v))))
+}
+
+const onPickerConfirm = (e: PickerConfirmEvent) => {
+  const result = pack((e.value || []).map((v) => String(v)))
+  emit('update:modelValue', result.codes)
+  emit('confirm', result)
+}
+
+const onCancel = () => {
+  emit('cancel')
+}
+</script>

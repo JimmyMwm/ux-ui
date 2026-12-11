@@ -1,0 +1,130 @@
+<template>
+  <view class="u-read-more">
+    <view class="u-read-more__body" :style="bodyStyle">
+      <slot>
+        <text class="u-read-more__text" :style="textStyle">{{ text }}</text>
+      </slot>
+    </view>
+    <view
+      v-if="showToggle"
+      class="u-read-more__toggle"
+      :style="shadowStyleComputed"
+      @click="onToggle"
+    >
+      <text class="u-read-more__toggle-text" :style="toggleTextStyle">{{ opened ? openText : closeText }}</text>
+      <text class="u-read-more__toggle-icon" :style="toggleIconStyle">{{ iconGlyph(opened ? 'chevron-up' : 'chevron-down') }}</text>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  text: { type: String, default: '' },
+  /** Official unit: px (was rpx in older builds). */
+  showHeight: { type: Number, default: 200 },
+  openText: { type: String, default: '收起' },
+  closeText: { type: String, default: '展开阅读全文' },
+  color: { type: String, default: '' },
+  fontSize: { type: [Number, String], default: 14 },
+  /** When false, hide 收起 after expand (official default false). We default true for clearer UX. */
+  toggle: { type: Boolean, default: true },
+  shadowStyle: { type: Object, default: null }
+})
+const emit = defineEmits(['open', 'close'])
+const opened = ref(false)
+
+const accent = computed(() => props.color !== '' ? props.color : theme.colorPrimary)
+const fontPx = computed(() => {
+  if (typeof props.fontSize === 'number') return props.fontSize + 'px'
+  const s = String(props.fontSize)
+  return s.indexOf('px') >= 0 || s.indexOf('rpx') >= 0 ? s : s + 'px'
+})
+
+const bodyStyle = computed(() => {
+  const style: Record<string, string> = {
+    overflow: 'hidden',
+    color: theme.colorTextSecondary,
+    fontSize: '30rpx',
+    textAlign: 'left'
+  }
+  if (!opened.value) style.height = props.showHeight + 'px'
+  return style
+})
+const textStyle = computed(() => ({
+  color: theme.colorTextSecondary,
+  fontSize: '30rpx',
+  lineHeight: '44rpx'
+}))
+const toggleTextStyle = computed(() => ({
+  color: accent.value,
+  fontSize: fontPx.value,
+  lineHeight: fontPx.value
+}))
+const toggleIconStyle = computed(() => {
+  const n = typeof props.fontSize === 'number' ? props.fontSize : parseInt(String(props.fontSize))
+  const size = (isNaN(n) ? 14 : n) + 2
+  return {
+    color: accent.value,
+    fontSize: size + 'px',
+    fontFamily: ICON_FONT_FAMILY
+  }
+})
+const showToggle = computed(() => {
+  if (!opened.value) return true
+  return props.toggle === true
+})
+const shadowStyleComputed = computed(() => {
+  if (opened.value) {
+    return {
+      paddingTop: '10rpx',
+      marginTop: '0',
+      backgroundImage: 'none'
+    }
+  }
+  if (props.shadowStyle != null && typeof props.shadowStyle === 'object') {
+    return props.shadowStyle as Record<string, string>
+  }
+  // Official closed-state fade over content
+  return {
+    backgroundImage: 'linear-gradient(-180deg, rgba(255, 255, 255, 0) 0%, var(--color-bg-surface, #ffffff) 80%)',
+    paddingTop: '200rpx',
+    marginTop: '-100px',
+    alignItems: 'center',
+    justifyContent: 'center'
+  }
+})
+
+const onToggle = () => {
+  opened.value = !opened.value
+  if (opened.value) emit('open')
+  else emit('close')
+}
+</script>
+
+<style>
+@import '../../libs/icon-font.css';
+.u-read-more {
+  width: 100%;
+}
+.u-read-more__body {
+  width: 100%;
+}
+.u-read-more__text {
+  width: 100%;
+}
+.u-read-more__toggle {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+.u-read-more__toggle-text {
+  margin-right: 10rpx;
+}
+.u-read-more__toggle-icon {
+  font-family: inherit;
+}
+</style>

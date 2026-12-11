@@ -1,0 +1,67 @@
+<template>
+  <view class="u-col" :style="colStyle" @click.stop="onClick">
+    <slot></slot>
+  </view>
+</template>
+
+<script setup lang="ts">
+const props = defineProps({
+  span: { type: [Number, String], default: 12 },
+  offset: { type: [Number, String], default: 0 },
+  justify: { type: String, default: 'start' },
+  align: { type: String, default: 'stretch' },
+  textAlign: { type: String, default: 'left' }
+})
+const emit = defineEmits(['click'])
+const row = inject<any>('uRow', null)
+
+const justifyMap: any = {
+  start: 'flex-start',
+  'flex-start': 'flex-start',
+  end: 'flex-end',
+  'flex-end': 'flex-end',
+  center: 'center',
+  around: 'space-around',
+  'space-around': 'space-around',
+  between: 'space-between',
+  'space-between': 'space-between'
+}
+const alignMap: any = {
+  stretch: 'stretch',
+  top: 'flex-start',
+  start: 'flex-start',
+  center: 'center',
+  bottom: 'flex-end',
+  end: 'flex-end'
+}
+
+const colStyle = computed(() => {
+  let span = Number(props.span)
+  if (isNaN(span)) span = 12
+  if (span < 0) span = 0
+  if (span > 12) span = 12
+  let offset = Number(props.offset)
+  if (isNaN(offset)) offset = 0
+  if (offset < 0) offset = 0
+  if (offset > 12) offset = 12
+  const pad = row != null && row.gutterHalf != null ? String(row.gutterHalf) : ''
+  return {
+    width: (span / 12 * 100) + '%',
+    marginLeft: offset > 0 ? (offset / 12 * 100) + '%' : '0px',
+    paddingLeft: pad !== '' ? pad : '0px',
+    paddingRight: pad !== '' ? pad : '0px',
+    flexDirection: 'column',
+    justifyContent: justifyMap[props.justify] || 'flex-start',
+    alignItems: alignMap[props.align] || 'stretch',
+    textAlign: props.textAlign || 'left'
+  }
+})
+const onClick = () => emit('click')
+</script>
+
+<style>
+.u-col {
+  flex-direction: column;
+  box-sizing: border-box;
+}
+</style>

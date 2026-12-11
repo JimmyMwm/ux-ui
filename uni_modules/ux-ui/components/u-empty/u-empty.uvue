@@ -1,0 +1,184 @@
+<template>
+  <view v-if="show" class="u-empty" :style="wrapStyle">
+    <view class="u-empty__icon-wrap">
+      <image v-if="isCustomImage" class="u-empty__img" :src="icon" mode="aspectFit" :style="imgStyle"></image>
+      <view v-else class="u-empty__badge" :style="badgeStyle">
+        <text class="u-empty__icon" :style="iconStyle">{{ glyph }}</text>
+      </view>
+    </view>
+    <text class="u-empty__text" :style="textStyle">{{ displayText }}</text>
+    <view class="u-empty__extra">
+      <slot></slot>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+import { theme } from '../../libs/theme'
+
+/** 内置场景文案（对齐官方常用 mode） */
+const MODE_TEXT: Record<string, string> = {
+  data: '暂无数据',
+  list: '列表为空',
+  search: '没有搜索结果',
+  error: '出错了，请稍后重试',
+  network: '网络异常',
+  wifi: '没有 WiFi',
+  message: '消息列表为空',
+  news: '无新闻列表',
+  cart: '购物车为空',
+  car: '购物车为空',
+  favor: '暂无收藏',
+  permission: '无权限',
+  order: '订单为空',
+  page: '页面不存在',
+  address: '没有收货地址',
+  coupon: '没有优惠券',
+  history: '无历史记录',
+  comment: '暂无评论'
+}
+
+/** 组件内置图标（安装即用，来自 Tabler Icons 子集，见 NOTICE.md） */
+const MODE_ICON: Record<string, string> = {
+  data: 'database',
+  list: 'file',
+  search: 'search',
+  error: 'error',
+  network: 'wifi-off',
+  wifi: 'wifi-off',
+  message: 'message',
+  news: 'news',
+  cart: 'cart',
+  car: 'cart',
+  favor: 'heart',
+  permission: 'lock',
+  order: 'package',
+  page: 'file',
+  address: 'location',
+  coupon: 'ticket',
+  history: 'clock',
+  comment: 'message-circle'
+}
+
+const props = defineProps({
+  text: { type: String, default: '' },
+  tip: { type: String, default: '' },
+  mode: { type: String, default: 'data' },
+  icon: { type: String, default: '' },
+  textColor: { type: String, default: '' },
+  textSize: { type: [String, Number], default: 14 },
+  iconColor: { type: String, default: '' },
+  iconSize: { type: [String, Number], default: 90 },
+  width: { type: [String, Number], default: 160 },
+  height: { type: [String, Number], default: 160 },
+  show: { type: Boolean, default: true },
+  marginTop: { type: [String, Number], default: 0 }
+})
+
+const presetText = computed(() => {
+  const m = props.mode
+  if (MODE_TEXT[m] != null) return MODE_TEXT[m]
+  return MODE_TEXT.data
+})
+
+const isCustomImage = computed(() => {
+  const s = props.icon
+  if (s == null || s === '') return false
+  return s.indexOf('/') >= 0 || s.indexOf('http') === 0 || s.indexOf('data:') === 0
+})
+
+const glyph = computed(() => {
+  if (props.icon !== '') return iconGlyph(props.icon)
+  const name = MODE_ICON[props.mode] != null ? MODE_ICON[props.mode] : 'database'
+  return iconGlyph(name)
+})
+
+const displayText = computed(() => props.text || props.tip || presetText.value)
+
+const toPx = (v: string | number, fallbackPx: number): string => {
+  if (typeof v === 'number') return v + 'px'
+  const s = String(v)
+  if (s.indexOf('rpx') >= 0 || s.indexOf('px') >= 0 || s.indexOf('%') >= 0) return s
+  const n = Number(s)
+  if (!isNaN(n)) return n + 'px'
+  return fallbackPx + 'px'
+}
+
+const imgStyle = computed(() => ({
+  width: toPx(props.width, 160),
+  height: toPx(props.height, 160)
+}))
+
+const wrapStyle = computed(() => ({
+  marginTop: toPx(props.marginTop, 0)
+}))
+
+const badgeStyle = computed(() => ({
+  width: '144rpx',
+  height: '144rpx',
+  borderRadius: '999rpx',
+  backgroundColor: theme.colorBgMuted,
+  alignItems: 'center',
+  justifyContent: 'center'
+}))
+
+const iconStyle = computed(() => {
+  const n = Number(props.iconSize)
+  const size = isNaN(n) ? 90 : n
+  return {
+    color: props.iconColor !== '' ? props.iconColor : theme.colorPlaceholder,
+    fontSize: size + 'rpx',
+    lineHeight: size + 'rpx',
+    textAlign: 'center',
+    fontFamily: ICON_FONT_FAMILY
+  }
+})
+
+const textStyle = computed(() => {
+  const size = props.textSize
+  let font = '28rpx'
+  if (typeof size === 'number') font = (size * 2) + 'rpx'
+  else if (String(size).indexOf('px') >= 0 || String(size).indexOf('rpx') >= 0) font = String(size)
+  else if (String(size) !== '') font = String(size) + 'rpx'
+  return {
+    color: props.textColor !== '' ? props.textColor : theme.colorTips,
+    fontSize: font,
+    lineHeight: '44rpx',
+    marginTop: '20rpx',
+    textAlign: 'center'
+  }
+})
+</script>
+
+<style>
+.u-empty {
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  padding-top: 64rpx;
+  padding-bottom: 64rpx;
+}
+.u-empty__icon-wrap {
+  align-items: center;
+  justify-content: center;
+}
+.u-empty__badge {
+  align-items: center;
+  justify-content: center;
+}
+.u-empty__img {
+  width: 100%;
+  height: 100%;
+}
+.u-empty__icon {
+  text-align: center;
+}
+.u-empty__text {
+  text-align: center;
+}
+.u-empty__extra {
+  margin-top: 24rpx;
+  align-items: center;
+}
+</style>

@@ -1,0 +1,91 @@
+<template>
+  <view class="u-tabbar">
+    <view v-if="fixed && placeholder" class="u-tabbar__placeholder" :style="placeholderStyle"></view>
+    <view class="u-tabbar__wrap" :class="fixed ? 'u-tabbar__wrap--fixed' : ''" :style="wrapStyle">
+      <view class="u-tabbar__inner">
+        <slot></slot>
+      </view>
+      <view v-if="safeAreaInsetBottom" class="u-tabbar__safe" :style="safeStyle"></view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+import { getSafeAreaBottom } from '../../libs/util'
+
+const props = defineProps({
+  modelValue: { type: [String, Number], default: 0 },
+  fixed: { type: Boolean, default: true },
+  placeholder: { type: Boolean, default: true },
+  safeAreaInsetBottom: { type: Boolean, default: true },
+  border: { type: Boolean, default: true },
+  bgColor: { type: String, default: '' },
+  activeColor: { type: String, default: '' },
+  inactiveColor: { type: String, default: '' }
+})
+
+const emit = defineEmits(['update:modelValue', 'change'])
+
+const safeBottom = ref(0)
+const barHeight = 50
+
+const totalHeight = computed(() => barHeight + (props.safeAreaInsetBottom ? safeBottom.value : 0))
+
+const placeholderStyle = computed(() => {
+  return { height: totalHeight.value + 'px' }
+})
+
+const safeStyle = computed(() => {
+  return { height: safeBottom.value + 'px' }
+})
+
+const wrapStyle = computed(() => {
+  const style: Record<string, string> = {
+    backgroundColor: props.bgColor || theme.colorBgWhite
+  }
+  if (props.border) {
+    style.borderTopWidth = '2rpx'
+    style.borderTopStyle = 'solid'
+    style.borderTopColor = theme.colorBorder
+  }
+  return style
+})
+
+const select = (name: string | number) => {
+  emit('update:modelValue', name)
+  emit('change', name)
+}
+
+provide('uTabbar', {
+  props,
+  select
+})
+
+onMounted(() => {
+  safeBottom.value = getSafeAreaBottom()
+})
+</script>
+
+<style lang="scss">
+.u-tabbar {
+  width: 100%;
+}
+.u-tabbar__wrap--fixed {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10040;
+  width: 100%;
+}
+.u-tabbar__inner {
+  width: 100%;
+  height: 50px;
+  flex-direction: row;
+  align-items: center;
+}
+.u-tabbar__safe {
+  width: 100%;
+}
+</style>

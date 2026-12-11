@@ -1,0 +1,17 @@
+<template>
+  <u-overlay :show="show" :z-index="zIndex" :opacity="opacity" @click="onClick" @update:show="onUpdate">
+    <slot></slot>
+  </u-overlay>
+</template>
+
+<script setup lang="ts">
+import UOverlay from '../u-overlay/u-overlay.uvue'
+const props = defineProps({
+  show: { type: Boolean, default: false },
+  zIndex: { type: Number, default: 10070 },
+  opacity: { type: Number, default: 0.48 }
+})
+const emit = defineEmits(['click', 'update:show'])
+const onClick = () => emit('click')
+const onUpdate = (v: boolean) => emit('update:show', v)
+</script>

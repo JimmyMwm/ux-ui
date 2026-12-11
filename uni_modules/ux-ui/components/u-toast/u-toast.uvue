@@ -1,0 +1,289 @@
+<template>
+  <view v-if="visible" class="u-toast" :class="rootClass" :style="rootStyle">
+    <view v-if="current.overlay" class="u-toast__overlay"></view>
+    <view class="u-toast__box" :style="boxStyle">
+      <view class="u-toast__body" :style="bodyStyle">
+        <view v-if="isLoading" class="u-toast__spinner" :style="spinnerStyle"></view>
+        <text v-else-if="iconText" class="u-toast__icon" :style="iconStyle">{{ iconText }}</text>
+        <text v-if="current.title" class="u-toast__title" :style="titleStyle">{{ current.title }}</text>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { typeColor, typeLightColor, typeBorderColor, theme, themeTokens } from '../../libs/theme'
+import { cls, iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+import { registerToast, unregisterToast } from '../../libs/toast'
+import type { ToastInstance, ToastOptions, ToastType } from '../../libs/types'
+
+const props = defineProps({
+  zIndex: { type: Number, default: 10090 }
+})
+
+const visible = ref(false)
+const current = ref<ToastOptions>({
+  title: '',
+  type: 'default',
+  duration: 2000,
+  overlay: false,
+  position: 'center'
+})
+const angle = ref(0)
+
+let hideTimer: any = null
+let spinTimer: any = null
+
+const isLoading = computed(() => current.value.type === 'loading')
+
+const iconText = computed(() => {
+  const type = current.value.type || 'default'
+  if (type === 'success') return iconGlyph('success')
+  if (type === 'error') return iconGlyph('error')
+  if (type === 'warning') return iconGlyph('warning')
+  if (type === 'info') return iconGlyph('info')
+  return ''
+})
+
+const toastType = computed(() => current.value.type || 'default')
+const isTyped = computed(() => {
+  const t = toastType.value
+  return t === 'primary' || t === 'success' || t === 'error' || t === 'warning' || t === 'info' || t === 'danger'
+})
+
+const accentColor = computed(() => {
+  if (!isTyped.value) return '#ffffff'
+  return typeColor(toastType.value, theme.colorPrimary)
+})
+
+const position = computed(() => {
+  const pos = current.value.position
+  if (pos === 'top' || pos === 'bottom') return pos
+  return 'center'
+})
+
+const rootClass = computed(() => cls(
+  current.value.overlay ? 'u-toast--mask' : 'u-toast--plain',
+  'u-toast--' + position.value
+))
+
+const rootStyle = computed(() => {
+  return { zIndex: String(props.zIndex) }
+})
+
+/** 默认深色浮层；typed = 浅色底 + 边框（强调色走语义 token）。 */
+const boxStyle = computed(() => {
+  const typed = isTyped.value
+  const style: Record<string, string> = {
+    borderRadius: '12rpx',
+    overflow: 'hidden',
+    zIndex: '1',
+    maxWidth: '600rpx',
+    boxShadow: themeTokens['shadow-md']
+  }
+  if (typed) {
+    style.backgroundColor = typeLightColor(toastType.value)
+    style.borderWidth = '1px'
+    style.borderStyle = 'solid'
+    style.borderColor = typeBorderColor(toastType.value)
+  } else {
+    style.backgroundColor = '#181C25'
+    style.borderWidth = '0'
+  }
+  return style
+})
+
+const bodyStyle = computed(() => {
+  if (isLoading.value) {
+    return {
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingTop: '40rpx',
+      paddingBottom: '40rpx',
+      paddingLeft: '40rpx',
+      paddingRight: '40rpx'
+    }
+  }
+  return {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingTop: '24rpx',
+    paddingBottom: '24rpx',
+    paddingLeft: '40rpx',
+    paddingRight: '40rpx'
+  }
+})
+
+const iconStyle = computed(() => {
+  const gap = current.value.title ? (isLoading.value ? '0' : '10rpx') : '0'
+  return {
+    color: accentColor.value,
+    fontSize: '30rpx',
+    textAlign: 'center',
+    lineHeight: '30rpx',
+    marginRight: isLoading.value ? '0' : gap,
+    marginBottom: isLoading.value && current.value.title ? '16rpx' : '0',
+    fontFamily: ICON_FONT_FAMILY
+  }
+})
+
+const spinnerStyle = computed(() => {
+  return {
+    width: '48rpx',
+    height: '48rpx',
+    borderWidth: '4rpx',
+    borderStyle: 'solid',
+    borderColor: 'rgba(255,255,255,0.35)',
+    borderTopColor: '#ffffff',
+    borderRadius: '999rpx',
+    marginRight: '0',
+    marginBottom: current.value.title ? '16rpx' : '0',
+    transform: 'rotate(' + angle.value + 'deg)'
+  }
+})
+
+const titleStyle = computed(() => {
+  return {
+    color: isTyped.value ? accentColor.value : '#ffffff',
+    fontSize: '30rpx',
+    textAlign: 'center',
+    lineHeight: '30rpx',
+    fontWeight: '400'
+  }
+})
+
+const stopSpin = () => {
+  if (spinTimer != null) {
+    clearInterval(spinTimer)
+    spinTimer = null
+  }
+}
+
+const startSpin = () => {
+  stopSpin()
+  angle.value = 0
+  spinTimer = setInterval(() => {
+    angle.value = (angle.value + 30) % 360
+  }, 80)
+}
+
+const hide = () => {
+  if (hideTimer != null) {
+    clearTimeout(hideTimer)
+    hideTimer = null
+  }
+  stopSpin()
+  visible.value = false
+}
+
+const show = (options: ToastOptions) => {
+  current.value = {
+    title: options.title != null ? options.title : '',
+    type: (options.type || 'default') as ToastType,
+    duration: options.duration != null ? options.duration : 2000,
+    overlay: options.overlay === true,
+    position: options.position === 'top' || options.position === 'bottom' ? options.position : 'center'
+  }
+  visible.value = true
+  if (isLoading.value) startSpin()
+  else stopSpin()
+  if (hideTimer != null) clearTimeout(hideTimer)
+  const duration = current.value.duration as number
+  if (current.value.type !== 'loading' && duration > 0) {
+    hideTimer = setTimeout(() => {
+      hide()
+    }, duration)
+  }
+}
+
+const instance: ToastInstance = { show, hide }
+
+onMounted(() => {
+  registerToast(instance)
+})
+
+onBeforeUnmount(() => {
+  unregisterToast(instance)
+  hide()
+})
+
+defineExpose({
+  show,
+  hide
+})
+</script>
+
+<style lang="scss">
+@import '../../theme.scss';
+
+.u-toast--plain {
+  position: fixed;
+  align-items: center;
+  justify-content: center;
+}
+.u-toast--plain.u-toast--center {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.u-toast--plain.u-toast--top {
+  top: 18%;
+  left: 50%;
+  transform: translate(-50%, 0);
+}
+.u-toast--plain.u-toast--bottom {
+  bottom: 160rpx;
+  left: 50%;
+  transform: translate(-50%, 0);
+}
+.u-toast--mask {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  align-items: center;
+}
+.u-toast--mask.u-toast--center {
+  justify-content: center;
+}
+.u-toast--mask.u-toast--top {
+  justify-content: flex-start;
+  padding-top: 18%;
+}
+.u-toast--mask.u-toast--bottom {
+  justify-content: flex-end;
+  padding-bottom: 160rpx;
+}
+.u-toast__overlay {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  background-color: var(--ux-color-overlay-light, #{$ux-color-overlay-light});
+}
+.u-toast__box {
+  /* max-width set inline in rpx — avoid broken % max-width */
+  z-index: 1;
+}
+.u-toast__body {
+  z-index: 1;
+}
+.u-toast__title {
+  text-align: center;
+}
+.u-toast__icon {
+  text-align: center;
+  flex-shrink: 0;
+}
+.u-toast__spinner {
+  flex-shrink: 0;
+}
+</style>
+
+<style>
+@import '../../libs/icon-font.css';
+</style>

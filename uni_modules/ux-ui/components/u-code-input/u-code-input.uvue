@@ -1,0 +1,92 @@
+<template>
+  <view class="u-code-input" @click="onFocus">
+    <view v-for="(ch, index) in boxes" :key="index" class="u-code-input__box" :style="boxStyle(index)">
+      <text class="u-code-input__char" :style="charStyle">{{ displayChar(index) }}</text>
+    </view>
+    <input
+      class="u-code-input__input"
+      :value="modelValue"
+      :focus="focused"
+      :maxlength="maxlength"
+      :type="inputType"
+      :password="false"
+      @input="onInput"
+      @blur="focused = false"
+    />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  modelValue: { type: String, default: '' },
+  maxlength: { type: Number, default: 4 },
+  dot: { type: Boolean, default: false },
+  disabled: { type: Boolean, default: false }
+})
+const emit = defineEmits(['update:modelValue', 'change', 'finish', 'focus'])
+const focused = ref(false)
+const inputType = computed(() => 'number')
+const boxes = computed(() => {
+  const out: string[] = []
+  for (let i = 0; i < props.maxlength; i++) out.push('')
+  return out
+})
+const displayChar = (index: number) => {
+  const val = String(props.modelValue || '')
+  if (index >= val.length) return ''
+  return props.dot ? '●' : val.charAt(index)
+}
+const boxStyle = (index: number) => {
+  const val = String(props.modelValue || '')
+  const active = focused.value && index === val.length
+  return {
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: active ? theme.colorPrimary : theme.colorBorder,
+    backgroundColor: theme.colorBgWhite
+  }
+}
+const charStyle = computed(() => ({ color: theme.colorText, fontSize: '36rpx' }))
+const onFocus = () => {
+  if (props.disabled) return
+  focused.value = true
+  emit('focus')
+}
+const onInput = (e: any) => {
+  let v = e && e.detail && (e.detail.value != null ? e.detail.value : e.detail.val)
+  if (v == null) v = ''
+  v = String(v).replace(/[^0-9]/g, '')
+  if (v.length > props.maxlength) v = v.substring(0, props.maxlength)
+  emit('update:modelValue', v)
+  emit('change', v)
+  if (v.length >= props.maxlength) emit('finish', v)
+}
+</script>
+
+<style>
+.u-code-input {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.u-code-input__box {
+  width: 88rpx;
+  height: 88rpx;
+  margin-left: 10rpx;
+  margin-right: 10rpx;
+  border-radius: 12rpx;
+  align-items: center;
+  justify-content: center;
+}
+.u-code-input__input {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+</style>

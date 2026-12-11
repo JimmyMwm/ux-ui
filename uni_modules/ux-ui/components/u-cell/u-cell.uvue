@@ -1,0 +1,212 @@
+<template>
+  <view class="u-cell" :class="cellClass" :style="cellStyle" @click="onClick">
+    <slot name="icon">
+      <view v-if="icon" class="u-cell__icon">
+        <text class="u-cell__icon-text" :style="iconStyle">{{ iconGlyph(icon) }}</text>
+      </view>
+    </slot>
+    <view class="u-cell__content">
+      <view class="u-cell__title-row">
+        <text v-if="required" class="u-cell__star" :style="starStyle">*</text>
+        <slot name="title">
+          <text v-if="title !== '' && title != null" class="u-cell__title" :style="titleStyle">{{ title }}</text>
+        </slot>
+      </view>
+      <slot name="label">
+        <text v-if="label !== '' && label != null" class="u-cell__label" :style="labelStyle">{{ label }}</text>
+      </slot>
+    </view>
+    <view class="u-cell__right right-class" :class="center ? 'u-cell__right--center' : ''">
+      <slot name="right"></slot>
+      <slot name="value">
+        <text v-if="value !== '' && value != null" class="u-cell__value value-class" :style="valueStyle">{{ value }}</text>
+      </slot>
+      <slot name="right-icon">
+        <text v-if="isLink" class="u-cell__arrow" :style="arrowStyle">{{ arrowGlyph }}</text>
+      </slot>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+import { cls, iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+
+defineOptions({
+  externalClasses: ["value-class", "right-class"]
+})
+
+const props = defineProps({
+  title: { type: [String, Number], default: '' },
+  value: { type: [String, Number], default: '' },
+  label: { type: [String, Number], default: '' },
+  icon: { type: String, default: '' },
+  isLink: { type: Boolean, default: false },
+  clickable: { type: Boolean, default: false },
+  border: { type: Boolean, default: true },
+  required: { type: Boolean, default: false },
+  disabled: { type: Boolean, default: false },
+  center: { type: Boolean, default: false },
+  url: { type: String, default: '' },
+  linkType: { type: String, default: 'navigateTo' },
+  rightIcon: { type: String, default: 'arrow' },
+  arrowDirection: { type: String, default: 'right' },
+  size: { type: String, default: '' },
+  name: { type: [String, Number], default: '' },
+  stop: { type: Boolean, default: true }
+})
+
+const emit = defineEmits(['click'])
+
+const pressed = ref(false)
+const isLarge = computed(() => props.size === 'large')
+
+const cellClass = computed(() => cls(
+  props.border ? 'u-cell--border' : '',
+  props.disabled ? 'u-cell--disabled' : '',
+  isLarge.value ? 'u-cell--large' : '',
+  props.center ? 'u-cell--center' : ''
+))
+
+const cellStyle = computed(() => {
+  return {
+    backgroundColor: pressed.value ? theme.colorDisabledBg : theme.colorBgWhite,
+    opacity: props.disabled ? 0.5 : 1,
+    alignItems: props.center ? 'center' : 'center'
+  }
+})
+
+const iconStyle = computed(() => {
+  return {
+    color: theme.colorText,
+    fontSize: isLarge.value ? '40rpx' : '36rpx',
+    marginRight: '20rpx',
+    fontFamily: ICON_FONT_FAMILY
+  }
+})
+
+const starStyle = computed(() => {
+  return {
+    color: theme.colorError,
+    fontSize: isLarge.value ? '32rpx' : '30rpx',
+    lineHeight: isLarge.value ? '48rpx' : '44rpx',
+    marginRight: '6rpx'
+  }
+})
+
+const titleStyle = computed(() => {
+  return {
+    color: theme.colorText,
+    fontSize: isLarge.value ? '32rpx' : '30rpx',
+    lineHeight: isLarge.value ? '48rpx' : '44rpx',
+    fontWeight: '400'
+  }
+})
+
+const labelStyle = computed(() => {
+  return {
+    color: theme.colorTips,
+    fontSize: '24rpx',
+    lineHeight: '36rpx',
+    marginTop: '6rpx'
+  }
+})
+
+const valueStyle = computed(() => {
+  return {
+    color: theme.colorTips,
+    fontSize: isLarge.value ? '30rpx' : '28rpx',
+    lineHeight: '40rpx'
+  }
+})
+
+const arrowGlyph = computed(() => {
+  const dir = props.arrowDirection
+  if (dir === 'left') return iconGlyph('arrow-left')
+  if (dir === 'up') return iconGlyph('arrow-up')
+  if (dir === 'down') return iconGlyph('arrow-down')
+  return iconGlyph(props.rightIcon || 'arrow')
+})
+
+const arrowStyle = computed(() => {
+  return {
+    color: theme.colorTips,
+    fontSize: '36rpx',
+    marginLeft: '8rpx',
+    lineHeight: '40rpx',
+    fontFamily: ICON_FONT_FAMILY
+  }
+})
+
+const navigate = () => {
+  if (props.url === '') return
+  const url = props.url
+  const lt = props.linkType
+  if (lt === 'redirectTo') uni.redirectTo({ url })
+  else if (lt === 'reLaunch') uni.reLaunch({ url })
+  else if (lt === 'switchTab') uni.switchTab({ url })
+  else uni.navigateTo({ url })
+}
+
+const onClick = (e: any) => {
+  if (props.disabled) return
+  if (props.stop && e != null && typeof e.stopPropagation === 'function') {
+    e.stopPropagation()
+  }
+  if (props.clickable || props.isLink) {
+    pressed.value = true
+    setTimeout(() => { pressed.value = false }, 120)
+  }
+  emit('click', props.name)
+  if (props.isLink && props.url !== '') navigate()
+}
+</script>
+
+<style lang="scss">
+@import '../../theme.scss';
+
+.u-cell {
+  width: 100%;
+  flex-direction: row;
+  align-items: center;
+  padding-left: 30rpx;
+  padding-right: 30rpx;
+  padding-top: 20rpx;
+  padding-bottom: 20rpx;
+  min-height: 88rpx;
+}
+.u-cell--large {
+  padding-top: 26rpx;
+  padding-bottom: 26rpx;
+  min-height: 100rpx;
+}
+.u-cell--border {
+  border-bottom-width: 2rpx;
+  border-bottom-style: solid;
+  border-bottom-color: var(--ux-color-border-light, #{$ux-color-border-light});
+}
+.u-cell__icon {
+  flex-shrink: 0;
+}
+.u-cell__content {
+  flex: 1;
+  min-width: 0;
+}
+.u-cell__title-row {
+  flex-direction: row;
+  align-items: center;
+}
+.u-cell__right {
+  flex-direction: row;
+  align-items: center;
+  flex-shrink: 0;
+  margin-left: 16rpx;
+}
+.u-cell__right--center {
+  align-items: center;
+}
+</style>
+
+<style>
+@import '../../libs/icon-font.css';
+</style>

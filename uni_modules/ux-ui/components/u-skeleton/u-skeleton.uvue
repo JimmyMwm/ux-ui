@@ -1,0 +1,159 @@
+<template>
+  <view class="u-skeleton">
+    <view v-if="loading" class="u-skeleton__wrapper">
+      <view
+        v-if="avatar"
+        class="u-skeleton__avatar"
+        :style="avatarStyle"
+      ></view>
+      <view class="u-skeleton__content">
+        <view v-if="title" class="u-skeleton__title" :style="titleStyle"></view>
+        <view
+          v-for="(row, index) in rowsList"
+          :key="index"
+          class="u-skeleton__row"
+          :style="rowStyle(row, index)"
+        ></view>
+      </view>
+    </view>
+    <view v-else class="u-skeleton__slot">
+      <slot></slot>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  loading: { type: Boolean, default: true },
+  animate: { type: Boolean, default: true },
+  avatar: { type: Boolean, default: false },
+  avatarSize: { type: [Number, String], default: 32 },
+  avatarShape: { type: String, default: 'circle' },
+  title: { type: Boolean, default: true },
+  titleWidth: { type: [Number, String], default: '50%' },
+  titleHeight: { type: [Number, String], default: 18 },
+  rows: { type: Number, default: 3 },
+  rowsWidth: { type: [Number, String], default: '100%' },
+  rowsHeight: { type: [Number, String], default: 18 }
+})
+
+const shine = ref(0.92)
+let shineTimer: any = null
+
+const toSize = (v: any, fallback: string): string => {
+  if (v == null || v === '') return fallback
+  if (typeof v === 'number') return v + 'px'
+  const s = String(v)
+  if (s.indexOf('%') >= 0 || s.indexOf('px') >= 0 || s.indexOf('rpx') >= 0) return s
+  const n = parseFloat(s)
+  if (!isNaN(n)) return n + 'px'
+  return fallback
+}
+
+const avatarPx = computed(() => {
+  const n = typeof props.avatarSize === 'string' ? parseFloat(props.avatarSize) : props.avatarSize
+  return (n != null && !isNaN(n as number)) ? (n as number) : 32
+})
+
+const blockBg = computed(() => {
+  // vapor-safe：用纯色 + opacity 呼吸，不用 @keyframes / linear-gradient 动画
+  const bg = theme.colorBgMuted
+  return bg
+})
+
+const avatarStyle = computed(() => ({
+  width: avatarPx.value + 'px',
+  height: avatarPx.value + 'px',
+  borderRadius: props.avatarShape === 'square' ? '8rpx' : '999rpx',
+  backgroundColor: blockBg.value,
+  opacity: props.animate ? String(shine.value) : '1',
+  marginRight: '30rpx',
+  flexShrink: '0'
+}))
+
+const titleStyle = computed(() => ({
+  width: toSize(props.titleWidth, '50%'),
+  height: toSize(props.titleHeight, '18px'),
+  borderRadius: '6rpx',
+  backgroundColor: blockBg.value,
+  opacity: props.animate ? String(shine.value) : '1',
+  marginBottom: '24rpx'
+}))
+
+const rowsList = computed(() => {
+  const n = props.rows > 0 ? props.rows : 0
+  const out: number[] = []
+  for (let i = 0; i < n; i++) out.push(i)
+  return out
+})
+
+const rowWidthOf = (index: number): string => {
+  const w = props.rowsWidth
+  if (index === props.rows - 1 && (w === '100%' || w === 100 || String(w) === '100')) return '70%'
+  return toSize(w, '100%')
+}
+
+const rowHeightOf = (_index: number): string => {
+  return toSize(props.rowsHeight, '18px')
+}
+
+const rowStyle = (_row: number, index: number) => ({
+  width: rowWidthOf(index),
+  height: rowHeightOf(index),
+  borderRadius: '6rpx',
+  backgroundColor: blockBg.value,
+  opacity: props.animate ? String(shine.value) : '1',
+  marginTop: index === 0 ? (props.title ? '0' : '0') : '24rpx'
+})
+
+const stopShine = () => {
+  if (shineTimer != null) {
+    clearInterval(shineTimer)
+    shineTimer = null
+  }
+}
+const startShine = () => {
+  stopShine()
+  if (!props.animate) return
+  let dir = -1
+  shineTimer = setInterval(() => {
+    const next = shine.value + dir * 0.06
+    if (next >= 1) { shine.value = 1; dir = -1 }
+    else if (next <= 0.55) { shine.value = 0.55; dir = 1 }
+    else shine.value = next
+  }, 90)
+}
+
+watch(() => props.loading, (val) => {
+  if (val && props.animate) startShine()
+  else stopShine()
+}, { immediate: true })
+
+watch(() => props.animate, (val) => {
+  if (val && props.loading) startShine()
+  else stopShine()
+})
+
+onBeforeUnmount(() => stopShine())
+</script>
+
+<style>
+.u-skeleton {
+  width: 100%;
+}
+.u-skeleton__wrapper {
+  flex-direction: row;
+  align-items: flex-start;
+  width: 100%;
+}
+.u-skeleton__content {
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+}
+.u-skeleton__slot {
+  width: 100%;
+}
+</style>

@@ -1,0 +1,135 @@
+<template>
+  <u-picker
+    :show="show"
+    :columns="columns"
+    :default-index="indexes"
+    :title="title"
+    :confirm-text="confirmText"
+    :cancel-text="cancelText"
+    :loading="loading"
+    :close-on-click-overlay="closeOnClickOverlay"
+    @update:show="onPopupShow"
+    @change="onChange"
+    @confirm="onConfirm"
+    @cancel="onCancel"
+  ></u-picker>
+</template>
+
+<script setup lang="ts">
+import {
+  buildDateColumns,
+  clampDate,
+  dateFromValues,
+  defaultMaxDate,
+  defaultMinDate,
+  formatDate,
+  modelOutput,
+  parseDateValue
+} from '../../libs/datetime'
+import type { DateColumnFilter, DateColumnFormatter } from '../../libs/datetime'
+import type { PickerConfirmEvent } from '../../libs/picker'
+import UPicker from '../u-picker/u-picker.uvue'
+
+const props = defineProps({
+  show: { type: Boolean, default: false },
+  modelValue: { type: [Number, String], default: '' },
+  mode: { type: String, default: 'date' },
+  minDate: { type: [Number, String], default: '' },
+  maxDate: { type: [Number, String], default: '' },
+  title: { type: String, default: '选择日期' },
+  confirmText: { type: String, default: '确定' },
+  cancelText: { type: String, default: '取消' },
+  loading: { type: Boolean, default: false },
+  closeOnClickOverlay: { type: Boolean, default: true },
+  filter: { default: null },
+  formatter: { default: null }
+})
+
+const emit = defineEmits(['update:show', 'update:modelValue', 'confirm', 'cancel', 'change', 'close'])
+
+const current = ref(new Date())
+const columns = ref<{ text: string, value: number }[][]>([])
+const indexes = ref<number[]>([0, 0, 0])
+const innerFormatter = ref<DateColumnFormatter | null>(null)
+
+const min = computed(() => {
+  if (props.minDate === '' || props.minDate == null) return defaultMinDate()
+  return parseDateValue(props.minDate, props.mode)
+})
+
+const max = computed(() => {
+  if (props.maxDate === '' || props.maxDate == null) return defaultMaxDate()
+  return parseDateValue(props.maxDate, props.mode)
+})
+
+const activeFilter = computed(() => props.filter as DateColumnFilter | null)
+const activeFormatter = computed(() => {
+  if (innerFormatter.value != null) return innerFormatter.value
+  return props.formatter as DateColumnFormatter | null
+})
+
+const applyDate = (date: Date) => {
+  const next = clampDate(date, min.value, max.value)
+  current.value = next
+  const built = buildDateColumns(next, props.mode, min.value, max.value, activeFilter.value, activeFormatter.value)
+  columns.value = built.columns
+  indexes.value = built.indexes
+}
+
+const syncFromValue = () => {
+  applyDate(parseDateValue(props.modelValue, props.mode))
+}
+
+const setValue = (value: any) => {
+  applyDate(parseDateValue(value, props.mode))
+}
+
+const setFormatter = (fn: DateColumnFormatter | null) => {
+  innerFormatter.value = fn
+  applyDate(current.value)
+}
+
+watch(() => props.show, (val) => {
+  if (val) syncFromValue()
+})
+
+watch(() => props.mode, () => {
+  syncFromValue()
+})
+
+watch(() => props.modelValue, () => {
+  syncFromValue()
+})
+
+watch(() => props.minDate, () => { applyDate(current.value) })
+watch(() => props.maxDate, () => { applyDate(current.value) })
+
+onMounted(() => {
+  syncFromValue()
+})
+
+const onPopupShow = (val: boolean) => {
+  emit('update:show', val)
+  if (!val) emit('close')
+}
+
+const onChange = (e: PickerConfirmEvent) => {
+  const date = clampDate(dateFromValues(e.value, props.mode, current.value), min.value, max.value)
+  applyDate(date)
+  emit('change', { value: modelOutput(date, props.mode), text: formatDate(date, props.mode), date: date.getTime() })
+}
+
+const onConfirm = (e: PickerConfirmEvent) => {
+  const date = clampDate(dateFromValues(e.value, props.mode, current.value), min.value, max.value)
+  const output = modelOutput(date, props.mode)
+  const text = formatDate(date, props.mode)
+  emit('update:modelValue', output)
+  emit('confirm', { value: output, text, date: date.getTime(), mode: props.mode })
+}
+
+const onCancel = () => {
+  emit('cancel')
+}
+
+defineExpose({ setValue, setFormatter })
+</script>

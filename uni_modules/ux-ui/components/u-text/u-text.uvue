@@ -1,0 +1,59 @@
+<template>
+  <text class="u-text text-class" :style="textStyle" @click="onClick">{{ text }}</text>
+</template>
+
+<script setup lang="ts">
+import { theme, typeColor } from '../../libs/theme'
+
+defineOptions({
+  externalClasses: ["text-class"]
+})
+
+const props = defineProps({
+  text: { type: String, default: '' },
+  type: { type: String, default: '' },
+  size: { type: [String, Number], default: 28 },
+  color: { type: String, default: '' },
+  bold: { type: Boolean, default: false },
+  align: { type: String, default: 'left' },
+  decoration: { type: String, default: 'none' },
+  lines: { type: Number, default: 0 },
+  lineHeight: { type: [String, Number], default: '' }
+})
+const emit = defineEmits(['click'])
+const resolveColor = () => {
+  if (props.color) return props.color
+  const typ = props.type
+  if (typ === 'main') return theme.colorText
+  if (typ === 'content' || typ === 'secondary') return theme.colorTextSecondary
+  if (typ === 'tips') return theme.colorTips
+  if (typ === 'light' || typ === 'placeholder') return theme.colorPlaceholder
+  if (typ) return typeColor(typ)
+  return theme.colorText
+}
+const textStyle = computed(() => {
+  const s = typeof props.size === 'number' ? props.size + 'rpx' : String(props.size)
+  const lh = props.lineHeight === '' ? s : (typeof props.lineHeight === 'number' ? props.lineHeight + 'rpx' : String(props.lineHeight))
+  const style: any = {
+    color: resolveColor(),
+    fontSize: s,
+    fontWeight: props.bold ? '700' : '400',
+    textAlign: props.align,
+    textDecoration: props.decoration,
+    lineHeight: lh
+  }
+  if (props.lines > 0) {
+    style.overflow = 'hidden'
+    style.lines = props.lines
+    style.textOverflow = 'ellipsis'
+  }
+  return style
+})
+const onClick = () => emit('click')
+</script>
+
+<style>
+.u-text {
+  flex-shrink: 1;
+}
+</style>

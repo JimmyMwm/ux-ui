@@ -1,0 +1,174 @@
+<template>
+  <view class="u-checkbox" :style="wrapStyle" @click="onLabelClick">
+    <view class="u-checkbox__box" :class="boxClass" :style="boxStyle" @click.stop="onClick">
+      <text v-if="checked" class="u-checkbox__check" :style="checkStyle">{{ iconGlyph('check') }}</text>
+    </view>
+    <text v-if="label" class="u-checkbox__label" :style="labelStyle">{{ label }}</text>
+    <slot></slot>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme, onFillText } from '../../libs/theme'
+import { cls, iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+import type { FormItemHook } from '../../libs/types'
+
+const props = defineProps({
+  modelValue: { type: [Boolean, String, Number], default: false },
+  name: { type: [String, Number, Boolean], default: '' },
+  label: { type: String, default: '' },
+  disabled: { type: Boolean, default: false },
+  shape: { type: String, default: '' },
+  activeColor: { type: String, default: '' },
+  labelDisabled: { type: Boolean, default: false },
+  size: { type: [String, Number], default: '' },
+  iconSize: { type: [String, Number], default: '' },
+  labelSize: { type: [String, Number], default: '' },
+  labelColor: { type: String, default: '' },
+  inactiveColor: { type: String, default: '' },
+  iconColor: { type: String, default: '' }
+})
+
+const emit = defineEmits(['update:modelValue', 'change'])
+
+const group = inject<any>('uCheckboxGroup', null)
+const formItem = inject<FormItemHook | null>('uFormItem', null)
+
+const inGroup = computed(() => group != null)
+
+const isDisabled = computed(() => {
+  if (props.disabled) return true
+  if (inGroup.value && group.props && group.props.disabled) return true
+  return false
+})
+
+const checked = computed(() => {
+  if (inGroup.value) return group.isChecked(props.name)
+  return props.modelValue === true
+})
+
+const shape = computed(() => {
+  if (props.shape) return props.shape
+  if (inGroup.value && group.props && group.props.shape) return group.props.shape
+  return 'square'
+})
+
+const active = computed(() => {
+  if (props.activeColor) return props.activeColor
+  if (inGroup.value && group.props && group.props.activeColor) return group.props.activeColor
+  return theme.colorPrimary
+})
+
+const inactive = computed(() => {
+  if (props.inactiveColor) return props.inactiveColor
+  if (inGroup.value && group.props && group.props.inactiveColor) return group.props.inactiveColor
+  return theme.colorBorder
+})
+
+const groupSize = computed(() => {
+  if (props.size !== '' && props.size != null) return props.size
+  if (inGroup.value && group.props && group.props.size !== '' && group.props.size != null) return group.props.size
+  return ''
+})
+const groupIconSize = computed(() => {
+  if (props.iconSize !== '' && props.iconSize != null) return props.iconSize
+  if (inGroup.value && group.props && group.props.iconSize !== '' && group.props.iconSize != null) return group.props.iconSize
+  return ''
+})
+const groupLabelSize = computed(() => {
+  if (props.labelSize !== '' && props.labelSize != null) return props.labelSize
+  if (inGroup.value && group.props && group.props.labelSize !== '' && group.props.labelSize != null) return group.props.labelSize
+  return ''
+})
+const groupLabelColor = computed(() => {
+  if (props.labelColor) return props.labelColor
+  if (inGroup.value && group.props && group.props.labelColor) return group.props.labelColor
+  return ''
+})
+
+const wrapStyle = computed(() => {
+  return {
+    marginRight: '20rpx',
+    opacity: isDisabled.value ? 0.5 : 1
+  }
+})
+
+const boxClass = computed(() => cls(shape.value === 'circle' ? 'u-checkbox__box--circle' : 'u-checkbox__box--square'))
+
+const toRpx = (v: any, fallbackPx: number) => {
+  if (v === '' || v == null) return (fallbackPx * 2) + 'rpx'
+  const n = Number(v)
+  if (!isNaN(n)) return (n * 2) + 'rpx'
+  return String(v)
+}
+const boxSize = computed(() => toRpx(groupSize.value !== '' ? groupSize.value : props.size, 18))
+const boxStyle = computed(() => {
+  return {
+    width: boxSize.value,
+    height: boxSize.value,
+    backgroundColor: checked.value ? active.value : theme.colorBgWhite,
+    borderColor: checked.value ? active.value : inactive.value,
+    borderWidth: '1px',
+    borderStyle: 'solid'
+  }
+})
+
+const checkStyle = computed(() => {
+  return {
+    color: props.iconColor || onFillText('primary'),
+    fontSize: toRpx(groupIconSize.value !== '' ? groupIconSize.value : props.iconSize, 12),
+    lineHeight: '32rpx',
+    fontFamily: ICON_FONT_FAMILY
+  }
+})
+
+const labelStyle = computed(() => {
+  return {
+    color: isDisabled.value ? theme.colorDisabled : (props.labelColor || (groupLabelColor.value !== '' ? groupLabelColor.value : theme.colorText)),
+    fontSize: toRpx(groupLabelSize.value !== '' ? groupLabelSize.value : props.labelSize, 15),
+    marginLeft: '12rpx'
+  }
+})
+
+const toggle = () => {
+  if (isDisabled.value) return
+  if (inGroup.value) {
+    group.toggle(props.name)
+    return
+  }
+  const next = !checked.value
+  emit('update:modelValue', next)
+  emit('change', next)
+  if (formItem != null) formItem.onChange()
+}
+const onClick = () => toggle()
+const onLabelClick = () => {
+  if (props.labelDisabled) return
+  toggle()
+}
+</script>
+
+<style lang="scss">
+.u-checkbox {
+  flex-direction: row;
+  align-items: center;
+  min-height: 48rpx;
+}
+.u-checkbox__box {
+  width: 40rpx;
+  height: 40rpx;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.u-checkbox__box--square {
+  border-radius: 6rpx;
+}
+.u-checkbox__box--circle {
+  border-radius: 999rpx;
+}
+</style>
+
+<style>
+@import '../../libs/icon-font.css';
+</style>

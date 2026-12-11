@@ -1,0 +1,106 @@
+// ux-ui 主题变量（仅变量，不输出 CSS）。
+// 在项目根目录 uni.scss 中先覆盖变量，再导入 index.scss。
+// 本版配色与语义映射以 docs/design-spec.md 原文为准（冷静蓝 + 冷灰）。
+// $ux-* 仍是公共覆盖入口，数值映到语义 token（--color-*）。
+
+// —— 品牌 / 语义实心色（实心为 600 阶）——
+$ux-color-primary: #2A63D4 !default;
+$ux-color-primary-hover: #2150AF !default;
+$ux-color-primary-active: #1A408A !default;
+$ux-color-on-primary: #ffffff !default;
+$ux-color-success: #0E7A47 !default;
+$ux-color-warning: #B45B00 !default;
+$ux-color-error: #C9353A !default;
+$ux-color-info: #0E7490 !default;
+
+// —— 语义浅底 / 描边 / 文字（按原文 1.2 / 1.4）——
+$ux-color-primary-light: #F2F6FD !default;
+$ux-color-primary-subtle-border: #CCDCF8 !default;
+$ux-color-primary-subtle-text: #2150AF !default;
+$ux-color-success-light: #EFFAF3 !default;
+$ux-color-warning-light: #FFF8EC !default;
+$ux-color-error-light: #FEF4F3 !default;
+$ux-color-info-light: #E7F8FD !default;
+
+// —— 中性语义 ——
+$ux-color-text: #181C25 !default;
+$ux-color-text-secondary: #555D6C !default;
+$ux-color-text-inverse: #ffffff !default;
+$ux-color-tips: #6E7686 !default;
+$ux-color-placeholder: #9BA3B2 !default;
+$ux-color-disabled: #C4CAD5 !default;
+$ux-color-disabled-bg: #EFF1F5 !default;
+
+$ux-color-bg: #FFFFFF !default;
+$ux-color-bg-white: #ffffff !default;
+$ux-color-bg-subtle: #F7F8FA !default;
+$ux-color-bg-muted: #EFF1F5 !default;
+$ux-color-border: #DEE2E9 !default;
+$ux-color-border-light: #EFF1F5 !default;
+$ux-color-border-strong: #C4CAD5 !default;
+$ux-color-overlay: rgba(11, 14, 20, 0.48) !default;
+$ux-color-overlay-medium: rgba(11, 14, 20, 0.48) !default;
+$ux-color-overlay-strong: rgba(11, 14, 20, 0.48) !default;
+$ux-color-overlay-light: rgba(11, 14, 20, 0.48) !default;
+$ux-color-mask-soft: rgba(255, 255, 255, 0.72) !default;
+$ux-color-focus-ring: #477FDD !default;
+
+// —— 排版：14px（28rpx）为 UI 基准；最小 12px（24rpx）。1px ≈ 2rpx ——
+$ux-font-xs: 24rpx !default;
+$ux-font-sm: 26rpx !default;
+$ux-font-md: 28rpx !default;
+$ux-font-lg: 32rpx !default;
+$ux-font-xl: 36rpx !default;
+$ux-font-2xl: 40rpx !default;
+$ux-font-3xl: 48rpx !default;
+$ux-line-xs: 36rpx !default;
+$ux-line-sm: 40rpx !default;
+$ux-line-md: 44rpx !default;
+$ux-line-lg: 52rpx !default;
+$ux-line-xl: 52rpx !default;
+$ux-text-h5: 36rpx !default;
+$ux-text-h5-line: 52rpx !default;
+
+// —— 圆角：4 / 6 / 8 / 12 / full（px → rpx）——
+$ux-radius-xs: 6rpx !default;
+$ux-radius-sm: 12rpx !default;
+$ux-radius-md: 16rpx !default;
+$ux-radius-lg: 24rpx !default;
+$ux-radius-round: 999rpx !default;
+
+// —— 4px 网格间距（8–192rpx）——
+$ux-spacing-2xs: 8rpx !default;
+$ux-spacing-xs: 16rpx !default;
+$ux-spacing-sm: 24rpx !default;
+$ux-spacing-md: 32rpx !default;
+$ux-spacing-lg: 48rpx !default;
+$ux-spacing-xl: 64rpx !default;
+$ux-spacing-2xl: 96rpx !default;
+
+// 触控高度保持既有默认，不按桌面 28/32/40 压矮。
+$ux-button-height-large: 100rpx !default;
+$ux-button-height-normal: 80rpx !default;
+$ux-button-height-small: 60rpx !default;
+$ux-button-height-mini: 44rpx !default;
+
+$ux-duration-fast: 120ms !default;
+$ux-duration-normal: 180ms !default;
+$ux-duration-base: 180ms !default;
+$ux-duration-slow: 240ms !default;
+$ux-ease: cubic-bezier(0.2, 0, 0, 1) !default;
+$ux-border-width: 2rpx !default;
+$ux-shadow-sm: 0 2rpx 4rpx rgba(11, 14, 20, 0.06) !default;
+$ux-shadow-md: 0 8rpx 24rpx rgba(11, 14, 20, 0.08), 0 2rpx 4rpx rgba(11, 14, 20, 0.06) !default;
+$ux-shadow-lg: 0 24rpx 64rpx rgba(11, 14, 20, 0.12), 0 4rpx 12rpx rgba(11, 14, 20, 0.06) !default;
+$ux-shadow-overlay: $ux-shadow-md !default;
+
+$color-bg-canvas: $ux-color-bg !default;
+$color-bg-surface: $ux-color-bg-white !default;
+$color-primary: $ux-color-primary !default;
+$color-on-primary: $ux-color-on-primary !default;
+$color-success: $ux-color-success !default;
+$color-warning: $ux-color-warning !default;
+$color-danger: $ux-color-error !default;
+$color-info: $ux-color-info !default;
+$color-focus-ring: $ux-color-focus-ring !default;
+$color-overlay: $ux-color-overlay !default;

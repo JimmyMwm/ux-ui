@@ -1,0 +1,58 @@
+<template>
+  <view class="u-collapse">
+    <view v-if="border" class="u-collapse__line" :style="lineStyle"></view>
+    <slot></slot>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  modelValue: { type: [String, Number, Array], default: () => [] },
+  accordion: { type: Boolean, default: false },
+  border: { type: Boolean, default: true }
+})
+const emit = defineEmits(['update:modelValue', 'change'])
+
+const lineStyle = computed(() => ({
+  height: '1px',
+  backgroundColor: theme.colorBorder
+}))
+
+const isOpen = (name: string | number) => {
+  if (props.accordion) return props.modelValue === name
+  const arr = Array.isArray(props.modelValue) ? props.modelValue as any[] : []
+  return arr.indexOf(name) >= 0
+}
+const toggle = (name: string | number) => {
+  if (props.accordion) {
+    const next = props.modelValue === name ? '' : name
+    emit('update:modelValue', next)
+    emit('change', next)
+    return
+  }
+  const arr = Array.isArray(props.modelValue) ? (props.modelValue as any[]).slice() : []
+  const i = arr.indexOf(name)
+  if (i >= 0) arr.splice(i, 1)
+  else arr.push(name)
+  emit('update:modelValue', arr)
+  emit('change', arr)
+}
+provide('uCollapse', {
+  isOpen,
+  toggle,
+  get accordion() { return props.accordion },
+  get border() { return props.border }
+})
+</script>
+
+<style>
+.u-collapse {
+  width: 100%;
+  background-color: var(--color-bg-surface, #ffffff);
+}
+.u-collapse__line {
+  width: 100%;
+}
+</style>

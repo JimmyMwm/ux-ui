@@ -1,0 +1,182 @@
+<template>
+  <view class="u-textarea" :class="disabled ? 'u-textarea--disabled' : ''" :style="wrapStyle">
+    <textarea
+      class="u-textarea__field field-class"
+      :style="fieldStyle"
+      :value="modelValue"
+      :placeholder="placeholder"
+      :placeholder-style="placeholderStyleMerged"
+      :disabled="disabled"
+      :maxlength="limit"
+      :auto-height="autoHeight"
+      :confirm-type="confirmType"
+      :focus="focus"
+      :adjust-position="adjustPosition"
+      :cursor-spacing="cursorSpacing"
+      @input="onInput"
+      @focus="onFocus"
+      @blur="onBlur"
+      @confirm="onConfirm"
+    ></textarea>
+    <text v-if="count || countShow" class="u-textarea__count" :style="countStyle">{{ currentLen }}/{{ limitText }}</text>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+import type { FormItemHook } from '../../libs/types'
+
+defineOptions({
+  externalClasses: ["field-class"]
+})
+
+const props = defineProps({
+  modelValue: { type: String, default: '' },
+  placeholder: { type: String, default: '请输入' },
+  maxlength: { type: Number, default: 140 },
+  count: { type: Boolean, default: false },
+  disabled: { type: Boolean, default: false },
+  autoHeight: { type: Boolean, default: false },
+  height: { type: [String, Number], default: 70 },
+  border: { type: [Boolean, String], default: true },
+  error: { type: Boolean, default: false },
+  confirmType: { type: String, default: 'done' },
+  focus: { type: Boolean, default: false },
+  disabledColor: { type: String, default: '' },
+  countShow: { type: Boolean, default: false },
+  placeholderStyle: { type: String, default: '' },
+  adjustPosition: { type: Boolean, default: true },
+  cursorSpacing: { type: Number, default: 0 },
+  disableDefaultPadding: { type: Boolean, default: false }
+})
+
+const emit = defineEmits(['update:modelValue', 'input', 'change', 'focus', 'blur', 'confirm'])
+
+const formItem = inject<FormItemHook | null>('uFormItem', null)
+const formError = inject<any>('uFormItemError', null)
+const focused = ref(false)
+
+const isError = computed(() => {
+  if (props.error) return true
+  if (formError != null && formError.value != null && String(formError.value) !== '') return true
+  return false
+})
+
+const limit = computed(() => props.maxlength)
+
+const currentLen = computed(() => String(props.modelValue || '').length)
+
+const limitText = computed(() => props.maxlength < 0 ? '∞' : String(props.maxlength))
+
+const lineColor = computed(() => {
+  if (props.disabled) return theme.colorDisabled
+  if (isError.value) return theme.colorError
+  return theme.colorBorder
+})
+
+const borderMode = computed(() => {
+  if (props.border === false || props.border === 'none') return 'none'
+  if (props.border === 'bottom') return 'bottom'
+  return 'surround'
+})
+const wrapStyle = computed(() => {
+  const style: Record<string, string> = {
+    backgroundColor: props.disabled ? (props.disabledColor || theme.colorDisabledBg) : theme.colorBgWhite
+  }
+  if (borderMode.value === 'none') {
+    style.borderWidth = '0'
+    style.paddingLeft = '0'
+    style.paddingRight = '0'
+  } else if (borderMode.value === 'bottom') {
+    style.borderWidth = '0'
+    style.borderBottomWidth = '2rpx'
+    style.borderBottomStyle = 'solid'
+    style.borderColor = lineColor.value
+    style.borderRadius = '0'
+    style.paddingLeft = '0'
+    style.paddingRight = '0'
+  } else {
+    style.borderWidth = '2rpx'
+    style.borderStyle = 'solid'
+    style.borderColor = lineColor.value
+    style.borderRadius = '12rpx'
+  }
+  return style
+})
+
+const fieldStyle = computed(() => {
+  const h = props.height
+  let height = '140rpx'
+  if (typeof h === 'number') height = (h * 2) + 'rpx'
+  else if (h != null && String(h) !== '') height = String(h)
+  return {
+    color: props.disabled ? theme.colorDisabled : theme.colorText,
+    fontSize: '30rpx',
+    width: '100%',
+    height: props.autoHeight ? 'auto' : height,
+    minHeight: '140rpx',
+    outline: 'none',
+    outlineWidth: '0',
+    boxShadow: 'none',
+    backgroundColor: 'transparent',
+    borderWidth: '0'
+  }
+})
+
+const placeholderStyleMerged = computed(() => {
+  if (props.placeholderStyle) return props.placeholderStyle
+  return 'color: ' + theme.colorPlaceholder + '; font-size: 30rpx;'
+})
+
+const countStyle = computed(() => {
+  const atLimit = props.maxlength >= 0 && currentLen.value >= props.maxlength
+  return {
+    color: atLimit ? theme.colorError : theme.colorTips,
+    fontSize: '24rpx',
+    textAlign: 'right',
+    marginTop: '8rpx'
+  }
+})
+
+const emitValue = (value: string) => {
+  emit('update:modelValue', value)
+  emit('input', value)
+  emit('change', value)
+  if (formItem != null) formItem.onChange()
+}
+
+const onInput = (e: any) => {
+  const value = e && e.detail && e.detail.value != null ? String(e.detail.value) : (typeof e === 'string' ? e : '')
+  emitValue(value)
+}
+
+const onFocus = (e: any) => {
+  focused.value = true
+  emit('focus', e)
+}
+
+const onBlur = (e: any) => {
+  focused.value = false
+  emit('blur', e)
+  if (formItem != null) formItem.onBlur()
+}
+
+const onConfirm = (e: any) => {
+  emit('confirm', e)
+}
+</script>
+
+<style lang="scss">
+.u-textarea {
+  width: 100%;
+  padding: 18rpx 20rpx;
+}
+.u-textarea__field {
+  width: 100%;
+  outline: none;
+}
+.u-textarea__count {
+  width: 100%;
+  text-align: right;
+}
+</style>

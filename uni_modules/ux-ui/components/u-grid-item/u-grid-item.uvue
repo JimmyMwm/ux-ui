@@ -1,0 +1,55 @@
+<template>
+  <view class="u-grid-item" :style="itemStyle" @click="onClick">
+    <slot></slot>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  name: { type: [String, Number], default: '' },
+  bgColor: { type: String, default: 'transparent' }
+})
+const emit = defineEmits(['click'])
+const parent = inject<any>('uGrid', null)
+
+const itemStyle = computed(() => {
+  const col = parent != null && parent.col ? parent.col : 3
+  const border = parent != null ? parent.border : true
+  const gap = parent != null && parent.gap != null ? Number(parent.gap) : 0
+  const style: Record<string, string> = {
+    width: (100 / col) + '%',
+    backgroundColor: props.bgColor || 'transparent'
+  }
+  if (!isNaN(gap) && gap > 0) {
+    style.paddingLeft = gap + 'rpx'
+    style.paddingRight = gap + 'rpx'
+    style.paddingTop = gap + 'rpx'
+    style.paddingBottom = gap + 'rpx'
+  }
+  if (border) {
+    style.borderRightWidth = '1px'
+    style.borderBottomWidth = '1px'
+    style.borderRightStyle = 'solid'
+    style.borderBottomStyle = 'solid'
+    style.borderRightColor = theme.colorBorder
+    style.borderBottomColor = theme.colorBorder
+  }
+  return style
+})
+
+const onClick = () => {
+  emit('click', props.name)
+  if (parent != null && typeof parent.emitClick === 'function') parent.emitClick(props.name)
+}
+</script>
+
+<style>
+.u-grid-item {
+  align-items: center;
+  justify-content: center;
+  padding: 24rpx 8rpx;
+  box-sizing: border-box;
+}
+</style>

@@ -1,0 +1,82 @@
+<template>
+  <view class="u-avatar" :class="shapeClass" :style="wrapStyle">
+    <image v-if="src && !failed" class="u-avatar__image" :class="shapeClass" :src="src" :style="imageStyle" mode="aspectFill" @error="onImgError"></image>
+    <text v-if="!src || failed" class="u-avatar__text" :style="textStyle">{{ displayText }}</text>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  src: { type: String, default: '' },
+  size: { type: [String, Number], default: 'default' },
+  shape: { type: String, default: 'circle' },
+  text: { type: String, default: '' },
+  bgColor: { type: String, default: '' },
+  color: { type: String, default: '#ffffff' }
+})
+
+const failed = ref(false)
+watch(() => props.src, () => { failed.value = false })
+const onImgError = () => { failed.value = true }
+
+const pixelSize = computed(() => {
+  const s = props.size
+  if (typeof s === 'number') return s
+  if (s === 'large') return 128
+  if (s === 'mini') return 64
+  if (s === 'small') return 80
+  return 96
+})
+
+const sizeText = computed(() => pixelSize.value + 'rpx')
+
+const shapeClass = computed(() => props.shape === 'square' ? 'u-avatar--square' : 'u-avatar--circle')
+
+const wrapStyle = computed(() => {
+  return {
+    width: sizeText.value,
+    height: sizeText.value,
+    backgroundColor: (props.src && !failed.value) ? 'transparent' : (props.bgColor || theme.colorInfo)
+  }
+})
+
+const imageStyle = computed(() => {
+  return {
+    width: sizeText.value,
+    height: sizeText.value
+  }
+})
+
+const displayText = computed(() => {
+  if (props.text) return props.text.substring(0, 2)
+  return '友'
+})
+
+const textStyle = computed(() => {
+  const font = Math.max(20, Math.round(pixelSize.value * 0.38))
+  return {
+    color: props.color,
+    fontSize: font + 'rpx'
+  }
+})
+</script>
+
+<style lang="scss">
+.u-avatar {
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.u-avatar--circle {
+  border-radius: 999rpx;
+}
+.u-avatar--square {
+  border-radius: 12rpx;
+}
+.u-avatar__image {
+  overflow: hidden;
+}
+</style>

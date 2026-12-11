@@ -1,0 +1,49 @@
+<template>
+  <view class="u-index-anchor" :id="anchorId" :style="wrapStyle">
+    <text class="u-index-anchor__text" :style="textStyle">{{ index }}</text>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  index: { type: String, default: '' },
+  color: { type: String, default: '' },
+  size: { type: [Number, String], default: 14 },
+  bgColor: { type: String, default: '' },
+  height: { type: [Number, String], default: 32 }
+})
+const parent = inject<any>('uIndexList', null)
+const anchorId = computed(() => {
+  const prefix = parent != null && parent.prefix ? parent.prefix : 'u-index-'
+  return prefix + props.index
+})
+const wrapStyle = computed(() => {
+  const h = typeof props.height === 'number' ? (props.height * 2) + 'rpx' : String(props.height)
+  return {
+    backgroundColor: props.bgColor || theme.colorBgSubtle,
+    height: h.indexOf('px') >= 0 || h.indexOf('rpx') >= 0 ? h : h + 'px',
+    paddingLeft: '30rpx'
+  }
+})
+const textStyle = computed(() => {
+  const s = typeof props.size === 'number' ? (props.size * 2) + 'rpx' : String(props.size)
+  return {
+    color: props.color || theme.colorTextSecondary,
+    fontSize: s.indexOf('px') >= 0 || s.indexOf('rpx') >= 0 ? s : s + 'px'
+  }
+})
+</script>
+
+<style>
+.u-index-anchor {
+  width: 100%;
+  align-items: center;
+  flex-direction: row;
+  z-index: 1;
+}
+.u-index-anchor__text {
+  text-align: left;
+}
+</style>

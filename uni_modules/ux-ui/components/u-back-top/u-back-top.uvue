@@ -1,0 +1,46 @@
+<template>
+  <view v-if="visible" class="u-back-top" :style="wrapStyle" @click="onClick">
+    <text class="u-back-top__icon" :style="iconStyle">{{ glyph }}</text>
+    <text v-if="text" class="u-back-top__text" :style="textStyle">{{ text }}</text>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+import { iconGlyph, getSafeAreaBottom, rpxToPx, ICON_FONT_FAMILY } from '../../libs/util'
+
+const props = defineProps({
+  scrollTop: { type: Number, default: 0 },
+  threshold: { type: Number, default: 200 },
+  bottom: { type: Number, default: 240 },
+  right: { type: Number, default: 24 },
+  text: { type: String, default: '' },
+  icon: { type: String, default: 'top' }
+})
+const emit = defineEmits(['click'])
+const visible = computed(() => props.scrollTop >= props.threshold)
+const glyph = computed(() => iconGlyph(props.icon))
+const wrapStyle = computed(() => ({
+  bottom: (rpxToPx(props.bottom) + getSafeAreaBottom()) + 'px',
+  right: rpxToPx(props.right) + 'px',
+  backgroundColor: theme.colorBorder,
+  zIndex: '10060',
+  boxShadow: '0 2px 8px rgba(8, 10, 21, 0.12)'
+}))
+const iconStyle = computed(() => ({ color: theme.colorText, fontSize: '36rpx', fontFamily: ICON_FONT_FAMILY }))
+const textStyle = computed(() => ({ color: theme.colorTextSecondary, fontSize: '24rpx', marginTop: '4rpx', transform: 'scale(0.85)' }))
+const onClick = () => emit('click')
+</script>
+
+<style>
+@import '../../libs/icon-font.css';
+.u-back-top {
+  position: fixed;
+  width: 40px;
+  height: 40px;
+  border-radius: 100px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+}
+</style>

@@ -1,0 +1,300 @@
+<template>
+	<view class="page">
+		<view class="top">
+			<u-navbar title="注册" :left-arrow="true" :auto-back="true" bg-color="#F2F6FD"></u-navbar>
+			<view class="hero">
+				<view class="brand">
+					<image class="logo" src="/static/logo.png"></image>
+					<text class="brand-name">ux-ui</text>
+				</view>
+				<text class="title">创建账号</text>
+				<text class="subtitle">填写姓名、性别和手机号，即可开始使用</text>
+			</view>
+		</view>
+		<view class="body">
+			<view class="sheet">
+				<u-form ref="formRef" :model="formModel" :rules="formRules" label-width="160">
+					<u-form-item label="姓名" prop="name" :required="true">
+						<u-input v-model="formModel.name" placeholder="请输入真实姓名" :maxlength="20" :border="false" :clearable="true" confirm-type="next"></u-input>
+					</u-form-item>
+					<u-form-item label="性别" prop="gender" :required="true">
+						<view class="cell-pick" @click="genderShow = true">
+							<text class="cell-pick-text" :style="genderTextStyle">{{ genderText }}</text>
+							<text class="cell-pick-arrow">›</text>
+						</view>
+					</u-form-item>
+					<u-form-item label="手机号" prop="phone" :required="true">
+						<u-input v-model="formModel.phone" type="number" placeholder="请输入11位手机号" :maxlength="11" :border="false" :clearable="true" confirm-type="done"></u-input>
+					</u-form-item>
+					<u-form-item prop="agree" :border-bottom="false">
+						<view class="agree-row">
+							<u-checkbox-group v-model="formModel.agree">
+								<u-checkbox name="ok"></u-checkbox>
+							</u-checkbox-group>
+							<view class="agree-copy">
+								<text class="agree-text">我已阅读并同意</text>
+								<text class="agree-link" @click="openAgreement('用户协议')">《用户协议》</text>
+								<text class="agree-text">和</text>
+								<text class="agree-link" @click="openAgreement('隐私政策')">《隐私政策》</text>
+							</view>
+						</view>
+					</u-form-item>
+				</u-form>
+			</view>
+			<view class="action">
+				<u-button text="注册" type="primary" :block="true" shape="circle" :loading="submitting" @click="onRegister"></u-button>
+			</view>
+			<view class="footer" @click="goLogin">
+				<text class="footer-muted">已有账号？</text>
+				<text class="footer-link">去登录</text>
+			</view>
+			<text class="hint">示例页面，提交后不会写入服务器</text>
+		</view>
+		<u-safe-bottom></u-safe-bottom>
+		<u-action-sheet v-model:show="genderShow" title="请选择性别" :actions="genderActions" cancel-text="取消" @select="onGenderSelect"></u-action-sheet>
+		<u-modal v-model:show="agreeShow" :title="agreeTitle" :content="agreeContent" :show-cancel-button="false" confirm-text="我知道了"></u-modal>
+		<u-feedback></u-feedback>
+	</view>
+</template>
+
+<script setup lang="ts">
+	import { showToast } from '@/uni_modules/ux-ui/index.ts'
+
+	const formRef = ref<any>(null)
+	const submitting = ref(false)
+	const agreeShow = ref(false)
+	const agreeTitle = ref('用户协议')
+	const agreeContent = ref('')
+	const genderShow = ref(false)
+	const genderActions = [{ name: '男' }, { name: '女' }]
+
+	const formModel = reactive({
+		name: '',
+		gender: '',
+		phone: '',
+		agree: [] as string[]
+	})
+
+	const genderText = computed(() => formModel.gender !== '' ? formModel.gender : '请选择性别')
+	const genderTextStyle = computed(() => ({
+		color: formModel.gender !== '' ? 'var(--color-text, #303133)' : 'var(--color-text-placeholder, #c0c4cc)',
+		fontSize: '30rpx',
+		flex: '1',
+		textAlign: 'right'
+	}))
+
+	const formRules = {
+		name: [
+			{ required: true, message: '请输入姓名', trigger: ['blur', 'submit'] },
+			{ min: 2, message: '姓名不少于 2 个字', trigger: ['blur', 'submit'] }
+		],
+		gender: [
+			{ required: true, message: '请选择性别', trigger: ['change', 'submit'] }
+		],
+		phone: [
+			{ required: true, message: '请输入手机号', trigger: ['blur', 'submit'] },
+			{ type: 'mobile', message: '请输入正确的11位手机号', trigger: ['blur', 'submit'] }
+		],
+		agree: [
+			{ type: 'array', min: 1, message: '请阅读并同意协议', trigger: ['change', 'submit'] }
+		]
+	}
+
+	const onGenderSelect = (e: any) => {
+		formModel.gender = e != null ? String(e.name) : ''
+		const form = formRef.value
+		if (form != null && typeof form.validateField === 'function') form.validateField('gender')
+	}
+
+	const openAgreement = (name: string) => {
+		agreeTitle.value = name
+		if (name === '隐私政策') {
+			agreeContent.value = '我们仅在示例中演示协议入口。实际项目请替换为完整的隐私政策，并说明会如何收集与使用个人信息。'
+		} else {
+			agreeContent.value = '欢迎使用本示例应用。这里展示的是可点击的协议入口，非正式法律文本。实际项目请替换为完整的用户协议。'
+		}
+		agreeShow.value = true
+	}
+
+	const previousIsLogin = (): boolean => {
+		const pages = getCurrentPages()
+		if (pages == null || pages.length < 2) return false
+		const prev = pages[pages.length - 2] as any
+		const route = prev != null && prev.route != null ? String(prev.route) : ''
+		return route === 'pages/login/login'
+	}
+
+	const goLogin = () => {
+		if (previousIsLogin()) {
+			uni.navigateBack({ delta: 1 })
+			return
+		}
+		uni.redirectTo({ url: '/pages/login/login' })
+	}
+
+	const onRegister = () => {
+		if (submitting.value) return
+		const form = formRef.value
+		if (form == null || typeof form.validate !== 'function') return
+		form.validate().then(() => {
+			submitting.value = true
+			setTimeout(() => {
+				submitting.value = false
+				showToast({ title: '注册成功', type: 'success' })
+				setTimeout(() => {
+					goLogin()
+				}, 800)
+			}, 400)
+		}).catch(() => {
+			showToast({ title: '请完善注册信息', type: 'error' })
+		})
+	}
+</script>
+
+<style>
+	.page {
+		background-color: var(--color-bg-canvas, #ffffff);
+		flex: 1;
+	}
+
+	.top {
+		background-color: var(--color-primary-light, #eaf2fc);
+	}
+
+	.hero {
+		padding-left: 40rpx;
+		padding-right: 40rpx;
+		padding-top: 16rpx;
+		padding-bottom: 48rpx;
+	}
+
+	.brand {
+		flex-direction: row;
+		align-items: center;
+		margin-bottom: 32rpx;
+	}
+
+	.logo {
+		height: 64rpx;
+		width: 64rpx;
+		border-radius: 16rpx;
+	}
+
+	.brand-name {
+		margin-left: 16rpx;
+		font-size: 28rpx;
+		font-weight: 600;
+		color: #2A63D4;
+		line-height: 40rpx;
+	}
+
+	.title {
+		font-size: 56rpx;
+		font-weight: 700;
+		color: var(--color-text, #1a1c1e);
+		line-height: 72rpx;
+	}
+
+	.subtitle {
+		margin-top: 12rpx;
+		font-size: 28rpx;
+		color: var(--color-text-secondary, #6b7280);
+		line-height: 40rpx;
+	}
+
+	.body {
+		padding-top: 24rpx;
+		padding-bottom: 40rpx;
+	}
+
+	.sheet {
+		background-color: var(--color-bg-surface, #ffffff);
+		padding-left: 32rpx;
+		padding-right: 32rpx;
+	}
+
+	.cell-pick {
+		width: 100%;
+		min-height: 88rpx;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cell-pick-text {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.cell-pick-arrow {
+		color: #c0c4cc;
+		font-size: 36rpx;
+		line-height: 40rpx;
+		margin-left: 8rpx;
+		flex-shrink: 0;
+	}
+
+	.agree-row {
+		flex-direction: row;
+		align-items: flex-start;
+		padding-top: 8rpx;
+	}
+
+	.agree-copy {
+		flex: 1;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		margin-left: 8rpx;
+	}
+
+	.agree-text {
+		font-size: 24rpx;
+		color: var(--color-text-secondary, #6b7280);
+		line-height: 40rpx;
+	}
+
+	.agree-link {
+		font-size: 24rpx;
+		color: #2A63D4;
+		line-height: 40rpx;
+	}
+
+	.action {
+		margin-top: 48rpx;
+		padding-left: 32rpx;
+		padding-right: 32rpx;
+	}
+
+	.footer {
+		margin-top: 36rpx;
+		padding-left: 32rpx;
+		padding-right: 32rpx;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.footer-muted {
+		font-size: 28rpx;
+		color: var(--color-text-secondary, #6b7280);
+		line-height: 40rpx;
+	}
+
+	.footer-link {
+		margin-left: 8rpx;
+		font-size: 28rpx;
+		font-weight: 600;
+		color: #2A63D4;
+		line-height: 40rpx;
+	}
+
+	.hint {
+		margin-top: 48rpx;
+		padding-left: 32rpx;
+		padding-right: 32rpx;
+		font-size: 24rpx;
+		color: var(--color-text-secondary, #6b7280);
+		line-height: 36rpx;
+		text-align: center;
+	}
+</style>

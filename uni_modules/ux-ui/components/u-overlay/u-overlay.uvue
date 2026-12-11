@@ -1,0 +1,36 @@
+<template>
+  <view v-if="show" class="u-overlay" :style="wrapStyle" @click="onClick">
+    <slot></slot>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { overlayColor } from '../../libs/theme'
+
+const props = defineProps({
+  show: { type: Boolean, default: false },
+  zIndex: { type: Number, default: 10070 },
+  opacity: { type: Number, default: 0.48 },
+  duration: { type: Number, default: 180 }
+})
+const emit = defineEmits(['click', 'update:show'])
+const wrapStyle = computed(() => ({
+  zIndex: String(props.zIndex),
+  backgroundColor: overlayColor(props.opacity)
+}))
+const onClick = () => {
+  emit('click')
+  emit('update:show', false)
+}
+</script>
+
+<style>
+.u-overlay {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 0;
+}
+</style>

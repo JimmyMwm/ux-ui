@@ -1,0 +1,217 @@
+<template>
+  <view class="u-navbar">
+    <view v-if="fixed && placeholder" class="u-navbar__placeholder" :style="placeholderStyle"></view>
+    <view class="u-navbar__wrap" :class="fixed ? 'u-navbar__wrap--fixed' : ''" :style="wrapStyle">
+      <view class="u-navbar__status" :style="statusStyle"></view>
+      <view class="u-navbar__bar" :style="barStyle">
+        <view class="u-navbar__side u-navbar__side--left" @click="onLeftClick">
+          <slot name="left">
+            <text v-if="leftIconName" class="u-navbar__arrow" :style="iconStyle">{{ leftIconGlyph }}</text>
+            <text v-if="leftText" class="u-navbar__side-text" :style="sideTextStyle">{{ leftText }}</text>
+          </slot>
+        </view>
+        <view class="u-navbar__title">
+          <slot name="center">
+            <text class="u-navbar__title-text title-class" :style="titleStyle">{{ title }}</text>
+          </slot>
+        </view>
+        <view class="u-navbar__side u-navbar__side--right" @click="onRightClick">
+          <slot name="right">
+            <text v-if="rightText" class="u-navbar__side-text" :style="sideTextStyle">{{ rightText }}</text>
+            <text v-if="rightIcon" class="u-navbar__arrow" :style="iconStyle">{{ rightIconGlyph }}</text>
+          </slot>
+        </view>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+import { getStatusBarHeight, iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+
+defineOptions({
+  externalClasses: ["title-class"]
+})
+
+const props = defineProps({
+  title: { type: String, default: '' },
+  leftArrow: { type: Boolean, default: false },
+  leftText: { type: String, default: '' },
+  rightText: { type: String, default: '' },
+  fixed: { type: Boolean, default: true },
+  placeholder: { type: Boolean, default: true },
+  safeAreaInsetTop: { type: Boolean, default: true },
+  border: { type: Boolean, default: false },
+  bgColor: { type: String, default: '' },
+  titleColor: { type: String, default: '' },
+  autoBack: { type: Boolean, default: false },
+  leftIcon: { type: String, default: '' },
+  rightIcon: { type: String, default: '' },
+  leftIconColor: { type: String, default: '' },
+  height: { type: [String, Number], default: 44 }
+})
+
+const emit = defineEmits(['leftClick', 'rightClick'])
+
+const statusBarHeight = ref(0)
+const barHeight = computed(() => {
+  const h = props.height
+  if (typeof h === 'number') return h
+  const n = parseInt(String(h), 10)
+  return isNaN(n) ? 44 : n
+})
+const leftIconName = computed(() => {
+  if (props.leftIcon) return props.leftIcon
+  if (props.leftArrow) return 'arrow-left'
+  return ''
+})
+const leftIconGlyph = computed(() => leftIconName.value ? iconGlyph(leftIconName.value) : '')
+const rightIconGlyph = computed(() => props.rightIcon ? iconGlyph(props.rightIcon) : '')
+
+const refreshHeight = () => {
+  statusBarHeight.value = props.safeAreaInsetTop ? getStatusBarHeight() : 0
+}
+
+const totalHeight = computed(() => statusBarHeight.value + barHeight.value)
+
+const placeholderStyle = computed(() => {
+  return {
+    height: 'calc(max(' + statusBarHeight.value + 'px, env(safe-area-inset-top, 0px)) + ' + barHeight.value + 'px)',
+    flexShrink: '0'
+  }
+})
+
+const wrapStyle = computed(() => {
+  const style: Record<string, string> = {
+    backgroundColor: props.bgColor || theme.colorBgWhite
+  }
+  if (props.border) {
+    style.borderBottomWidth = '2rpx'
+    style.borderBottomStyle = 'solid'
+    style.borderBottomColor = theme.colorBorder
+  }
+  return style
+})
+
+const statusStyle = computed(() => {
+  return {
+    height: 'max(' + statusBarHeight.value + 'px, env(safe-area-inset-top, 0px))',
+    flexShrink: '0'
+  }
+})
+
+const barStyle = computed(() => {
+  return { height: barHeight.value + 'px' }
+})
+
+const titleStyle = computed(() => {
+  return {
+    color: props.titleColor || theme.colorText,
+    fontSize: '32rpx',
+    fontWeight: '600'
+  }
+})
+
+const iconStyle = computed(() => {
+  return {
+    color: props.leftIconColor || props.titleColor || theme.colorText,
+    fontSize: '40rpx',
+    lineHeight: barHeight.value + 'px',
+    fontFamily: ICON_FONT_FAMILY
+  }
+})
+
+const sideTextStyle = computed(() => {
+  return {
+    color: props.leftIconColor || props.titleColor || theme.colorText,
+    fontSize: '30rpx',
+    marginLeft: '6rpx'
+  }
+})
+
+const onLeftClick = () => {
+  emit('leftClick')
+  if (props.autoBack) {
+    const pages = getCurrentPages()
+    if (pages != null && pages.length > 1) {
+      uni.navigateBack({ delta: 1 })
+    }
+  }
+}
+
+const onRightClick = () => {
+  emit('rightClick')
+}
+
+onMounted(() => {
+  refreshHeight()
+  try {
+    uni.onWindowResize(() => {
+      refreshHeight()
+    })
+  } catch (e) {}
+})
+</script>
+
+<style lang="scss">
+.u-navbar {
+  width: 100%;
+}
+.u-navbar__wrap--fixed {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10050;
+  width: 100%;
+}
+.u-navbar__bar {
+  width: 100%;
+  flex-direction: row;
+  align-items: center;
+  padding-left: 0;
+  padding-right: 0;
+  position: relative;
+  justify-content: center;
+}
+.u-navbar__side {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: auto;
+  min-width: 60px;
+  padding-left: 26rpx;
+  padding-right: 26rpx;
+  flex-direction: row;
+  align-items: center;
+  height: 100%;
+  z-index: 2;
+}
+.u-navbar__side--left {
+  left: 0;
+  justify-content: flex-start;
+}
+.u-navbar__side--right {
+  right: 0;
+  justify-content: flex-end;
+}
+.u-navbar__title {
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+.u-navbar__title-text {
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+.u-navbar__arrow {
+  padding-right: 8rpx;
+}
+</style>
+
+<style>
+@import '../../libs/icon-font.css';
+</style>

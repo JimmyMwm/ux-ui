@@ -1,0 +1,92 @@
+<template>
+  <view class="u-parse" :style="wrapStyle" @click="onWrapClick">
+    <rich-text class="u-parse__rich" :nodes="nodes" :selectable="selectable"></rich-text>
+  </view>
+</template>
+
+<script setup lang="ts">
+/**
+ * 蒸汽模式富文本：基于 rich-text，覆盖官方 u-parse 常用 props。
+ * 复杂 mp-html 能力（视频、锚点跳转、完整 tagStyle 引擎）不可完整复刻，见文档说明。
+ */
+const props = defineProps({
+  content: { type: String, default: '' },
+  selectable: { type: Boolean, default: false },
+  lazyLoad: { type: Boolean, default: true },
+  previewImg: { type: Boolean, default: true },
+  copyLink: { type: Boolean, default: true },
+  domain: { type: String, default: '' },
+  errorImg: { type: String, default: '' },
+  loadingImg: { type: String, default: '' },
+  pauseVideo: { type: Boolean, default: true },
+  scrollTable: { type: Boolean, default: false },
+  setTitle: { type: Boolean, default: false },
+  showImgMenu: { type: Boolean, default: true },
+  tagStyle: { type: Object, default: () => ({}) },
+  useAnchor: { type: [Boolean, Number], default: false },
+  bgColor: { type: String, default: '' }
+})
+const emit = defineEmits(['load', 'ready', 'error', 'imgTap', 'linkTap'])
+
+const wrapStyle = computed(() => {
+  const style: Record<string, string> = {}
+  if (props.bgColor) style.backgroundColor = props.bgColor
+  return style
+})
+
+const applyDomain = (html: string) => {
+  if (!props.domain) return html
+  let d = props.domain
+  if (d.length > 0 && d.charAt(d.length - 1) === '/') d = d.substring(0, d.length - 1)
+  // 粗略处理 src="/xxx"；复杂相对路径请业务侧先拼好
+  return html.split('src="/').join('src="' + d + '/')
+}
+
+const applyTagStyle = (html: string) => {
+  const style = props.tagStyle as Record<string, string>
+  if (style == null) return html
+  const keys = Object.keys(style)
+  if (keys.length === 0) return html
+  let out = html
+  for (let i = 0; i < keys.length; i++) {
+    const tag = keys[i]
+    const css = style[tag]
+    if (css == null || css === '') continue
+    const open = '<' + tag + '>'
+    const openSp = '<' + tag + ' '
+    if (out.indexOf(open) >= 0) {
+      out = out.split(open).join('<' + tag + ' style="' + css + '">')
+    }
+    if (out.indexOf(openSp) >= 0 && out.indexOf('<' + tag + ' style=') < 0) {
+      out = out.split(openSp).join('<' + tag + ' style="' + css + '" ')
+    }
+  }
+  return out
+}
+
+const nodes = computed(() => {
+  let html = props.content || ''
+  html = applyDomain(html)
+  html = applyTagStyle(html)
+  return html
+})
+
+watch(nodes, () => {
+  emit('load')
+  // ready：蒸汽无完整布局回调，下一帧近似触发
+  setTimeout(() => emit('ready', null), 16)
+}, { immediate: true })
+
+const onWrapClick = () => {
+  // rich-text 点击细节端差异大；预留 imgTap/linkTap 由业务用外层手势补充
+}
+</script>
+
+<style>
+.u-parse {
+  width: 100%;
+}
+.u-parse__rich {
+  width: 100%;
+}
+</style>

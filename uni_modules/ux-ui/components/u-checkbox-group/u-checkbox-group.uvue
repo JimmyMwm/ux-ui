@@ -1,0 +1,62 @@
+<template>
+  <view class="u-checkbox-group" :class="groupClass">
+    <slot></slot>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { cls } from '../../libs/util'
+import type { FormItemHook } from '../../libs/types'
+
+const props = defineProps({
+  modelValue: { type: Array, default: () => [] },
+  disabled: { type: Boolean, default: false },
+  placement: { type: String, default: 'row' },
+  activeColor: { type: String, default: '' },
+  inactiveColor: { type: String, default: '' },
+  size: { type: [String, Number], default: '' },
+  iconSize: { type: [String, Number], default: '' },
+  labelSize: { type: [String, Number], default: '' },
+  labelColor: { type: String, default: '' },
+  shape: { type: String, default: 'square' }
+})
+
+const emit = defineEmits(['update:modelValue', 'change'])
+const formItem = inject<FormItemHook | null>('uFormItem', null)
+
+const groupClass = computed(() => cls(props.placement === 'column' ? 'u-checkbox-group--column' : 'u-checkbox-group--row'))
+
+const isChecked = (name: any) => {
+  const list = props.modelValue as any[]
+  return list != null && list.indexOf(name) >= 0
+}
+
+const toggle = (name: any) => {
+  if (props.disabled) return
+  const list = Array.isArray(props.modelValue) ? (props.modelValue as any[]).slice() : []
+  const index = list.indexOf(name)
+  if (index >= 0) list.splice(index, 1)
+  else list.push(name)
+  emit('update:modelValue', list)
+  emit('change', list)
+  if (formItem != null) formItem.onChange()
+}
+
+provide('uCheckboxGroup', {
+  props,
+  isChecked,
+  toggle
+})
+</script>
+
+<style lang="scss">
+.u-checkbox-group--row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.u-checkbox-group--column {
+  flex-direction: column;
+  align-items: flex-start;
+}
+</style>

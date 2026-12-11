@@ -1,0 +1,178 @@
+<template>
+  <view class="u-album" :class="mode === 'feed' ? 'u-album--feed' : ''">
+    <view v-if="mode === 'feed'" class="u-album__head">
+      <image v-if="avatar !== ''" class="u-album__avatar" :src="avatar" mode="aspectFill"></image>
+      <view v-else class="u-album__avatar u-album__avatar-fallback">
+        <text class="u-album__avatar-text">{{ titleHead }}</text>
+      </view>
+      <view class="u-album__meta">
+        <text class="u-album__name">{{ title }}</text>
+        <text v-if="desc !== ''" class="u-album__desc">{{ desc }}</text>
+      </view>
+    </view>
+    <view class="u-album__grid">
+      <view
+        v-for="(url, index) in displayUrls"
+        :key="index"
+        class="u-album__item"
+        :style="itemStyle"
+        @click="onPreview(index)"
+      >
+        <image class="u-album__image" :src="url" :mode="imgMode"></image>
+        <view v-if="showMore && index === displayUrls.length - 1" class="u-album__mask">
+          <text class="u-album__more">+{{ moreCount }}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+const props = defineProps({
+  urls: { type: Array, default: () => [] },
+  maxCount: { type: Number, default: 9 },
+  space: { type: Number, default: 6 },
+  singleSize: { type: Number, default: 360 },
+  multipleSize: { type: Number, default: 140 },
+  rowCount: { type: Number, default: 3 },
+  previewFullImage: { type: Boolean, default: true },
+  keyName: { type: String, default: 'url' },
+  singleMode: { type: String, default: 'scaleToFill' },
+  multipleMode: { type: String, default: 'aspectFill' },
+  mode: { type: String, default: 'grid' },
+  avatar: { type: String, default: '' },
+  title: { type: String, default: '' },
+  desc: { type: String, default: '' }
+})
+
+const emit = defineEmits(['click'])
+
+const list = computed(() => {
+  const raw = props.urls as any[]
+  const urls: string[] = []
+  for (let i = 0; i < raw.length; i++) {
+    const item = raw[i]
+    if (typeof item === 'string') urls.push(item)
+    else if (item != null && props.keyName && item[props.keyName] != null) urls.push(String(item[props.keyName]))
+    else if (item != null && item.url != null) urls.push(String(item.url))
+    else if (item != null && item.src != null) urls.push(String(item.src))
+  }
+  return urls
+})
+
+const overflow = computed(() => list.value.length > props.maxCount)
+
+const imgMode = computed(() => {
+  const n = (props.urls as any[]).length
+  return n <= 1 ? props.singleMode : props.multipleMode
+})
+const displayUrls = computed(() => overflow.value ? list.value.slice(0, props.maxCount) : list.value)
+const showMore = computed(() => overflow.value && displayUrls.value.length > 0)
+const moreCount = computed(() => list.value.length - displayUrls.value.length)
+const titleHead = computed(() => {
+  const t = props.title
+  return t !== '' ? t.substring(0, 1) : 'A'
+})
+
+const itemSize = computed(() => {
+  if (displayUrls.value.length <= 1 && props.mode !== 'feed') return props.singleSize
+  return props.multipleSize
+})
+
+const itemStyle = computed(() => {
+  const gap = props.space
+  return {
+    width: itemSize.value + 'rpx',
+    height: itemSize.value + 'rpx',
+    marginRight: gap + 'rpx',
+    marginBottom: gap + 'rpx',
+    borderRadius: '8rpx'
+  }
+})
+
+const onPreview = (index: number) => {
+  emit('click', index)
+  if (!props.previewFullImage) return
+  try {
+    uni.previewImage({
+      current: index,
+      urls: list.value
+    })
+  } catch (e) {}
+}
+</script>
+
+<style lang="scss">
+@import '../../theme.scss';
+
+.u-album {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.u-album__head {
+  flex-direction: row;
+  align-items: flex-start;
+  margin-bottom: 16rpx;
+  width: 100%;
+}
+.u-album__avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 8rpx;
+  margin-right: 20rpx;
+  flex-shrink: 0;
+}
+.u-album__avatar-fallback {
+  background-color: var(--ux-color-primary, #{$ux-color-primary});
+  align-items: center;
+  justify-content: center;
+}
+.u-album__avatar-text {
+  color: var(--ux-color-text-inverse, #{$ux-color-text-inverse});
+  font-size: 28rpx;
+  font-weight: 600;
+}
+.u-album__meta {
+  flex: 1;
+  min-width: 0;
+}
+.u-album__name {
+  color: var(--ux-color-text, #{$ux-color-text});
+  font-size: 30rpx;
+  font-weight: 600;
+  line-height: 40rpx;
+}
+.u-album__desc {
+  color: var(--ux-color-tips, #{$ux-color-tips});
+  font-size: 26rpx;
+  line-height: 36rpx;
+  margin-top: 4rpx;
+}
+.u-album__grid {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.u-album__item {
+  overflow: hidden;
+  position: relative;
+}
+.u-album__image {
+  width: 100%;
+  height: 100%;
+}
+.u-album__mask {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background-color: rgba(8, 10, 21, 0.48);
+  align-items: center;
+  justify-content: center;
+}
+.u-album__more {
+  color: #ffffff;
+  font-size: 32rpx;
+}
+</style>

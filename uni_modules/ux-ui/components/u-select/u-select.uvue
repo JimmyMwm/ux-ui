@@ -1,0 +1,125 @@
+<template>
+  <view class="u-select">
+    <view class="u-select__trigger" :style="triggerStyle" @click="open">
+      <text class="u-select__text" :style="valueStyle">{{ display }}</text>
+      <text class="u-select__arrow" :style="arrowStyle">{{ iconGlyph('arrow') }}</text>
+    </view>
+    <u-picker
+      :show="innerShow"
+      :columns="columns"
+      :title="title"
+      :default-index="defaultIndex"
+      :loading="loading"
+      :cascade="cascade"
+      :close-on-click-overlay="closeOnClickOverlay"
+      :key-name="keyName"
+      :value-name="valueName"
+      :model-value="pickerValue"
+      @update:show="onUpdate"
+      @confirm="onConfirm"
+      @cancel="onCancel"
+    ></u-picker>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+import UPicker from '../u-picker/u-picker.uvue'
+import { theme } from '../../libs/theme'
+import type { FormItemHook } from '../../libs/types'
+
+const props = defineProps({
+  modelValue: { type: [String, Number, Array], default: '' },
+  options: { type: Array, default: () => [] },
+  title: { type: String, default: '请选择' },
+  placeholder: { type: String, default: '请选择' },
+  disabled: { type: Boolean, default: false },
+  error: { type: Boolean, default: false },
+  border: { type: Boolean, default: true },
+  align: { type: String, default: 'left' },
+  defaultIndex: { type: Array, default: () => [] },
+  loading: { type: Boolean, default: false },
+  cascade: { type: Boolean, default: false },
+  closeOnClickOverlay: { type: Boolean, default: true },
+  keyName: { type: String, default: 'text' },
+  valueName: { type: String, default: 'value' }
+})
+const emit = defineEmits(['update:modelValue', 'confirm', 'cancel'])
+const formItem = inject<FormItemHook | null>('uFormItem', null)
+const formError = inject<any>('uFormItemError', null)
+const innerShow = ref(false)
+const isError = computed(() => {
+  if (props.error) return true
+  if (formError != null && formError.value != null && String(formError.value) !== '') return true
+  return false
+})
+const columns = computed(() => {
+  const opts = props.options as any[]
+  if (opts.length > 0 && Array.isArray(opts[0])) return opts
+  return [opts]
+})
+const pickerValue = computed(() => {
+  const v = props.modelValue
+  if (Array.isArray(v)) return v
+  if (v === '' || v == null) return []
+  return [v]
+})
+const display = computed(() => {
+  const v = props.modelValue
+  if (v === '' || v == null || (Array.isArray(v) && v.length === 0)) return props.placeholder
+  if (Array.isArray(v)) return v.join(' / ')
+  const opts = (columns.value[0] || []) as any[]
+  for (let i = 0; i < opts.length; i++) {
+    const it = opts[i]
+    if (it != null && typeof it === 'object') {
+      if (it.value === v) return String(it.text != null ? it.text : it.label || it.value)
+    } else if (String(it) === String(v)) return String(it)
+  }
+  return String(v)
+})
+const isPlaceholder = computed(() => display.value === props.placeholder)
+const triggerStyle = computed(() => {
+  const style: Record<string, string> = {
+    opacity: props.disabled ? '0.6' : '1'
+  }
+  if (props.border || isError.value) {
+    style.borderBottomWidth = '1px'
+    style.borderBottomStyle = 'solid'
+    style.borderBottomColor = props.disabled ? theme.colorDisabled : (isError.value ? theme.colorError : theme.colorBorder)
+  }
+  return style
+})
+const valueStyle = computed(() => ({
+  color: props.disabled ? theme.colorDisabled : (isPlaceholder.value ? theme.colorPlaceholder : theme.colorText),
+  fontSize: '30rpx',
+  flex: '1',
+  textAlign: props.align === 'right' ? 'right' : 'left'
+}))
+const arrowStyle = computed(() => ({ color: theme.colorTips, fontSize: '28rpx', fontFamily: ICON_FONT_FAMILY }))
+const open = () => {
+  if (props.disabled) return
+  innerShow.value = true
+}
+const onUpdate = (v: boolean) => { innerShow.value = v }
+const onConfirm = (e: any) => {
+  const value = e != null && e.value != null ? e.value : (e != null && e.values != null ? e.values : [])
+  const next = Array.isArray(value) && value.length === 1 ? value[0] : value
+  emit('update:modelValue', next)
+  emit('confirm', e)
+  innerShow.value = false
+  if (formItem != null) formItem.onChange()
+}
+const onCancel = () => {
+  emit('cancel')
+  innerShow.value = false
+}
+</script>
+
+<style>
+@import '../../libs/icon-font.css';
+.u-select__trigger {
+  flex-direction: row;
+  align-items: center;
+  min-height: 44px;
+}
+</style>

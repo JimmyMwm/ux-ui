@@ -1,0 +1,114 @@
+<template>
+  <text class="u-count-to" :style="textStyle">{{ display }}</text>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  startVal: { type: Number, default: 0 },
+  endVal: { type: Number, default: 0 },
+  duration: { type: Number, default: 2000 },
+  decimals: { type: Number, default: 0 },
+  decimal: { type: String, default: '.' },
+  separator: { type: String, default: '' },
+  color: { type: String, default: '' },
+  fontSize: { type: [Number, String], default: '' },
+  size: { type: Number, default: 22 },
+  bold: { type: Boolean, default: true },
+  autoplay: { type: Boolean, default: true },
+  useEasing: { type: Boolean, default: true }
+})
+const emit = defineEmits(['end'])
+const current = ref(props.startVal)
+let timer: any = null
+
+const formatNum = (n: number) => {
+  let s = ''
+  if (props.decimals <= 0) s = String(Math.round(n))
+  else s = n.toFixed(props.decimals)
+  if (props.decimal !== '.' && props.decimals > 0) {
+    s = s.replace('.', props.decimal)
+  }
+  if (props.separator) {
+    const parts = s.split(props.decimal !== '.' ? props.decimal : '.')
+    const intPart = parts[0]
+    const sign = intPart.indexOf('-') === 0 ? '-' : ''
+    const digits = sign ? intPart.slice(1) : intPart
+    let out = ''
+    for (let i = 0; i < digits.length; i++) {
+      const idx = digits.length - i
+      out = digits.charAt(digits.length - 1 - i) + out
+      if (idx > 1 && idx % 3 === 1) out = props.separator + out
+    }
+    s = sign + out + (parts.length > 1 ? (props.decimal !== '.' ? props.decimal : '.') + parts[1] : '')
+  }
+  return s
+}
+
+const display = computed(() => formatNum(current.value))
+
+const textStyle = computed(() => {
+  let fs = props.fontSize !== '' && props.fontSize != null
+    ? (typeof props.fontSize === 'number' ? (props.fontSize * 2) + 'rpx' : String(props.fontSize))
+    : (props.size * 2) + 'rpx'
+  if (fs.indexOf('px') < 0 && fs.indexOf('rpx') < 0) fs = fs + 'px'
+  return {
+    color: props.color || theme.colorText,
+    fontSize: fs,
+    fontWeight: props.bold ? '700' : '400'
+  }
+})
+
+const clearTimer = () => {
+  if (timer != null) {
+    clearInterval(timer)
+    timer = null
+  }
+}
+
+const easeOutExpo = (t: number) => {
+  if (t >= 1) return 1
+  return 1 - Math.pow(2, -10 * t)
+}
+
+const start = () => {
+  clearTimer()
+  const from = props.startVal
+  const to = props.endVal
+  const dur = Math.max(16, props.duration)
+  const steps = Math.max(1, Math.floor(dur / 32))
+  let i = 0
+  current.value = from
+  timer = setInterval(() => {
+    i = i + 1
+    let t = Math.min(1, i / steps)
+    if (props.useEasing) t = easeOutExpo(t)
+    current.value = from + (to - from) * t
+    if (i >= steps) {
+      current.value = to
+      clearTimer()
+      emit('end')
+    }
+  }, 32)
+}
+
+const reset = () => {
+  clearTimer()
+  current.value = props.startVal
+}
+
+watch(() => [props.startVal, props.endVal, props.duration], () => {
+  if (props.autoplay) start()
+})
+onMounted(() => {
+  if (props.autoplay) start()
+})
+onUnmounted(() => clearTimer())
+defineExpose({ start, reset })
+</script>
+
+<style>
+.u-count-to {
+}
+</style>

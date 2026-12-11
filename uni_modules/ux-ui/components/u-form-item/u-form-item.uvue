@@ -1,0 +1,305 @@
+<template>
+  <view class="u-form-item" @click="onClick">
+    <view class="u-form-item__main" :class="mainClass" :style="mainStyle">
+      <text v-if="leftIcon !== ''" class="u-form-item__left-icon" :style="leftIconStyleMerged">{{ iconGlyph(leftIcon) }}</text>
+      <view v-if="label" class="u-form-item__label" :style="labelWrapStyle">
+        <text v-if="showRequired" class="u-form-item__star" :style="starStyle">*</text>
+        <text class="u-form-item__label-text" :style="labelTextStyle">{{ label }}</text>
+      </view>
+      <view class="u-form-item__body">
+        <view class="u-form-item__content">
+          <slot></slot>
+          <view class="u-form-item__right">
+            <slot name="right"></slot>
+            <text v-if="rightIcon !== ''" class="u-form-item__right-icon" :style="rightIconStyle">{{ iconGlyph(rightIcon) }}</text>
+          </view>
+        </view>
+        <slot name="error" :message="errorMessage">
+          <text v-if="errorMessage && showErrorMessage && errorTypeMode !== 'toast' && errorTypeMode !== 'none'" class="u-form-item__error" :style="errorStyle">{{ errorMessage }}</text>
+        </slot>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+import { cls, getPropValue, setPropValue, iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+import { normalizeRules, runRules } from '../../libs/form'
+import type { FormContext, FormItemContext, FormItemHook, FormRule } from '../../libs/types'
+
+const props = defineProps({
+  label: { type: String, default: '' },
+  prop: { type: String, default: '' },
+  required: { type: Boolean, default: false },
+  labelWidth: { type: [String, Number], default: '' },
+  labelPosition: { type: String, default: '' },
+  borderBottom: { type: Boolean, default: true },
+  leftIcon: { type: String, default: '' },
+  rightIcon: { type: String, default: '' },
+  leftIconStyle: { type: Object, default: () => ({}) }
+})
+
+const emit = defineEmits(['click'])
+
+const onClick = () => emit('click')
+
+const form = inject<FormContext | null>('uForm', null)
+const formProps = inject<any>('uFormProps', null)
+
+const errorTypeMode = computed(() => {
+  if (formProps != null && formProps.errorType) return String(formProps.errorType)
+  return 'message'
+})
+
+const errorMessage = ref('')
+const initialValue = ref<any>(undefined)
+
+const position = computed(() => {
+  if (props.labelPosition) return props.labelPosition
+  if (formProps != null && formProps.labelPosition) return formProps.labelPosition
+  return 'left'
+})
+
+const showBorder = computed(() => {
+  if (formProps != null && formProps.borderBottom === false) return false
+  return props.borderBottom
+})
+const mainStyle = computed(() => {
+  const style: Record<string, string> = {}
+  const mode = errorTypeMode.value
+  const hasErr = errorMessage.value !== ''
+  if (showBorder.value) {
+    style.borderBottomWidth = '1px'
+    style.borderBottomStyle = 'solid'
+    if (hasErr && (mode === 'border-bottom' || mode === 'border')) {
+      style.borderBottomColor = theme.colorError
+    } else if (hasErr && mode === 'message') {
+      style.borderBottomColor = theme.colorBorder || '#DEE2E9'
+    } else {
+      style.borderBottomColor = theme.colorBorder || '#DEE2E9'
+    }
+  }
+  return style
+})
+
+const mainClass = computed(() => cls(
+  position.value === 'top' ? 'u-form-item__main--top' : 'u-form-item__main--left',
+  showBorder.value ? 'u-form-item__main--border' : ''
+))
+
+const widthValue = computed(() => {
+  const w = props.labelWidth !== '' && props.labelWidth != null
+    ? props.labelWidth
+    : (formProps != null && formProps.labelWidth != null ? formProps.labelWidth : 80)
+  if (typeof w === 'number') return (w * 2) + 'rpx'
+  const s = String(w)
+  if (s.indexOf('rpx') >= 0 || s.indexOf('px') >= 0 || s.indexOf('%') >= 0) return s
+  const n = parseFloat(s)
+  return isNaN(n) ? '160rpx' : (n * 2) + 'rpx'
+})
+
+const labelAlignValue = computed(() => {
+  if (formProps != null && formProps.labelAlign) return String(formProps.labelAlign)
+  return 'left'
+})
+const labelWrapStyle = computed(() => {
+  const align = labelAlignValue.value
+  const style: Record<string, string> = {
+    flexDirection: 'row',
+    justifyContent: align === 'center' ? 'center' : (align === 'right' ? 'flex-end' : 'flex-start')
+  }
+  if (position.value !== 'top') {
+    style.width = widthValue.value
+    style.paddingRight = '24rpx'
+    style.minHeight = '48rpx'
+    style.alignItems = 'center'
+  } else {
+    style.marginBottom = '12rpx'
+    style.width = '100%'
+  }
+  return style
+})
+
+const starStyle = computed(() => {
+  return {
+    color: theme.colorError,
+    fontSize: '30rpx',
+    marginRight: '6rpx'
+  }
+})
+
+const labelTextStyle = computed(() => {
+  const style: Record<string, string> = {
+    color: theme.colorText,
+    fontSize: '30rpx',
+    lineHeight: '44rpx',
+    textAlign: labelAlignValue.value,
+    width: '100%'
+  }
+  const custom = formProps != null ? (formProps.labelStyle as Record<string, any>) : null
+  if (custom != null) {
+    const keys = Object.keys(custom)
+    for (let i = 0; i < keys.length; i++) style[keys[i]] = String(custom[keys[i]])
+  }
+  return style
+})
+
+const errorStyle = computed(() => {
+  return {
+    color: theme.colorError,
+    fontSize: '24rpx',
+    lineHeight: '34rpx',
+    marginTop: '8rpx'
+  }
+})
+
+const currentRules = computed((): FormRule[] => {
+  if (form == null || !props.prop) return []
+  const all = form.rules || (formProps != null ? formProps.rules : {})
+  return normalizeRules(all ? all[props.prop] : undefined)
+})
+
+const showRequired = computed(() => {
+  if (props.required) return true
+  return currentRules.value.some((rule) => rule.required === true)
+})
+
+const readValue = () => {
+  if (form == null || !props.prop) return undefined
+  if (formProps != null && formProps.model != null) {
+    return getPropValue(formProps.model, props.prop)
+  }
+  return form.getValue(props.prop)
+}
+
+const showErrorMessage = computed(() => {
+  const mode = errorTypeMode.value
+  return mode === 'message' || mode === 'border-bottom' || mode === 'border'
+})
+
+const validate = (trigger?: string): Promise<boolean> => {
+  if (!props.prop) return Promise.resolve(true)
+  return runRules(readValue(), currentRules.value, trigger).then((message) => {
+    const mode = errorTypeMode.value
+    if (mode === 'none') {
+      errorMessage.value = ''
+      return message === ''
+    }
+    if (mode === 'toast') {
+      errorMessage.value = ''
+      if (message !== '') {
+        try { uni.showToast({ title: message, icon: 'none' }) } catch (e) {}
+      }
+      return message === ''
+    }
+    // message / border-bottom：保存文案；border-bottom 同时染红下划线
+    errorMessage.value = (mode === 'message' || mode === 'border-bottom' || mode === 'border') ? message : ''
+    if (mode === 'border-bottom' || mode === 'border') {
+      // 文案仍显示一行，官方 border-bottom 也可仅红线；这里两者都给，更易排查
+      errorMessage.value = message
+    }
+    return message === ''
+  })
+}
+
+const clearValidate = () => {
+  errorMessage.value = ''
+}
+
+const resetField = () => {
+  errorMessage.value = ''
+  if (formProps != null && formProps.model != null && props.prop) {
+    setPropValue(formProps.model, props.prop, initialValue.value)
+  }
+}
+
+const formItemHook: FormItemHook = {
+  onBlur: () => { validate('blur') },
+  onChange: () => { validate('change') },
+  errorMessage
+}
+
+const formItemContext: FormItemContext = {
+  prop: props.prop,
+  validate,
+  clearValidate,
+  resetField
+}
+
+provide('uFormItem', formItemHook)
+provide('uFormItemError', errorMessage)
+
+const snapshotValue = (value: any) => {
+  if (Array.isArray(value)) return value.slice()
+  return value
+}
+
+onMounted(() => {
+  initialValue.value = snapshotValue(readValue())
+  if (form != null) form.register(formItemContext)
+})
+
+onBeforeUnmount(() => {
+  if (form != null) form.unregister(formItemContext)
+})
+
+watch(() => props.prop, () => {
+  formItemContext.prop = props.prop
+})
+
+defineExpose({
+  validate,
+  clearValidate,
+  resetField
+})
+</script>
+
+<style lang="scss">
+@import '../../theme.scss';
+
+.u-form-item {
+  width: 100%;
+}
+.u-form-item__main--left {
+  flex-direction: row;
+  align-items: center;
+  padding-top: 22rpx;
+  padding-bottom: 22rpx;
+}
+.u-form-item__main--top {
+  flex-direction: column;
+  padding-top: 22rpx;
+  padding-bottom: 22rpx;
+}
+.u-form-item__main--border {
+  /* 颜色由 mainStyle 控制，便于 errorType=border-bottom 染红 */
+}
+.u-form-item__label {
+  flex-direction: row;
+  align-items: center;
+  flex-shrink: 0;
+}
+.u-form-item__body {
+  flex: 1;
+  min-width: 0;
+  min-height: 48rpx;
+  justify-content: center;
+}
+.u-form-item__content {
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  flex: 1;
+}
+.u-form-item__right {
+  flex-shrink: 0;
+  flex-direction: row;
+  align-items: center;
+}
+</style>
+
+<style>
+@import '../../libs/icon-font.css';
+</style>

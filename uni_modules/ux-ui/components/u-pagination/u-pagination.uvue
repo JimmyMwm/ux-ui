@@ -1,0 +1,163 @@
+<template>
+  <view class="u-pagination">
+    <view
+      class="u-pagination__btn"
+      :style="navBtnStyle(!hasPrev)"
+      @click="prev"
+    >
+      <text v-if="showIcon" class="u-pagination__icon" :style="navTextStyle(!hasPrev)">{{ iconGlyph('arrow-left') }}</text>
+      <text v-else class="u-pagination__btn-text" :style="navTextStyle(!hasPrev)">上一页</text>
+    </view>
+
+    <view v-if="mode === 'simple'" class="u-pagination__simple">
+      <text class="u-pagination__info" :style="infoStyle">{{ current }}</text>
+      <text class="u-pagination__info-sep" :style="sepStyle">/</text>
+      <text class="u-pagination__info" :style="totalStyle">{{ pageCount }}</text>
+    </view>
+
+    <view v-else class="u-pagination__nums">
+      <view
+        v-for="(p, i) in pageItems"
+        :key="i"
+        class="u-pagination__num"
+        :style="numStyle(p)"
+        @click="onPageTap(p)"
+      >
+        <text class="u-pagination__num-text" :style="numTextStyle(p)">{{ p === '...' ? '…' : String(p) }}</text>
+      </view>
+    </view>
+
+    <view
+      class="u-pagination__btn"
+      :style="navBtnStyle(!hasNext)"
+      @click="next"
+    >
+      <text v-if="showIcon" class="u-pagination__icon" :style="navTextStyle(!hasNext)">{{ iconGlyph('arrow') }}</text>
+      <text v-else class="u-pagination__btn-text" :style="navTextStyle(!hasNext)">下一页</text>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+import { iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+
+const props = defineProps({
+  current: { type: Number, default: 1 },
+  total: { type: Number, default: 0 },
+  pageSize: { type: Number, default: 10 },
+  /** number | simple */
+  mode: { type: String, default: 'number' },
+  showIcon: { type: Boolean, default: false },
+  forceEllipses: { type: Boolean, default: true },
+  activeColor: { type: String, default: '' }
+})
+const emit = defineEmits(['update:current', 'change'])
+
+const pageCount = computed(() => Math.max(1, Math.ceil(props.total / Math.max(1, props.pageSize))))
+const hasPrev = computed(() => props.current > 1)
+const hasNext = computed(() => props.current < pageCount.value)
+const active = computed(() => (props.activeColor !== '' ? props.activeColor : theme.colorPrimary))
+
+const pageItems = computed(() => {
+  const total = pageCount.value
+  const cur = props.current
+  const items: (number | string)[] = []
+  if (total <= 7 || !props.forceEllipses) {
+    for (let i = 1; i <= total; i++) items.push(i)
+    return items
+  }
+  items.push(1)
+  if (cur > 3) items.push('...')
+  const start = Math.max(2, cur - 1)
+  const end = Math.min(total - 1, cur + 1)
+  for (let i = start; i <= end; i++) items.push(i)
+  if (cur < total - 2) items.push('...')
+  items.push(total)
+  return items
+})
+
+const navBtnStyle = (disabled: boolean) => ({
+  backgroundColor: theme.colorDisabledBg,
+  borderRadius: '12rpx',
+  paddingLeft: '20rpx',
+  paddingRight: '20rpx',
+  height: '60rpx',
+  alignItems: 'center',
+  justifyContent: 'center',
+  opacity: disabled ? '0.5' : '1'
+})
+
+const navTextStyle = (disabled: boolean) => ({
+  color: disabled ? theme.colorPlaceholder : theme.colorTextSecondary,
+  fontSize: '24rpx',
+  fontFamily: ICON_FONT_FAMILY
+})
+
+const infoStyle = computed(() => ({ color: active.value, fontSize: '30rpx', fontWeight: '600' }))
+const sepStyle = computed(() => ({ color: theme.colorTips, fontSize: '28rpx', marginLeft: '8rpx', marginRight: '8rpx' }))
+const totalStyle = computed(() => ({ color: theme.colorTextSecondary, fontSize: '30rpx' }))
+
+const numStyle = (p: number | string) => {
+  const isActive = typeof p === 'number' && p === props.current
+  return {
+    minWidth: '60rpx',
+    height: '60rpx',
+    borderRadius: '8rpx',
+    marginLeft: '8rpx',
+    marginRight: '8rpx',
+    paddingLeft: '12rpx',
+    paddingRight: '12rpx',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: isActive ? active.value : 'transparent'
+  }
+}
+
+const numTextStyle = (p: number | string) => {
+  const isActive = typeof p === 'number' && p === props.current
+  return {
+    color: isActive ? '#ffffff' : theme.colorTextSecondary,
+    fontSize: '28rpx'
+  }
+}
+
+const go = (page: number) => {
+  const next = Math.min(pageCount.value, Math.max(1, page))
+  if (next === props.current) return
+  emit('update:current', next)
+  emit('change', next)
+}
+const prev = () => { if (hasPrev.value) go(props.current - 1) }
+const next = () => { if (hasNext.value) go(props.current + 1) }
+const onPageTap = (p: number | string) => {
+  if (typeof p === 'number') go(p)
+}
+</script>
+
+<style>
+@import '../../libs/icon-font.css';
+.u-pagination {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding-top: 16rpx;
+  padding-bottom: 16rpx;
+}
+.u-pagination__nums {
+  flex-direction: row;
+  align-items: center;
+  margin-left: 12rpx;
+  margin-right: 12rpx;
+}
+.u-pagination__simple {
+  flex-direction: row;
+  align-items: center;
+  margin-left: 24rpx;
+  margin-right: 24rpx;
+}
+.u-pagination__num {
+  flex-direction: row;
+}
+</style>

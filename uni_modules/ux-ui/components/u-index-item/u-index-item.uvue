@@ -1,0 +1,31 @@
+<template>
+  <view class="u-index-item" :style="wrapStyle" @click="onClick">
+    <slot>
+      <text class="u-index-item__text" :style="textStyle">{{ title }}</text>
+    </slot>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  title: { type: String, default: '' }
+})
+const emit = defineEmits(['click'])
+const wrapStyle = computed(() => ({
+  borderBottomWidth: '1px',
+  borderBottomStyle: 'solid',
+  borderBottomColor: theme.colorBorder
+}))
+const textStyle = computed(() => ({ color: theme.colorText, fontSize: '30rpx' }))
+const onClick = () => emit('click')
+</script>
+
+<style>
+.u-index-item {
+  min-height: 50px;
+  justify-content: center;
+  padding-left: 30rpx;
+}
+</style>

@@ -1,0 +1,103 @@
+<template>
+  <scroll-view
+    class="u-list"
+    :style="wrapStyle"
+    direction="vertical"
+    :show-scrollbar="showScrollbar"
+    :lower-threshold="Number(lowerThreshold)"
+    :upper-threshold="Number(upperThreshold)"
+    :scroll-top="innerScrollTop"
+    :scroll-into-view="intoView"
+    :scroll-with-animation="scrollWithAnimation"
+    :enable-back-to-top="enableBackToTop"
+    @scroll="onScroll"
+    @scrolltolower="onLower"
+    @scrolltoupper="onUpper"
+  >
+    <slot></slot>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+/**
+ * 蒸汽模式高性能列表（基于 scroll-view）。
+ * 对齐社区常用列表 API；nvue 专用能力（preLoadScreen 虚拟列表等）在蒸汽下不可用，见文档说明。
+ */
+const props = defineProps({
+  showScrollbar: { type: Boolean, default: false },
+  lowerThreshold: { type: [String, Number], default: 50 },
+  upperThreshold: { type: [String, Number], default: 0 },
+  scrollTop: { type: [String, Number], default: 0 },
+  scrollable: { type: Boolean, default: true },
+  scrollIntoView: { type: String, default: '' },
+  scrollWithAnimation: { type: Boolean, default: false },
+  enableBackToTop: { type: Boolean, default: false },
+  height: { type: [String, Number], default: 0 },
+  width: { type: [String, Number], default: 0 },
+  /** 官方有；蒸汽无原生预渲染屏数，保留兼容但不生效 */
+  preLoadScreen: { type: [String, Number], default: 1 },
+  offsetAccuracy: { type: [String, Number], default: 10 },
+  enableFlex: { type: Boolean, default: false },
+  pagingEnabled: { type: Boolean, default: false }
+})
+
+const emit = defineEmits(['scroll', 'scrolltolower', 'scrolltoupper'])
+
+const toCssSize = (v: any, fallback: string) => {
+  if (v == null || v === '' || v === 0 || v === '0') return fallback
+  if (typeof v === 'number') return v + 'px'
+  const s = String(v)
+  if (s.indexOf('px') >= 0 || s.indexOf('rpx') >= 0 || s.indexOf('%') >= 0) return s
+  return s + 'px'
+}
+
+const wrapStyle = computed(() => {
+  const style: Record<string, string> = {
+    width: toCssSize(props.width, '100%')
+  }
+  const h = toCssSize(props.height, '')
+  if (h !== '') {
+    style.height = h
+  } else {
+    // 未指定高度时给一个可用默认，避免 scroll-view 塌陷；业务侧建议显式传 height
+    style.height = '100%'
+    style.flex = '1'
+  }
+  if (!props.scrollable) {
+    style.overflow = 'hidden'
+  }
+  return style
+})
+
+const innerScrollTop = ref(0)
+watch(() => props.scrollTop, (v) => {
+  const n = Number(v)
+  innerScrollTop.value = isNaN(n) ? 0 : n
+}, { immediate: true })
+
+const intoView = computed(() => {
+  const raw = props.scrollIntoView
+  if (raw == null || raw === '') return ''
+  if (String(raw).indexOf('u-list-item-') === 0) return String(raw)
+  return 'u-list-item-' + String(raw)
+})
+
+const onScroll = (e: any) => {
+  let top = 0
+  if (e != null && e.detail != null && e.detail.scrollTop != null) top = Number(e.detail.scrollTop)
+  emit('scroll', top)
+}
+const onLower = () => emit('scrolltolower')
+const onUpper = () => emit('scrolltoupper')
+
+const scrollTo = (top: number) => {
+  innerScrollTop.value = top
+}
+defineExpose({ scrollTo })
+</script>
+
+<style>
+.u-list {
+  width: 100%;
+}
+</style>

@@ -1,0 +1,51 @@
+{
+	"easycom": {
+		"autoscan": true,
+		"custom": {
+			"^u-(.*)": "@/uni_modules/ux-ui/components/u-$1/u-$1.uvue"
+		}
+	},
+	"pages": [ //pages数组中第一项表示应用启动页，参考：https://doc.dcloud.net.cn/uni-app-x/collocation/pagesjson.html
+		{
+			"path": "pages/index/index",
+			"style": {
+				"navigationBarTitleText": "ux-ui"
+			}
+		},
+		{
+			"path": "pages/demo/demo",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "ux-ui 示例"
+			}
+		},
+		{
+			"path": "pages/docs/docs",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "ux-ui 组件文档"
+			}
+		},
+		{
+			"path": "pages/login/login",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "登录"
+			}
+		},
+		{
+			"path": "pages/register/register",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "注册"
+			}
+		}
+	],
+	"globalStyle": {
+		"navigationBarTextStyle": "black",
+		"navigationBarTitleText": "ux-ui",
+		"navigationBarBackgroundColor": "#FFFFFF",
+		"backgroundColor": "#FFFFFF"
+	},
+	"uniIdRouter": {}
+}

@@ -1,0 +1,814 @@
+<template>
+  <view class="u-charts">
+    <view class="u-charts__frame" :style="frameStyle">
+      <canvas
+        class="u-charts__canvas"
+        :id="canvasId"
+        type="2d"
+        :disable-scroll="disableScroll"
+        :style="canvasStyle"
+        @touchstart="onTouchStart"
+        @touchmove="onTouchMove"
+        @touchend="onTouchEnd"
+        @touchcancel="onTouchEnd"
+        @tap="onTap"
+        @click="onClick"
+        @mousedown="onMouseDown"
+        @mousemove="onMouseMove"
+        @mouseup="onMouseUp"
+      ></canvas>
+      <view v-if="overlayShown" class="u-charts__loading" :style="loadingBoxStyle">
+        <view v-if="loadingKind === 'bar'" class="u-charts__plot">
+          <view class="u-charts__bars">
+            <view class="u-charts__bar" :style="barStyle(0)"></view>
+            <view class="u-charts__bar" :style="barStyle(1)"></view>
+            <view class="u-charts__bar" :style="barStyle(2)"></view>
+            <view class="u-charts__bar" :style="barStyle(3)"></view>
+            <view class="u-charts__bar" :style="barStyle(4)"></view>
+            <view class="u-charts__bar" :style="barStyle(5)"></view>
+            <view class="u-charts__bar" :style="barStyle(6)"></view>
+          </view>
+          <view class="u-charts__axis" :style="axisStyle"></view>
+        </view>
+        <view v-else class="u-charts__ring" :style="ringStyle"></view>
+        <text v-if="loadingLabel" class="u-charts__loading-text" :style="loadingTextStyle">{{ loadingLabel }}</text>
+      </view>
+    </view>
+    <text v-if="errorText && !overlayShown" class="u-charts__error" :style="errorStyle">{{ errorText }}</text>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { getChartPalette, drawChart, getDpr, normalizeSeries, rpxToPx, clampZoom, pickTouch, touchDistance, toLocalPoint, rectOfElement, hitTestChart, isTooltipFamily, isZoomableType, normalizeType, DEFAULT_CHART_COLORS, DARK_CHART_COLORS } from '../../libs/charts'
+
+const props = defineProps({
+  type: { type: String, default: 'line' },
+  data: { type: Array, default: () => [] },
+  series: { type: Array, default: () => [] },
+  categories: { type: Array, default: () => [] },
+  width: { type: [Number, String], default: 702 },
+  height: { type: [Number, String], default: 420 },
+  colors: { type: Array, default: () => [] },
+  showLegend: { type: Boolean, default: true },
+  legend: { type: [Boolean, Object], default: null },
+  showValue: { type: Boolean, default: false },
+  title: { type: String, default: '' },
+  theme: { type: String, default: 'light' },
+  xAxis: { type: [String, Object], default: '' },
+  yAxis: { type: [String, Object], default: '' },
+  stackMode: { type: String, default: '' },
+  dataZoom: { type: [Boolean, Object], default: false },
+  enableScroll: { type: Boolean, default: false },
+  zoomStart: { type: Number, default: 0 },
+  zoomWindow: { type: Number, default: 0 },
+  labelRotate: { type: Number, default: 0 },
+  showTooltip: { type: Boolean, default: false },
+  gauge: { type: Object, default: null },
+  area: { type: Boolean, default: false },
+  loading: { type: Boolean, default: false },
+  loadingText: { type: String, default: '加载中' },
+  animation: { type: Boolean, default: true },
+  animationDuration: { type: Number, default: 900 },
+  playId: { type: Number, default: 0 }
+})
+
+const emit = defineEmits(['tooltip', 'zoomChange'])
+
+let seq = 0
+try {
+  seq = Date.now() % 100000
+} catch (e) {
+  seq = Math.floor(Math.random() * 100000)
+}
+const canvasId = 'ux-charts-' + String(seq) + '-' + String(Math.floor(Math.random() * 10000))
+
+const pal = computed(() => getChartPalette(props.theme || 'light'))
+
+const resolvedLegend = computed(() => {
+  const raw = props.legend
+  if (raw === false) return false
+  if (raw === true) return true
+  if (raw != null && typeof raw === 'object' && (raw as any).show === false) return false
+  return props.showLegend !== false
+})
+
+const tooltipEnabled = computed(() => {
+  return props.showTooltip === true || isTooltipFamily(props.type || 'line')
+})
+
+const zoomEnabled = computed(() => {
+  if (!isZoomableType(props.type || 'line')) return false
+  const z = props.dataZoom
+  if (z === true) return true
+  if (z != null && typeof z === 'object') return (z as any).show !== false
+  return props.enableScroll === true || (props.zoomWindow != null && props.zoomWindow > 0)
+})
+
+const disableScroll = computed(() => zoomEnabled.value)
+
+const errorText = ref('')
+const errorStyle = computed(() => ({
+  color: pal.value.subText,
+  fontSize: '24rpx',
+  textAlign: 'center'
+}))
+
+const toCssSize = (value: any): { css: string, px: number } => {
+  if (typeof value === 'number') return { css: rpxToPx(value) + 'px', px: rpxToPx(value) }
+  const raw = String(value)
+  if (raw.endsWith('px')) return { css: raw, px: parseFloat(raw) }
+  if (raw.endsWith('rpx')) return { css: rpxToPx(parseFloat(raw)) + 'px', px: rpxToPx(parseFloat(raw)) }
+  if (raw.endsWith('%')) return { css: raw, px: 0 }
+  const n = parseFloat(raw)
+  if (!isNaN(n)) return { css: rpxToPx(n) + 'px', px: rpxToPx(n) }
+  return { css: raw, px: 0 }
+}
+
+const size = computed(() => {
+  const w = toCssSize(props.width)
+  const h = toCssSize(props.height)
+  return { w, h }
+})
+
+const canvasStyle = computed(() => {
+  return {
+    width: size.value.w.css,
+    height: size.value.h.css,
+    backgroundColor: pal.value.bg,
+    flexGrow: '0',
+    flexShrink: '0'
+  }
+})
+
+const frameStyle = computed(() => ({
+  width: size.value.w.css,
+  height: size.value.h.css,
+  position: 'relative',
+  backgroundColor: pal.value.bg,
+  flexGrow: '0',
+  flexShrink: '0'
+}))
+
+const loadingKind = computed(() => {
+  const t = normalizeType(props.type || 'line')
+  if (t === 'pie' || t === 'ring' || t === 'rose' || t === 'nest' || t === 'progress' || t === 'gauge' || t === 'gauge-half' || t === 'radar' || t === 'radar-area') return 'ring'
+  return 'bar'
+})
+
+const loadingColor = computed(() => {
+  return (props.theme || 'light') === 'dark' ? DARK_CHART_COLORS[0] : DEFAULT_CHART_COLORS[0]
+})
+
+const loadingLabel = computed(() => props.loadingText)
+
+const waitingCanvas = ref(false)
+const overlayShown = ref(false)
+const overlayOpacity = ref(0)
+const spinAngle = ref(0)
+const barPhase = ref(0)
+const BAR_BASE = [36, 64, 48, 80, 56, 72, 44]
+let waitTimer: any = null
+let fadeTimer: any = null
+let animTimer: any = null
+let drawAnimTimer: any = null
+let drawProgress = 1
+let lastDataKey = ''
+
+const loadingBoxStyle = computed(() => ({
+  position: 'absolute',
+  left: '0',
+  top: '0',
+  width: size.value.w.css,
+  height: size.value.h.css,
+  backgroundColor: pal.value.bg,
+  opacity: overlayOpacity.value,
+  alignItems: 'center',
+  justifyContent: 'center',
+  flexDirection: 'column'
+}))
+
+const loadingTextStyle = computed(() => ({
+  color: pal.value.subText,
+  fontSize: '24rpx',
+  lineHeight: '36rpx',
+  marginTop: '20rpx',
+  textAlign: 'center'
+}))
+
+const axisStyle = computed(() => ({
+  width: '210rpx',
+  height: '2rpx',
+  marginTop: '10rpx',
+  borderRadius: '2rpx',
+  backgroundColor: pal.value.grid
+}))
+
+const ringStyle = computed(() => ({
+  width: '56rpx',
+  height: '56rpx',
+  borderWidth: '6rpx',
+  borderStyle: 'solid',
+  borderColor: loadingColor.value,
+  borderTopColor: 'transparent',
+  borderRadius: '999rpx',
+  transform: 'rotate(' + spinAngle.value + 'deg)'
+}))
+
+const barStyle = (index: number) => {
+  const wave = 0.52 + 0.48 * Math.sin((barPhase.value + index * 0.85))
+  const h = Math.max(14, Math.round(BAR_BASE[index] * wave))
+  const alpha = 0.28 + 0.5 * ((wave - 0.52) / 0.48)
+  return {
+    width: '18rpx',
+    height: h + 'rpx',
+    borderRadius: '9rpx',
+    backgroundColor: loadingColor.value,
+    opacity: Math.round(alpha * 100) / 100,
+    marginLeft: index === 0 ? '0' : '14rpx'
+  }
+}
+
+const stopLoadingAnim = () => {
+  if (animTimer != null) {
+    clearInterval(animTimer)
+    animTimer = null
+  }
+}
+
+const startLoadingAnim = () => {
+  stopLoadingAnim()
+  animTimer = setInterval(() => {
+    spinAngle.value = (spinAngle.value + 30) % 360
+    barPhase.value = barPhase.value + 0.28
+  }, 80)
+}
+
+const clearFadeTimer = () => {
+  if (fadeTimer != null) {
+    clearTimeout(fadeTimer)
+    fadeTimer = null
+  }
+}
+
+const setOverlay = (show: boolean) => {
+  clearFadeTimer()
+  if (show) {
+    overlayShown.value = true
+    startLoadingAnim()
+    const stepIn = () => {
+      const next = overlayOpacity.value + 0.2
+      if (next >= 1) {
+        overlayOpacity.value = 1
+        fadeTimer = null
+        return
+      }
+      overlayOpacity.value = next
+      fadeTimer = setTimeout(stepIn, 32)
+    }
+    if (overlayOpacity.value <= 0) overlayOpacity.value = 0
+    stepIn()
+  } else if (overlayShown.value) {
+    const stepOut = () => {
+      const next = overlayOpacity.value - 0.2
+      if (next <= 0) {
+        overlayOpacity.value = 0
+        overlayShown.value = false
+        stopLoadingAnim()
+        fadeTimer = null
+        return
+      }
+      overlayOpacity.value = next
+      fadeTimer = setTimeout(stepOut, 32)
+    }
+    stepOut()
+  } else {
+    overlayOpacity.value = 0
+    stopLoadingAnim()
+  }
+}
+
+const showLoading = computed(() => props.loading === true || waitingCanvas.value)
+
+const animEnabled = (): boolean => props.animation !== false
+
+const durationMs = (): number => {
+  const n = Number(props.animationDuration)
+  if (!isNaN(n) && n > 0) return n
+  return 900
+}
+
+const easeOutQuad = (t: number): number => {
+  const u = 1 - t
+  return 1 - u * u
+}
+
+const itemSig = (item: any): string => {
+  if (item == null) return ''
+  if (typeof item === 'object') {
+    const v = (item as any).value
+    const d = (item as any).data
+    const n = (item as any).name
+    return String(n != null ? n : '') + ':' + String(v != null ? v : (d != null ? d : ''))
+  }
+  return String(item)
+}
+
+const arraySig = (list: any): string => {
+  if (!Array.isArray(list)) return '0'
+  let s = String(list.length)
+  const n = list.length < 24 ? list.length : 24
+  for (let i = 0; i < n; i++) {
+    const it = list[i]
+    if (it != null && typeof it === 'object' && Array.isArray((it as any).data)) {
+      s += '|' + String((it as any).name != null ? (it as any).name : '') + ':' + arraySig((it as any).data)
+    } else {
+      s += '|' + itemSig(it)
+    }
+  }
+  return s
+}
+
+const dataKey = (): string => {
+  return String(props.type || '') + '#' + String(props.stackMode || '') + '#' + arraySig(props.data) + '#' + arraySig(props.series) + '#' + arraySig(props.categories)
+}
+
+const stopDrawAnim = () => {
+  if (drawAnimTimer != null) {
+    clearInterval(drawAnimTimer)
+    drawAnimTimer = null
+  }
+}
+
+
+watch(showLoading, (val) => {
+  setOverlay(val)
+}, { immediate: true })
+
+let inited = false
+let initing = false
+
+const armCanvasWait = () => {
+  if (waitTimer != null) {
+    clearTimeout(waitTimer)
+    waitTimer = null
+  }
+  if (inited) {
+    waitingCanvas.value = false
+    return
+  }
+  waitTimer = setTimeout(() => {
+    waitTimer = null
+    if (!inited) waitingCanvas.value = true
+  }, 80)
+}
+
+const markCanvasReady = () => {
+  if (waitTimer != null) {
+    clearTimeout(waitTimer)
+    waitTimer = null
+  }
+  waitingCanvas.value = false
+}
+
+const innerStart = ref(props.zoomStart || 0)
+const innerWindow = ref(props.zoomWindow || 0)
+const tooltipIndex = ref(-1)
+
+watch(() => [props.zoomStart, props.zoomWindow, props.type, props.dataZoom], () => {
+  innerStart.value = props.zoomStart || 0
+  innerWindow.value = props.zoomWindow || 0
+})
+
+let ctx: any = null
+let canvasEl: any = null
+let lastHit: any = null
+let cachedRect: { left: number, top: number, width: number, height: number } | null = null
+let dragging = false
+let dragKind = ''
+let dragMoved = false
+let dragX = 0
+let dragStartValue = 0
+let pinchDist = 0
+let pinchWindow = 0
+let pinchStart = 0
+
+const refreshRect = () => {
+  const r = rectOfElement(canvasEl)
+  if (r != null) cachedRect = r
+  return r != null ? r : cachedRect
+}
+
+const localFromEvent = (e: any): { x: number, y: number } | null => {
+  const t = pickTouch(e)
+  if (t == null) return null
+  refreshRect()
+  return toLocalPoint(t.x, t.y, canvasEl, cachedRect)
+}
+
+const dataCount = (): number => {
+  const cats = Array.isArray(props.categories) ? props.categories.length : 0
+  const series = Array.isArray(props.series) ? props.series : []
+  let max = cats
+  for (let i = 0; i < series.length; i++) {
+    const d = (series[i] as any).data
+    if (Array.isArray(d) && d.length > max) max = d.length
+  }
+  return max
+}
+
+// 布局尺寸以元素实际盒子为准。只在初始化时量一次的话，手机预览的缩放和后续布局
+// 会把位图拉成另一种宽高比，arc 画出来的圆就会变成椭圆。
+const layoutSize = (): { width: number, height: number } => {
+  let width = size.value.w.px
+  let height = size.value.h.px
+  try {
+    if (canvasEl != null) {
+      const cw = canvasEl.clientWidth || canvasEl.offsetWidth || 0
+      const ch = canvasEl.clientHeight || canvasEl.offsetHeight || 0
+      if (cw > 0) width = cw
+      if (ch > 0) height = ch
+    }
+  } catch (e) {}
+  if (width <= 0) width = rpxToPx(702)
+  if (height <= 0) height = rpxToPx(420)
+  return { width, height }
+}
+
+// 位图宽高比必须和 CSS 盒子一致，否则浏览器会把圆拉变形。
+// 祖先有不均匀的缩放时，用屏幕上的真实宽高把坐标系校正回来。
+const syncCanvas = (width: number, height: number) => {
+  if (ctx == null || canvasEl == null) return
+  const dpr = getDpr()
+  const bw = Math.max(1, Math.round(width * dpr))
+  const bh = Math.max(1, Math.round(height * dpr))
+  if (canvasEl.width !== bw) canvasEl.width = bw
+  if (canvasEl.height !== bh) canvasEl.height = bh
+  let kx = 1
+  let ky = 1
+  try {
+    const rect = canvasEl.getBoundingClientRect()
+    if (rect != null && rect.width > 1 && rect.height > 1) {
+      const sx = rect.width / width
+      const sy = rect.height / height
+      const mid = (sx + sy) / 2
+      if (sx > 0 && sy > 0 && Math.abs(sx - sy) / mid > 0.02) {
+        kx = mid / sx
+        ky = mid / sy
+      }
+    }
+  } catch (e) {}
+  if (typeof ctx.setTransform === 'function') ctx.setTransform(dpr * kx, 0, 0, dpr * ky, 0, 0)
+}
+
+let followUp = false
+const schedulePaint = () => {
+  paint()
+  if (followUp) return
+  followUp = true
+  const again = () => {
+    followUp = false
+    if (ctx != null) paint()
+  }
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(again)
+  else setTimeout(again, 32)
+}
+
+const paint = () => {
+  if (ctx == null) return lastHit
+  const box = layoutSize()
+  const width = box.width
+  const height = box.height
+  syncCanvas(width, height)
+  const parsed = normalizeSeries(props.type, props.data, props.series, props.categories, props.colors as string[])
+  try {
+    lastHit = drawChart(ctx, {
+      type: props.type || 'line',
+      width,
+      height,
+      categories: parsed.categories,
+      series: parsed.series,
+      pie: parsed.pie,
+      rings: parsed.rings,
+      showLegend: resolvedLegend.value,
+      showValue: props.showValue,
+      colors: props.colors as string[],
+      title: props.title,
+      theme: props.theme || 'light',
+      xAxis: props.xAxis as any,
+      yAxis: props.yAxis as any,
+      stackMode: props.stackMode,
+      dataZoom: props.dataZoom as any,
+      enableScroll: props.enableScroll || zoomEnabled.value,
+      zoomStart: innerStart.value,
+      zoomWindow: innerWindow.value,
+      labelRotate: props.labelRotate,
+      showTooltip: tooltipEnabled.value,
+      tooltipIndex: tooltipIndex.value,
+      gauge: props.gauge as any,
+      area: props.area,
+      progress: drawProgress
+    })
+    errorText.value = ''
+  } catch (e) {
+    errorText.value = '图表绘制失败'
+  }
+  return lastHit
+}
+
+const startDrawAnim = () => {
+  stopDrawAnim()
+  lastDataKey = dataKey() + '@' + String(props.playId)
+  if (!animEnabled() || props.loading === true) {
+    drawProgress = (props.loading === true && animEnabled()) ? 0 : 1
+    if (ctx != null) paint()
+    return
+  }
+  drawProgress = 0
+  if (ctx != null) paint()
+  const dur = durationMs()
+  const t0 = Date.now()
+  drawAnimTimer = setInterval(() => {
+    const t = (Date.now() - t0) / dur
+    if (t >= 1) {
+      stopDrawAnim()
+      drawProgress = 1
+      if (ctx != null) paint()
+      return
+    }
+    drawProgress = easeOutQuad(t)
+    if (ctx != null) paint()
+  }, 32)
+}
+
+const completeDrawAnim = () => {
+  if (drawProgress >= 1 && drawAnimTimer == null) return
+  stopDrawAnim()
+  drawProgress = 1
+  if (ctx != null) paint()
+}
+
+const applyZoom = (start: number, windowSize: number, emitEvent: boolean) => {
+  const count = lastHit != null && lastHit.fullCount > 0 ? lastHit.fullCount : dataCount()
+  let sizeWin = windowSize
+  if (sizeWin <= 0 && lastHit != null) sizeWin = lastHit.windowSize
+  if (sizeWin <= 0) sizeWin = 18
+  const z = clampZoom(start, sizeWin, count)
+  innerStart.value = z.start
+  innerWindow.value = z.windowSize
+  paint()
+  if (emitEvent) emit('zoomChange', { start: z.start, windowSize: z.windowSize, fullCount: z.fullCount })
+}
+
+const showTipAt = (index: number) => {
+  if (!tooltipEnabled.value) return
+  tooltipIndex.value = index
+  paint()
+  const cats = Array.isArray(props.categories) ? props.categories : []
+  const series = Array.isArray(props.series) ? props.series : []
+  const items: any[] = []
+  for (let i = 0; i < series.length; i++) {
+    const s = series[i] as any
+    const data = Array.isArray(s.data) ? s.data : []
+    items.push({ name: s.name, value: data[index], color: s.color })
+  }
+  emit('tooltip', { index, category: cats[index] != null ? cats[index] : String(index), items })
+}
+
+const beginDrag = (e: any) => {
+  completeDrawAnim()
+  const local = localFromEvent(e)
+  dragMoved = false
+  dragging = true
+  dragKind = ''
+  const t = pickTouch(e)
+  dragX = t != null ? t.x : 0
+  dragStartValue = innerStart.value
+  pinchDist = touchDistance(e)
+  pinchWindow = innerWindow.value
+  pinchStart = innerStart.value
+  if (local != null && lastHit != null) {
+    const hit = hitTestChart(lastHit, local.x, local.y)
+    if (hit.kind === 'zoom') {
+      dragKind = 'bar'
+      if (lastHit.zoomBar != null) {
+        const z = lastHit.zoomBar
+        const onThumb = local.x >= z.thumbX - 2 && local.x <= z.thumbX + z.thumbW + 2
+        if (!onThumb) {
+          const range = Math.max(0.0001, lastHit.fullCount - lastHit.windowSize)
+          const ratio = (local.x - z.x - z.thumbW / 2) / Math.max(1, z.w - z.thumbW)
+          dragStartValue = ratio * range
+          applyZoom(dragStartValue, lastHit.windowSize, false)
+        } else {
+          dragStartValue = innerStart.value
+        }
+      }
+    } else if (zoomEnabled.value) {
+      dragKind = 'plot'
+    }
+  } else if (zoomEnabled.value) {
+    // 没有 bounding rect 时仍可用 clientX 差值平移（不依赖 getBoundingClientRect）
+    dragKind = 'plot'
+  }
+}
+
+const moveDrag = (e: any) => {
+  if (!dragging) return
+  if (typeof e.preventDefault === 'function') {
+    try { e.preventDefault() } catch (err) {}
+  }
+  const dist = touchDistance(e)
+  if (dist > 0 && pinchDist > 0 && zoomEnabled.value) {
+    dragMoved = true
+    tooltipIndex.value = -1
+    const mid = pinchStart + (pinchWindow > 0 ? pinchWindow : innerWindow.value) / 2
+    const nextWin = (pinchWindow > 0 ? pinchWindow : innerWindow.value) * (pinchDist / dist)
+    const count = lastHit != null ? lastHit.fullCount : dataCount()
+    const z = clampZoom(mid - nextWin / 2, nextWin, count)
+    innerStart.value = z.start
+    innerWindow.value = z.windowSize
+    paint()
+    return
+  }
+  const t = pickTouch(e)
+  if (t == null) return
+  const dx = t.x - dragX
+  if (Math.abs(dx) > 4) dragMoved = true
+  if (!zoomEnabled.value) return
+  if (dragKind === '' ) return
+  if (dragMoved) tooltipIndex.value = -1
+  const plotW = lastHit != null ? lastHit.plot.w : size.value.w.px
+  const win = lastHit != null ? lastHit.windowSize : (innerWindow.value > 0 ? innerWindow.value : 18)
+  if (plotW <= 0 || win <= 0) return
+  if (dragKind === 'bar') {
+    const barW = lastHit != null && lastHit.zoomBar != null ? lastHit.zoomBar.w : plotW
+    const full = lastHit != null ? lastHit.fullCount : dataCount()
+    const range = Math.max(0.0001, full - win)
+    const delta = (dx / Math.max(1, barW)) * range
+    applyZoom(dragStartValue + delta, win, false)
+  } else {
+    const delta = -dx / plotW * win
+    applyZoom(dragStartValue + delta, win, false)
+  }
+}
+
+const endDrag = (e: any) => {
+  if (!dragging) return
+  const wasMoved = dragMoved
+  const kind = dragKind
+  dragging = false
+  dragKind = ''
+  pinchDist = 0
+  if (wasMoved) {
+    applyZoom(innerStart.value, innerWindow.value, true)
+    return
+  }
+  if (!tooltipEnabled.value) return
+  const local = localFromEvent(e)
+  if (local == null || lastHit == null) return
+  const hit = hitTestChart(lastHit, local.x, local.y)
+  if (hit.kind === 'plot' && hit.index >= 0) showTipAt(hit.index)
+}
+
+const onTouchStart = (e: any) => { beginDrag(e) }
+const onTouchMove = (e: any) => { moveDrag(e) }
+const onTouchEnd = (e: any) => { endDrag(e) }
+const onMouseDown = (e: any) => { beginDrag(e) }
+const onMouseMove = (e: any) => { if (dragging) moveDrag(e) }
+const onMouseUp = (e: any) => { endDrag(e) }
+
+const onTap = (e: any) => {
+  if (dragMoved) return
+  if (!tooltipEnabled.value) return
+  const local = localFromEvent(e)
+  if (local == null || lastHit == null) return
+  const hit = hitTestChart(lastHit, local.x, local.y)
+  if (hit.kind === 'plot' && hit.index >= 0) showTipAt(hit.index)
+}
+const onClick = (e: any) => { onTap(e) }
+
+const initCanvas = () => {
+  if (initing) return
+  initing = true
+  const instance = getCurrentInstance()
+  const proxy = instance != null ? instance.proxy : null
+  uni.createCanvasContextAsync({
+    id: canvasId,
+    component: proxy as any,
+    success: (context: any) => {
+      inited = true
+      initing = false
+      markCanvasReady()
+      try {
+        ctx = context.getContext('2d')
+        canvasEl = ctx != null ? ctx.canvas : null
+        refreshRect()
+        startDrawAnim()
+        schedulePaint()
+      } catch (e) {
+        errorText.value = '图表上下文初始化失败'
+      }
+    },
+    fail: () => {
+      initing = false
+      markCanvasReady()
+      if (!inited) {
+        setTimeout(() => {
+          if (!inited) initCanvas()
+        }, 120)
+      }
+      errorText.value = '暂无法绘制图表（请确认运行在支持 Canvas 2d 的端上）'
+    }
+  })
+}
+
+watch(() => [props.type, props.data, props.series, props.categories, props.colors, props.stackMode, props.area, props.gauge, props.playId], () => {
+  if (!inited) return
+  const key = dataKey() + '@' + String(props.playId)
+  if (key === lastDataKey) {
+    schedulePaint()
+    return
+  }
+  startDrawAnim()
+}, { deep: true })
+
+watch(() => [props.showLegend, props.legend, props.showValue, props.width, props.height, props.title, props.theme, props.xAxis, props.yAxis, props.dataZoom, props.enableScroll, props.labelRotate, props.showTooltip], () => {
+  if (inited) schedulePaint()
+}, { deep: true })
+
+watch(() => props.loading, (val: any, prev: any) => {
+  if (prev === true && val === false && inited && ctx != null) startDrawAnim()
+})
+
+onReady(() => {
+  armCanvasWait()
+  initCanvas()
+})
+
+onMounted(() => {
+  armCanvasWait()
+  nextTick(() => {
+    if (!inited) initCanvas()
+  })
+  try {
+    uni.onWindowResize(() => {
+      if (inited) schedulePaint()
+    })
+  } catch (e) {}
+})
+
+onBeforeUnmount(() => {
+  if (waitTimer != null) {
+    clearTimeout(waitTimer)
+    waitTimer = null
+  }
+  clearFadeTimer()
+  stopLoadingAnim()
+  stopDrawAnim()
+})
+
+defineExpose({
+  redraw: paint,
+  replay: startDrawAnim
+})
+</script>
+
+<style>
+.u-charts {
+  width: 100%;
+  align-items: center;
+}
+.u-charts__frame {
+  position: relative;
+}
+.u-charts__loading {
+  position: absolute;
+  left: 0;
+  top: 0;
+  align-items: center;
+  justify-content: center;
+}
+.u-charts__plot {
+  align-items: center;
+}
+.u-charts__bars {
+  flex-direction: row;
+  align-items: flex-end;
+  height: 80rpx;
+}
+.u-charts__bar {
+  flex-shrink: 0;
+}
+.u-charts__axis {
+  height: 2rpx;
+}
+.u-charts__ring {
+  flex-shrink: 0;
+}
+.u-charts__loading-text {
+  text-align: center;
+}
+.u-charts__error {
+  margin-top: 8rpx;
+  text-align: center;
+}
+</style>

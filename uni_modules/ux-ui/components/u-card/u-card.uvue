@@ -1,0 +1,254 @@
+<template>
+  <view class="u-card" :style="wrapStyle" @click="onRootClick">
+    <view v-if="headVisible" class="u-card__head" :style="headStyleMerged" @click.stop="onHeadClick">
+      <slot name="head">
+        <image v-if="thumb" class="u-card__thumb" :src="thumb" :style="thumbStyle" mode="aspectFill"></image>
+        <text class="u-card__title" :style="titleTextStyle">{{ title }}</text>
+        <text v-if="subTitleText !== ''" class="u-card__sub" :style="subTextStyle">{{ subTitleText }}</text>
+      </slot>
+    </view>
+    <view class="u-card__body" :style="bodyStyleMerged" @click.stop="onBodyClick">
+      <slot name="body">
+        <slot></slot>
+      </slot>
+    </view>
+    <view v-if="footVisible" class="u-card__foot" :style="footStyleMerged" @click.stop="onFootClick">
+      <slot name="foot"></slot>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  full: { type: Boolean, default: false },
+  title: { type: String, default: '' },
+  titleColor: { type: String, default: '' },
+  titleSize: { type: [String, Number], default: 30 },
+  subTitle: { type: String, default: '' },
+  subTitleColor: { type: String, default: '' },
+  subTitleSize: { type: [String, Number], default: 26 },
+  extra: { type: String, default: '' },
+  border: { type: Boolean, default: true },
+  index: { type: [String, Number], default: '' },
+  margin: { type: String, default: '30rpx' },
+  borderRadius: { type: [String, Number], default: 16 },
+  headStyle: { type: Object, default: () => ({}) },
+  bodyStyle: { type: Object, default: () => ({}) },
+  footStyle: { type: Object, default: () => ({}) },
+  headBorderBottom: { type: Boolean, default: true },
+  footBorderTop: { type: Boolean, default: true },
+  thumb: { type: String, default: '' },
+  thumbWidth: { type: [String, Number], default: 60 },
+  thumbCircle: { type: Boolean, default: false },
+  padding: { type: [String, Number], default: 30 },
+  showHead: { type: Boolean, default: true },
+  showFoot: { type: Boolean, default: true },
+  boxShadow: { type: String, default: 'none' },
+  shadow: { type: [String, Boolean], default: '' }
+})
+
+const emit = defineEmits(['click', 'headClick', 'bodyClick', 'footClick'])
+
+const slots = useSlots()
+
+const toRpx = (v: any, fallback: string): string => {
+  if (v == null || v === '') return fallback
+  if (typeof v === 'number') return v + 'rpx'
+  const s = String(v).trim()
+  if (s === '') return fallback
+  if (/^\d+(\.\d+)?$/.test(s)) return s + 'rpx'
+  return s
+}
+
+const subTitleText = computed(() => {
+  if (props.subTitle !== '') return props.subTitle
+  return props.extra
+})
+
+const hasHeadSlot = computed(() => slots != null && slots.head != null)
+const hasFootSlot = computed(() => slots != null && slots.foot != null)
+
+const headVisible = computed(() => {
+  if (!props.showHead) return false
+  if (hasHeadSlot.value) return true
+  if (props.title !== '') return true
+  if (subTitleText.value !== '') return true
+  if (props.thumb !== '') return true
+  return false
+})
+
+const footVisible = computed(() => {
+  if (!props.showFoot) return false
+  return hasFootSlot.value
+})
+
+const marginValue = computed(() => {
+  const raw = props.margin != null && props.margin !== '' ? props.margin : '30rpx'
+  if (!props.full) return raw
+  const parts = raw.trim().split(/\s+/)
+  if (parts.length === 1) return parts[0] + ' 0'
+  if (parts.length === 2) return parts[0] + ' 0'
+  if (parts.length === 3) return parts[0] + ' 0 ' + parts[2]
+  if (parts.length >= 4) return parts[0] + ' 0 ' + parts[2] + ' 0'
+  return raw
+})
+
+const shadowValue = computed(() => {
+  if (props.boxShadow != null && props.boxShadow !== '' && props.boxShadow !== 'none') {
+    return props.boxShadow
+  }
+  const s = props.shadow
+  if (s === true || s === 'true') return '0 8rpx 24rpx rgba(0, 0, 0, 0.08)'
+  if (typeof s === 'string' && s !== '' && s !== 'false' && s !== 'none') return s
+  return 'none'
+})
+
+const padValue = computed(() => toRpx(props.padding, '30rpx'))
+
+const wrapStyle = computed(() => {
+  const style: Record<string, string> = {
+    backgroundColor: theme.colorBgWhite,
+    borderRadius: toRpx(props.borderRadius, '16rpx'),
+    margin: marginValue.value,
+    overflow: 'hidden',
+    boxShadow: shadowValue.value
+  }
+  if (props.border) {
+    style.borderWidth = '1px'
+    style.borderStyle = 'solid'
+    style.borderColor = theme.colorBorder
+  } else {
+    style.borderWidth = '0'
+  }
+  return style
+})
+
+const mergeStyle = (base: Record<string, string>, custom: any): Record<string, string> => {
+  const out: Record<string, string> = {}
+  const keys = Object.keys(base)
+  for (let i = 0; i < keys.length; i++) out[keys[i]] = base[keys[i]]
+  if (custom != null && typeof custom === 'object') {
+    const ckeys = Object.keys(custom)
+    for (let i = 0; i < ckeys.length; i++) out[ckeys[i]] = String(custom[ckeys[i]])
+  }
+  return out
+}
+
+const headStyleMerged = computed(() => {
+  const base: Record<string, string> = {
+    padding: padValue.value,
+    flexDirection: 'row',
+    alignItems: 'center'
+  }
+  if (props.headBorderBottom) {
+    base.borderBottomWidth = '1px'
+    base.borderBottomStyle = 'solid'
+    base.borderBottomColor = theme.colorBorder
+  }
+  return mergeStyle(base, props.headStyle)
+})
+
+const bodyStyleMerged = computed(() => {
+  return mergeStyle({
+    padding: padValue.value
+  }, props.bodyStyle)
+})
+
+const footStyleMerged = computed(() => {
+  const base: Record<string, string> = {
+    padding: padValue.value,
+    flexDirection: 'row',
+    alignItems: 'center'
+  }
+  if (props.footBorderTop) {
+    base.borderTopWidth = '1px'
+    base.borderTopStyle = 'solid'
+    base.borderTopColor = theme.colorBorder
+  }
+  return mergeStyle(base, props.footStyle)
+})
+
+const titleTextStyle = computed(() => {
+  return {
+    color: props.titleColor || theme.colorText,
+    fontSize: toRpx(props.titleSize, '30rpx'),
+    lineHeight: '42rpx',
+    fontWeight: '600',
+    flex: '1',
+    minWidth: '0'
+  }
+})
+
+const subTextStyle = computed(() => {
+  return {
+    color: props.subTitleColor || theme.colorTips,
+    fontSize: toRpx(props.subTitleSize, '26rpx'),
+    lineHeight: '36rpx',
+    marginLeft: '16rpx',
+    flexShrink: '0'
+  }
+})
+
+const thumbStyle = computed(() => {
+  const s = toRpx(props.thumbWidth, '60rpx')
+  return {
+    width: s,
+    height: s,
+    borderRadius: props.thumbCircle ? '50%' : '8rpx',
+    marginRight: '16rpx',
+    flexShrink: '0',
+    backgroundColor: theme.colorDisabledBg
+  }
+})
+
+const onRootClick = () => {
+  emit('click', props.index)
+}
+
+const onHeadClick = () => {
+  emit('headClick', props.index)
+  emit('click', props.index)
+}
+
+const onBodyClick = () => {
+  emit('bodyClick', props.index)
+  emit('click', props.index)
+}
+
+const onFootClick = () => {
+  emit('footClick', props.index)
+  emit('click', props.index)
+}
+</script>
+
+<style>
+.u-card {
+  width: auto;
+}
+.u-card__head {
+  flex-direction: row;
+  align-items: center;
+}
+.u-card__title {
+  flex: 1;
+  min-width: 0;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+.u-card__sub {
+  flex-shrink: 0;
+  lines: 1;
+}
+.u-card__thumb {
+  flex-shrink: 0;
+}
+.u-card__body {
+  width: 100%;
+}
+.u-card__foot {
+  flex-direction: row;
+  align-items: center;
+}
+</style>

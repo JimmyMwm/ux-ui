@@ -1,0 +1,77 @@
+<template>
+  <view v-if="visible" class="u-top-tips" :style="wrapStyle">
+    <text class="u-top-tips__text" :style="textStyle">{{ title }}</text>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme, typeColor, onFillText } from '../../libs/theme'
+import { getStatusBarHeight } from '../../libs/util'
+import { registerTopTips, unregisterTopTips } from '../../libs/top-tips'
+
+const props = defineProps({
+  zIndex: { type: Number, default: 10090 }
+})
+
+const visible = ref(false)
+const title = ref('')
+const tipType = ref('primary')
+let timer: any = null
+
+/** 全宽类型条：白色 28rpx，内边距 20rpx 30rpx；颜色走主题 token。 */
+const wrapStyle = computed(() => ({
+  backgroundColor: typeColor(tipType.value, theme.colorPrimary),
+  paddingTop: (getStatusBarHeight() + 10) + 'px',
+  paddingBottom: '20rpx',
+  paddingLeft: '30rpx',
+  paddingRight: '30rpx',
+  zIndex: String(props.zIndex)
+}))
+const textStyle = computed(() => ({
+  color: onFillText(tipType.value),
+  fontSize: '28rpx',
+  lineHeight: '40rpx',
+  textAlign: 'center'
+}))
+
+const hide = () => {
+  visible.value = false
+  if (timer != null) {
+    clearTimeout(timer)
+    timer = null
+  }
+}
+const show = (options: any) => {
+  title.value = options != null && options.title != null ? String(options.title) : ''
+  tipType.value = options != null && options.type != null ? options.type : 'primary'
+  visible.value = true
+  if (timer != null) clearTimeout(timer)
+  const duration = options != null && options.duration != null ? options.duration : 2000
+  if (duration > 0) {
+    timer = setTimeout(() => hide(), duration)
+  }
+}
+const api = { show, hide }
+onMounted(() => registerTopTips(api))
+onUnmounted(() => {
+  if (timer != null) clearTimeout(timer)
+  unregisterTopTips(api)
+})
+defineExpose(api)
+</script>
+
+<style>
+.u-top-tips {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+}
+.u-top-tips__text {
+  width: 100%;
+  text-align: center;
+}
+</style>

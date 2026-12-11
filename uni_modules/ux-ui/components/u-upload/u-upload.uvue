@@ -1,0 +1,250 @@
+<template>
+  <view class="u-upload" :class="disabled ? 'u-upload--disabled' : ''">
+    <view v-for="(item, index) in lists" :key="index" class="u-upload__item" :style="{ width: boxW, height: boxH }">
+      <image v-if="item.kind === 'image'" class="u-upload__img" :style="{ width: boxW, height: boxH, borderRadius: '8rpx' }" :src="item.thumb || item.url" mode="aspectFill" @click="onPreview(index)"></image>
+      <view v-else class="u-upload__file" :style="fileStyle" @click="onPreview(index)">
+        <text class="u-upload__file-icon" :style="fileIconStyle">{{ item.kind === 'video' ? iconGlyph('camera') : iconGlyph('link') }}</text>
+        <text class="u-upload__file-name" :style="fileNameStyle">{{ item.name }}</text>
+      </view>
+      <view v-if="deletable && !disabled" class="u-upload__del" @click="onDelete(index)">
+        <text class="u-upload__del-text" :style="delTextStyle">{{ iconGlyph('close') }}</text>
+      </view>
+    </view>
+    <view v-if="showAdd" class="u-upload__add" :style="addStyle" @click="onChoose">
+      <text class="u-upload__add-text" :style="addTextStyle">{{ iconGlyph(uploadIcon || 'plus') }}</text>
+      <text v-if="uploadText !== ''" class="u-upload__add-label" :style="uploadTextStyle">{{ uploadText }}</text>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  fileList: { type: Array, default: () => [] },
+  maxCount: { type: Number, default: 9 },
+  maxSize: { type: Number, default: 10 * 1024 * 1024 },
+  deletable: { type: Boolean, default: true },
+  disabled: { type: Boolean, default: false },
+  preview: { type: Boolean, default: true },
+  accept: { type: String, default: 'image' },
+  showUpload: { type: Boolean, default: true },
+  width: { type: [String, Number], default: 80 },
+  height: { type: [String, Number], default: 80 },
+  multiple: { type: Boolean, default: true },
+  name: { type: String, default: 'file' },
+  previewFullImage: { type: Boolean, default: true },
+  uploadText: { type: String, default: '' },
+  uploadIcon: { type: String, default: 'camera' },
+  capture: { type: [String, Array], default: () => ['album', 'camera'] },
+  /** 蒸汽模式不支持 Promise 版 beforeRead；为 true 时仅触发 beforeRead 事件，不自动写入 fileList，由页面自行决定是否 update */
+  useBeforeRead: { type: Boolean, default: false }
+})
+const emit = defineEmits(['update:fileList', 'afterRead', 'beforeRead', 'delete', 'preview'])
+
+type FileItem = { url: string, name: string, kind: string, thumb: string, raw: any }
+
+const normalize = (it: any): FileItem => {
+  if (typeof it === 'string') {
+    return { url: it, name: '图片', kind: 'image', thumb: it, raw: it }
+  }
+  const url = String(it != null ? (it.url || it.path || it.tempFilePath || '') : '')
+  const typ = String(it != null && it.type != null ? it.type : (it != null && it.kind != null ? it.kind : ''))
+  let kind = typ
+  if (kind !== 'video' && kind !== 'file' && kind !== 'image') {
+    const lower = url.toLowerCase()
+    if (lower.indexOf('.mp4') >= 0 || lower.indexOf('.mov') >= 0) kind = 'video'
+    else if (lower !== '' && lower.indexOf('.png') < 0 && lower.indexOf('.jpg') < 0 && lower.indexOf('.jpeg') < 0 && lower.indexOf('.gif') < 0 && lower.indexOf('.webp') < 0 && lower.indexOf('http') < 0) kind = 'file'
+    else kind = 'image'
+  }
+  const name = String(it != null && it.name != null ? it.name : (kind === 'video' ? '视频' : (kind === 'file' ? '文件' : '图片')))
+  const thumb = String(it != null && it.thumb != null ? it.thumb : (kind === 'image' ? url : ''))
+  return { url, name, kind, thumb, raw: it }
+}
+
+const lists = computed(() => (props.fileList as any[]).map((it) => normalize(it)))
+
+const boxW = computed(() => {
+  const n = Number(props.width)
+  return ((isNaN(n) ? 80 : n) * 2) + 'rpx'
+})
+const boxH = computed(() => {
+  const n = Number(props.height)
+  return ((isNaN(n) ? 80 : n) * 2) + 'rpx'
+})
+const showAdd = computed(() => props.showUpload && !props.disabled && lists.value.length < props.maxCount)
+
+const addStyle = computed(() => ({
+  width: boxW.value,
+  height: boxH.value,
+  backgroundColor: theme.colorDisabledBg,
+  borderRadius: '8rpx'
+}))
+const addTextStyle = computed(() => ({ color: props.uploadIconColor || theme.colorDisabled, fontSize: '52rpx', fontFamily: ICON_FONT_FAMILY }))
+const uploadTextStyle = computed(() => ({ color: theme.colorTips, fontSize: '22rpx', marginTop: '4rpx' }))
+const delTextStyle = computed(() => ({ color: '#ffffff', fontSize: '20rpx', fontFamily: ICON_FONT_FAMILY }))
+const fileStyle = computed(() => ({
+  width: boxW.value,
+  height: boxH.value,
+  backgroundColor: theme.colorBgMuted,
+  borderRadius: '8rpx',
+  alignItems: 'center',
+  justifyContent: 'center',
+  paddingLeft: '8rpx',
+  paddingRight: '8rpx'
+}))
+const fileIconStyle = computed(() => ({ color: theme.colorTips, fontSize: '40rpx', fontFamily: ICON_FONT_FAMILY, marginBottom: '8rpx' }))
+const fileNameStyle = computed(() => ({ color: theme.colorText, fontSize: '20rpx', textAlign: 'center' }))
+
+const emitList = (next: any[]) => {
+  emit('update:fileList', next)
+}
+
+const pushFiles = (items: any[]) => {
+  if (props.useBeforeRead) {
+    // 不自动入列，避免伪造 Promise 链；页面在 @beforeRead 里校验后自行改 fileList
+    emit('beforeRead', { file: items.length === 1 ? items[0] : items, fileList: items, lists: (props.fileList as any[]).slice() })
+    return
+  }
+  const next = (props.fileList as any[]).slice()
+  for (let i = 0; i < items.length; i++) {
+    if (next.length < props.maxCount) next.push(items[i])
+  }
+  // 非拦截模式：先通知 beforeRead（不可取消），再入列 afterRead
+  emit('beforeRead', { file: items.length === 1 ? items[0] : items, fileList: next, lists: (props.fileList as any[]).slice() })
+  emitList(next)
+  emit('afterRead', next)
+}
+
+const onChoose = () => {
+  if (props.disabled) return
+  const remain = props.maxCount - lists.value.length
+  if (remain <= 0) return
+  const accept = props.accept
+  if (accept === 'video') {
+    try {
+      uni.chooseVideo({
+        success: (res: any) => {
+          const path = res.tempFilePath != null ? String(res.tempFilePath) : ''
+          if (path === '') return
+          const size = res.size != null ? Number(res.size) : 0
+          if (props.maxSize > 0 && size > props.maxSize) return
+          pushFiles([{ url: path, type: 'video', name: '视频', thumb: res.thumbTempFilePath != null ? String(res.thumbTempFilePath) : '' }])
+        }
+      })
+    } catch (e) {}
+    return
+  }
+  if (accept === 'file') {
+    const choose: any = (uni as any).chooseFile != null ? (uni as any).chooseFile : ((uni as any).chooseMessageFile != null ? (uni as any).chooseMessageFile : null)
+    if (choose != null) {
+      try {
+        choose({
+          count: props.multiple ? remain : 1,
+          success: (res: any) => {
+            const files = res.tempFiles != null ? res.tempFiles : (res.tempFilePaths != null ? res.tempFilePaths : [])
+            const items: any[] = []
+            for (let i = 0; i < files.length; i++) {
+              const f = files[i]
+              if (typeof f === 'string') items.push({ url: f, type: 'file', name: '文件' })
+              else items.push({ url: f.path || f.tempFilePath || '', type: 'file', name: f.name || '文件', size: f.size })
+            }
+            pushFiles(items)
+          }
+        })
+      } catch (e) {}
+      return
+    }
+  }
+  uni.chooseImage({
+    count: props.multiple ? remain : 1,
+    success: (res: any) => {
+      const paths = res.tempFilePaths != null ? res.tempFilePaths : []
+      const items: any[] = []
+      for (let i = 0; i < paths.length; i++) items.push({ url: paths[i], type: 'image', name: '图片' })
+      pushFiles(items)
+    }
+  })
+}
+
+const onDelete = (index: number) => {
+  const next = (props.fileList as any[]).slice()
+  const removed = next.splice(index, 1)
+  emitList(next)
+  emit('delete', { index, file: removed[0], fileList: next })
+}
+
+const onPreview = (index: number) => {
+  const item = lists.value[index]
+  emit('preview', { index, file: item })
+  if (!(props.preview || props.previewFullImage)) return
+  if (item.kind === 'image' || item.kind === 'video') {
+    const urls: string[] = []
+    for (let i = 0; i < lists.value.length; i++) {
+      if (lists.value[i].kind === 'image' || lists.value[i].url !== '') urls.push(lists.value[i].url)
+    }
+    try {
+      uni.previewImage({ current: item.url, urls: urls.length > 0 ? urls : [item.url] })
+    } catch (e) {}
+  }
+}
+</script>
+
+<style lang="scss">
+@import '../../theme.scss';
+
+.u-upload {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.u-upload--disabled {
+  opacity: 0.5;
+}
+.u-upload__item {
+  position: relative;
+  margin-right: 16rpx;
+  margin-bottom: 16rpx;
+  overflow: hidden;
+  border-radius: 8rpx;
+}
+.u-upload__img {
+  border-radius: 8rpx;
+}
+.u-upload__file {
+  border-radius: 8rpx;
+  align-items: center;
+  justify-content: center;
+}
+.u-upload__del {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 14px;
+  height: 14px;
+  background-color: rgb(55, 55, 55);
+  border-bottom-left-radius: 100px;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+}
+.u-upload__del-text {
+  color: #ffffff;
+  font-size: 20rpx;
+  font-family: ux-icons;
+  transform: scale(0.7);
+}
+.u-upload__add {
+  align-items: center;
+  justify-content: center;
+  margin-right: 16rpx;
+  margin-bottom: 16rpx;
+}
+.u-upload__add-label {
+  text-align: center;
+}
+</style>
+
+<style>
+@import '../../libs/icon-font.css';
+</style>

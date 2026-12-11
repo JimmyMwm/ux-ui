@@ -1,0 +1,47 @@
+<template>
+  <text class="u-link" :style="textStyle" @click="onClick">{{ text }}</text>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  text: { type: String, default: '' },
+  href: { type: String, default: '' },
+  color: { type: String, default: '' },
+  underLine: { type: Boolean, default: true },
+  lineColor: { type: String, default: '' }
+})
+const emit = defineEmits(['click'])
+const textStyle = computed(() => {
+  const color = props.color || theme.colorPrimary
+  const style: any = { color: color, fontSize: '30rpx', lineHeight: '1' }
+  if (props.underLine) {
+    style.textDecoration = 'underline'
+    style.textDecorationColor = props.lineColor || color
+  }
+  return style
+})
+const onClick = () => {
+  emit('click', props.href)
+  if (!props.href) return
+  if (props.href.indexOf('/') === 0) {
+    try { uni.navigateTo({ url: props.href }) } catch (e) {}
+    return
+  }
+  try {
+    uni.setClipboardData({
+      data: props.href,
+      success: () => {
+        try { uni.showToast({ title: '链接已复制', icon: 'none' }) } catch (err) {}
+      }
+    })
+  } catch (e) {}
+}
+</script>
+
+<style>
+.u-link {
+  font-size: 30rpx;
+}
+</style>

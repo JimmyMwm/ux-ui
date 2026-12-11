@@ -1,0 +1,294 @@
+<template>
+  <view v-if="show" class="u-modal" :style="rootStyle">
+    <view class="u-modal__overlay" :style="overlayStyle" @click="onOverlayClick"></view>
+    <view class="u-modal__box content-class" :style="boxStyle">
+      <text v-if="title" class="u-modal__title" :style="titleStyle">{{ title }}</text>
+      <view class="u-modal__body">
+        <slot>
+          <text class="u-modal__content" :style="contentStyle">{{ content }}</text>
+        </slot>
+      </view>
+      <view v-if="useShapeButton" class="u-modal__shape">
+        <view class="u-modal__shape-btn" :style="shapeBtnStyle" @click="onConfirm">
+          <view v-if="confirming" class="u-modal__spinner" :style="confirmSpinStyle"></view>
+          <text v-else class="u-modal__shape-text" :style="shapeTextStyle">{{ confirmText }}</text>
+        </view>
+      </view>
+      <view v-else class="u-modal__footer">
+        <view v-if="showCancelButton && !buttonReverse" class="u-modal__btn" :style="cancelBtnStyle" @click="onCancel">
+          <text class="u-modal__btn-text" :style="cancelTextStyle">{{ cancelText }}</text>
+        </view>
+        <view v-if="showConfirmButton" class="u-modal__btn" :style="confirmBtnStyle" @click="onConfirm">
+          <view v-if="confirming" class="u-modal__spinner" :style="confirmSpinStyle"></view>
+          <text v-else class="u-modal__btn-text" :style="confirmTextStyle">{{ confirmText }}</text>
+        </view>
+        <view v-if="showCancelButton && buttonReverse" class="u-modal__btn" :style="cancelBtnStyle" @click="onCancel">
+          <text class="u-modal__btn-text" :style="cancelTextStyle">{{ cancelText }}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme, themeTokens, onFillText } from '../../libs/theme'
+
+defineOptions({
+  externalClasses: ["content-class"]
+})
+
+const props = defineProps({
+  show: { type: Boolean, default: false },
+  title: { type: String, default: '提示' },
+  content: { type: String, default: '' },
+  showCancelButton: { type: Boolean, default: true },
+  showConfirmButton: { type: Boolean, default: true },
+  confirmText: { type: String, default: '确定' },
+  cancelText: { type: String, default: '取消' },
+  confirmColor: { type: String, default: '' },
+  cancelColor: { type: String, default: '' },
+  closeOnClickOverlay: { type: Boolean, default: false },
+  asyncClose: { type: Boolean, default: false },
+  buttonReverse: { type: Boolean, default: false },
+  confirmButtonShape: { type: String, default: '' },
+  width: { type: [String, Number], default: '' },
+  zIndex: { type: Number, default: 10080 }
+})
+
+const emit = defineEmits(['update:show', 'confirm', 'cancel', 'close'])
+
+const confirming = ref(false)
+const spinAngle = ref(0)
+let spinTimer: any = null
+
+const useShapeButton = computed(() => props.confirmButtonShape === 'circle' || props.confirmButtonShape === 'square')
+
+const rootStyle = computed(() => {
+  return { zIndex: String(props.zIndex) }
+})
+
+const overlayStyle = computed(() => {
+  return {
+    backgroundColor: theme.colorOverlay,
+    zIndex: '0'
+  }
+})
+
+const boxWidth = computed(() => {
+  if (props.width === 0 || props.width === '0') return '80%'
+  if (typeof props.width === 'number') return props.width + 'rpx'
+  if (typeof props.width === 'string' && props.width !== '') return props.width
+  return '80%'
+})
+
+const boxStyle = computed(() => {
+  return {
+    width: boxWidth.value,
+    backgroundColor: theme.colorBgWhite,
+    borderRadius: '16rpx',
+    overflow: 'hidden',
+    boxShadow: themeTokens['shadow-lg'],
+    zIndex: '1'
+  }
+})
+
+const titleStyle = computed(() => {
+  return {
+    color: theme.colorText,
+    fontSize: '32rpx',
+    fontWeight: '600',
+    textAlign: 'center',
+    paddingTop: '40rpx'
+  }
+})
+
+const contentStyle = computed(() => {
+  return {
+    color: theme.colorTextSecondary,
+    fontSize: '30rpx',
+    textAlign: 'center',
+    lineHeight: '44rpx'
+  }
+})
+
+const cancelBtnStyle = computed(() => {
+  const style: Record<string, string> = {}
+  if (!props.buttonReverse) {
+    style.borderRightWidth = '1px'
+    style.borderRightStyle = 'solid'
+    style.borderRightColor = theme.colorBorder
+  }
+  return style
+})
+
+const confirmBtnStyle = computed(() => {
+  const style: Record<string, string> = {}
+  if (props.buttonReverse && props.showCancelButton) {
+    style.borderRightWidth = '1px'
+    style.borderRightStyle = 'solid'
+    style.borderRightColor = theme.colorBorder
+  }
+  return style
+})
+
+const cancelTextStyle = computed(() => {
+  return {
+    color: props.cancelColor || theme.colorTextSecondary,
+    fontSize: '32rpx'
+  }
+})
+
+const confirmTextStyle = computed(() => {
+  return {
+    color: props.confirmColor || theme.colorPrimary,
+    fontSize: '32rpx',
+    fontWeight: '500'
+  }
+})
+
+const shapeBtnStyle = computed(() => {
+  return {
+    backgroundColor: props.confirmColor || theme.colorPrimary,
+    borderRadius: props.confirmButtonShape === 'circle' ? '999rpx' : '12rpx'
+  }
+})
+
+const shapeTextStyle = computed(() => {
+  return {
+    color: onFillText('primary'),
+    fontSize: '28rpx',
+    fontWeight: '600'
+  }
+})
+
+const confirmSpinStyle = computed(() => {
+  const color = useShapeButton.value ? onFillText('primary') : (props.confirmColor || theme.colorPrimary)
+  return {
+    width: '36rpx',
+    height: '36rpx',
+    borderWidth: '4rpx',
+    borderStyle: 'solid',
+    borderColor: color,
+    borderTopColor: 'transparent',
+    borderRadius: '999rpx',
+    transform: 'rotate(' + spinAngle.value + 'deg)'
+  }
+})
+
+const stopSpin = () => {
+  if (spinTimer != null) {
+    clearInterval(spinTimer)
+    spinTimer = null
+  }
+}
+
+const startSpin = () => {
+  stopSpin()
+  spinAngle.value = 0
+  spinTimer = setInterval(() => {
+    spinAngle.value = (spinAngle.value + 30) % 360
+  }, 80)
+}
+
+const close = () => {
+  confirming.value = false
+  stopSpin()
+  emit('update:show', false)
+  emit('close')
+}
+
+const onOverlayClick = () => {
+  if (props.closeOnClickOverlay && !confirming.value) close()
+}
+
+const onCancel = () => {
+  if (confirming.value) return
+  emit('cancel')
+  close()
+}
+
+const onConfirm = () => {
+  if (confirming.value) return
+  emit('confirm')
+  if (props.asyncClose) {
+    confirming.value = true
+    startSpin()
+    return
+  }
+  close()
+}
+
+watch(() => props.show, (val) => {
+  if (!val) {
+    confirming.value = false
+    stopSpin()
+  }
+})
+
+onBeforeUnmount(() => {
+  stopSpin()
+})
+</script>
+
+<style lang="scss">
+@import '../../theme.scss';
+
+.u-modal {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  align-items: center;
+  justify-content: center;
+}
+.u-modal__overlay {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+}
+.u-modal__box {
+  z-index: 1;
+  overflow: hidden;
+}
+.u-modal__title {
+  padding-left: 40rpx;
+  padding-right: 40rpx;
+  text-align: center;
+}
+.u-modal__body {
+  padding: 24rpx 40rpx 40rpx 40rpx;
+  align-items: center;
+  justify-content: center;
+}
+.u-modal__content {
+  text-align: center;
+  flex: 1;
+}
+.u-modal__footer {
+  flex-direction: row;
+  border-top-width: 1px;
+  border-top-style: solid;
+  border-top-color: var(--color-border-light, #{$ux-color-border-light});
+}
+.u-modal__btn {
+  flex: 1;
+  height: 96rpx;
+  align-items: center;
+  justify-content: center;
+}
+.u-modal__shape {
+  padding: 0 25px 15px 25px;
+}
+.u-modal__shape-btn {
+  height: 80rpx;
+  align-items: center;
+  justify-content: center;
+}
+.u-modal__spinner {
+  flex-shrink: 0;
+}
+</style>

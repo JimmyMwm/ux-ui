@@ -1,0 +1,49 @@
+<template>
+  <view class="u-sticky" :style="wrapStyle">
+    <view class="u-sticky__content" :style="contentStyle">
+      <slot></slot>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  offsetTop: { type: [Number, String], default: 0 },
+  zIndex: { type: Number, default: 970 },
+  bgColor: { type: String, default: '' },
+  /** Optional bottom hairline when stuck visually in docs/lists */
+  border: { type: Boolean, default: false }
+})
+const wrapStyle = computed(() => {
+  const top = typeof props.offsetTop === 'number' ? props.offsetTop + 'px' : String(props.offsetTop)
+  return {
+    position: 'sticky',
+    top: top,
+    zIndex: String(props.zIndex),
+    width: '100%'
+  }
+})
+const contentStyle = computed(() => {
+  const style: Record<string, string> = {
+    backgroundColor: props.bgColor || theme.colorBgWhite,
+    width: '100%'
+  }
+  if (props.border) {
+    style.borderBottomWidth = '1px'
+    style.borderBottomStyle = 'solid'
+    style.borderBottomColor = theme.colorBorder
+  }
+  return style
+})
+</script>
+
+<style>
+.u-sticky {
+  width: 100%;
+}
+.u-sticky__content {
+  width: 100%;
+}
+</style>

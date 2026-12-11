@@ -1,0 +1,23 @@
+<template>
+  <view class="u-list-item" :id="anchorId">
+    <slot></slot>
+  </view>
+</template>
+
+<script setup lang="ts">
+const props = defineProps({
+  /** 用于 u-list 的 scroll-into-view / 锚点滚动 */
+  anchor: { type: [String, Number], default: '' }
+})
+
+const anchorId = computed(() => {
+  if (props.anchor === '' || props.anchor == null) return ''
+  return 'u-list-item-' + String(props.anchor)
+})
+</script>
+
+<style>
+.u-list-item {
+  width: 100%;
+}
+</style>

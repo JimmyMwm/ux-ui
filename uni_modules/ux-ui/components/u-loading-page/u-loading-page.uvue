@@ -1,0 +1,84 @@
+<template>
+  <view v-if="loading" class="u-loading-page" :style="pageStyle">
+    <view class="u-loading-page__inner">
+      <image
+        v-if="image"
+        class="u-loading-page__img"
+        :src="image"
+        mode="aspectFit"
+        :style="imgStyle"
+      ></image>
+      <u-loading-icon
+        v-else
+        :mode="loadingMode"
+        :size="iconSize"
+        :color="loadingColor !== '' ? loadingColor : theme.colorTips"
+      ></u-loading-icon>
+      <slot>
+        <text class="u-loading-page__text" :style="textStyle">{{ loadingText }}</text>
+      </slot>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+/** LoadingPage — 全屏加载页，安装即可用 */
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  loading: { type: Boolean, default: false },
+  loadingText: { type: String, default: '正在加载' },
+  image: { type: String, default: '' },
+  loadingMode: { type: String, default: 'circle' },
+  bgColor: { type: String, default: '' },
+  color: { type: String, default: '' },
+  fontSize: { type: [String, Number], default: 16 },
+  iconSize: { type: [String, Number], default: 28 },
+  loadingColor: { type: String, default: '' },
+  zIndex: { type: [String, Number], default: 999 }
+})
+
+const pageStyle = computed(() => ({
+  backgroundColor: props.bgColor || theme.colorBg,
+  zIndex: String(props.zIndex)
+}))
+const toRpx = (v: any, fallback: number) => {
+  if (typeof v === 'number') return (v * 2) + 'rpx'
+  const s = String(v)
+  if (s.indexOf('px') >= 0 || s.indexOf('rpx') >= 0) return s
+  const n = parseFloat(s)
+  return (isNaN(n) ? fallback * 2 : n * 2) + 'rpx'
+}
+const imgStyle = computed(() => {
+  const size = toRpx(props.iconSize, 28)
+  return { width: size, height: size }
+})
+const textStyle = computed(() => {
+  const n = typeof props.fontSize === 'number' ? props.fontSize : (parseFloat(String(props.fontSize)) || 16)
+  return {
+    color: props.color || theme.colorTips,
+    fontSize: toRpx(props.fontSize, 16),
+    lineHeight: ((n + 8) * 2) + 'rpx',
+    marginTop: '24rpx'
+  }
+})
+</script>
+
+<style>
+.u-loading-page {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  align-items: center;
+  justify-content: center;
+}
+.u-loading-page__inner {
+  align-items: center;
+  justify-content: center;
+}
+.u-loading-page__img {
+  flex-shrink: 0;
+}
+</style>

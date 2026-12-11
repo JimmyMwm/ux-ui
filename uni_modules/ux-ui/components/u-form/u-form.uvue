@@ -1,0 +1,96 @@
+<template>
+  <view class="u-form">
+    <slot></slot>
+  </view>
+</template>
+
+<script setup lang="ts">
+import type { FormContext, FormItemContext, FormRules } from '../../libs/types'
+import { getPropValue } from '../../libs/util'
+
+const props = defineProps({
+  model: { type: Object, default: () => ({}) },
+  rules: { type: Object, default: () => ({}) },
+  labelWidth: { type: [String, Number], default: 80 },
+  labelStyle: { type: Object, default: () => ({}) },
+  labelPosition: { type: String, default: 'left' },
+  errorType: { type: String, default: 'message' },
+  borderBottom: { type: Boolean, default: true },
+  labelAlign: { type: String, default: 'left' }
+})
+
+const emit = defineEmits(['validate'])
+
+const items: FormItemContext[] = []
+const rulesOverride = ref<any>(null)
+
+const register = (item: FormItemContext) => {
+  const index = items.indexOf(item)
+  if (index < 0) items.push(item)
+}
+
+const unregister = (item: FormItemContext) => {
+  const index = items.indexOf(item)
+  if (index >= 0) items.splice(index, 1)
+}
+
+const getValue = (prop: string) => {
+  return getPropValue(props.model, prop)
+}
+
+const formContext = {
+  get model() { return props.model },
+  get rules() { return (rulesOverride.value != null ? rulesOverride.value : props.rules) as FormRules },
+  register,
+  unregister,
+  getValue
+} as FormContext
+
+provide('uForm', formContext)
+provide('uFormProps', props)
+
+const validate = (): Promise<boolean> => {
+  const tasks = items.map((item) => item.validate('submit'))
+  return Promise.all(tasks).then((results: boolean[]) => {
+    const valid = results.every((ok) => ok)
+    emit('validate', valid)
+    if (valid) return true
+    return Promise.reject(false)
+  })
+}
+
+const validateField = (prop: string): Promise<boolean> => {
+  const item = items.find((it) => it.prop === prop)
+  if (item == null) return Promise.resolve(true)
+  return item.validate('submit')
+}
+
+const clearValidate = (propsOrList?: string | string[]) => {
+  const list = propsOrList == null ? null : (Array.isArray(propsOrList) ? propsOrList : [propsOrList])
+  items.forEach((item) => {
+    if (list == null || list.indexOf(item.prop) >= 0) item.clearValidate()
+  })
+}
+
+const resetFields = () => {
+  items.forEach((item) => item.resetField())
+}
+
+const setRules = (rules: any) => {
+  rulesOverride.value = rules || {}
+}
+
+defineExpose({
+  validate,
+  validateField,
+  clearValidate,
+  resetFields,
+  setRules
+})
+</script>
+
+<style lang="scss">
+.u-form {
+  width: 100%;
+}
+</style>

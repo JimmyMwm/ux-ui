@@ -1,0 +1,258 @@
+<template>
+  <u-popup :show="show" position="bottom" :round="true" :overlay="true" :close-on-click-overlay="closeOnClickOverlay" :safe-area-inset-bottom="true" @update:show="onPopupShow">
+    <view class="u-picker">
+      <view class="u-picker__toolbar">
+        <text class="u-picker__btn" :style="cancelStyle" @click="onCancel">{{ cancelText }}</text>
+        <text class="u-picker__title" :style="titleStyle">{{ title }}</text>
+        <text class="u-picker__btn" :style="confirmStyle" @click="onConfirm">{{ confirmText }}</text>
+      </view>
+      <view class="u-picker__body">
+        <picker-view
+          :key="'pv-' + viewKey"
+          class="u-picker__view"
+          :value="pickerValue"
+          :indicator-style="indicatorStyle"
+          :style="viewStyle"
+          @change="onChange"
+        >
+          <picker-view-column v-for="(col, ci) in displayColumns" :key="colKey(ci)">
+            <view
+              class="u-picker__item"
+              v-for="(item, ii) in col"
+              :key="ii"
+              :style="'height:' + itemH + 'px;line-height:' + itemH + 'px;'"
+            >
+              <text class="u-picker__item-text" :style="'line-height:' + itemH + 'px;font-size:32rpx;color:' + theme.colorText">{{ item.text }}</text>
+            </view>
+          </picker-view-column>
+        </picker-view>
+        <view v-if="loading" class="u-picker__loading">
+          <u-loading :show="true" text="加载中"></u-loading>
+        </view>
+      </view>
+    </view>
+  </u-popup>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+import {
+  buildCascadeColumns,
+  clampIndexes,
+  cascadeIndexesFromValues,
+  detectCascade,
+  indexesFromValues,
+  resultFromColumns,
+  toIndependentColumns,
+  toTree
+} from '../../libs/picker'
+import type { PickerConfirmEvent, PickerItem } from '../../libs/picker'
+import UPopup from '../u-popup/u-popup.uvue'
+import ULoading from '../u-loading/u-loading.uvue'
+
+// Must match picker-view snap. Pre-1.6.10 = 50. Do NOT put border on indicator-style.
+const DEFAULT_ITEM_H = 50
+const DEFAULT_VISIBLE = 5
+
+const props = defineProps({
+  show: { type: Boolean, default: false },
+  modelValue: { type: Array, default: () => [] },
+  columns: { type: Array, default: () => [] },
+  title: { type: String, default: '' },
+  confirmText: { type: String, default: '确定' },
+  cancelText: { type: String, default: '取消' },
+  loading: { type: Boolean, default: false },
+  cascade: { type: Boolean, default: false },
+  keyName: { type: String, default: 'text' },
+  valueName: { type: String, default: 'value' },
+  defaultIndex: { type: Array, default: () => [] },
+  closeOnClickOverlay: { type: Boolean, default: true },
+  itemHeight: { type: Number, default: DEFAULT_ITEM_H },
+  visibleItemCount: { type: Number, default: DEFAULT_VISIBLE }
+})
+
+const emit = defineEmits(['update:show', 'update:modelValue', 'confirm', 'cancel', 'change', 'close'])
+
+const pickerValue = ref<number[]>([0])
+const displayColumns = ref<PickerItem[][]>([])
+const viewKey = ref(0)
+
+const itemH = computed(() => {
+  const n = Number(props.itemHeight)
+  return (isNaN(n) || n <= 0) ? DEFAULT_ITEM_H : n
+})
+
+const visibleN = computed(() => {
+  const n = Number(props.visibleItemCount)
+  return (isNaN(n) || n <= 0) ? DEFAULT_VISIBLE : n
+})
+
+// 指示器只设高度。不加边框 / 阴影（蒸汽与 H5 下会错位）。
+const indicatorStyle = computed(() => 'height: ' + itemH.value + 'px;')
+
+const viewStyle = computed(() => ({
+  height: (itemH.value * visibleN.value) + 'px',
+  width: '100%'
+}))
+
+const isCascade = computed(() => props.cascade === true || detectCascade(props.columns as any[], props.keyName, props.valueName))
+const tree = computed(() => toTree(props.columns as any[], props.keyName, props.valueName))
+
+const cancelStyle = computed(() => ({ color: theme.colorTips, fontSize: '30rpx' }))
+const confirmStyle = computed(() => ({ color: theme.colorPrimary, fontSize: '30rpx', fontWeight: '600' }))
+const titleStyle = computed(() => ({ color: theme.colorText, fontSize: '32rpx', fontWeight: '600' }))
+
+const colKey = (ci: number) => 'c' + ci + 'k' + viewKey.value
+
+const rebuild = (indexes: number[]) => {
+  let cols: PickerItem[][] = []
+  if (isCascade.value) {
+    cols = buildCascadeColumns(tree.value, indexes)
+  } else {
+    cols = toIndependentColumns(props.columns as any[], props.keyName, props.valueName)
+  }
+  const safe = clampIndexes(cols, indexes)
+  displayColumns.value = cols
+  pickerValue.value = safe.slice()
+  return safe
+}
+
+const indexesFromModel = (): number[] => {
+  const defaults = (props.defaultIndex as number[]) || []
+  const values = (props.modelValue as any[]) || []
+  if (isCascade.value) {
+    if (values.length > 0) return cascadeIndexesFromValues(tree.value, values)
+    const cols = buildCascadeColumns(tree.value, defaults)
+    return clampIndexes(cols, defaults)
+  }
+  const cols = toIndependentColumns(props.columns as any[], props.keyName, props.valueName)
+  if (values.length > 0) return indexesFromValues(cols, values)
+  return clampIndexes(cols, defaults)
+}
+
+const syncFromProps = () => {
+  viewKey.value = viewKey.value + 1
+  nextTick(() => {
+    rebuild(indexesFromModel())
+  })
+}
+
+watch(() => props.show, (val) => {
+  if (val) syncFromProps()
+})
+
+watch(() => props.columns, () => {
+  rebuild(pickerValue.value)
+}, { deep: true })
+
+onMounted(() => {
+  syncFromProps()
+})
+
+const currentResult = (): PickerConfirmEvent => {
+  return resultFromColumns(displayColumns.value, pickerValue.value)
+}
+
+const onChange = (e: any) => {
+  const raw = e != null && e.detail != null && Array.isArray(e.detail.value) ? e.detail.value as number[] : pickerValue.value
+  if (isCascade.value) {
+    const prev = pickerValue.value.slice()
+    const safe = rebuild(raw)
+    let leadChanged = false
+    const lim = Math.min(prev.length, safe.length)
+    for (let i = 0; i < lim - 1; i++) {
+      if (prev[i] !== safe[i]) {
+        leadChanged = true
+        break
+      }
+    }
+    if (leadChanged) {
+      viewKey.value = viewKey.value + 1
+      nextTick(() => {
+        pickerValue.value = safe.slice()
+      })
+    }
+    emit('change', resultFromColumns(displayColumns.value, safe))
+    return
+  }
+  const safe = clampIndexes(displayColumns.value, raw)
+  pickerValue.value = safe.slice()
+  emit('change', resultFromColumns(displayColumns.value, safe))
+}
+
+const onPopupShow = (val: boolean) => {
+  emit('update:show', val)
+  if (!val) emit('close')
+}
+
+const onCancel = () => {
+  emit('update:show', false)
+  emit('cancel')
+  emit('close')
+}
+
+const onConfirm = () => {
+  if (props.loading) return
+  const result = currentResult()
+  emit('update:modelValue', result.value)
+  emit('confirm', result)
+  emit('update:show', false)
+}
+</script>
+
+<style lang="scss">
+@import '../../theme.scss';
+
+.u-picker {
+  width: 100%;
+  background-color: var(--color-bg-surface, #{$ux-color-bg-white});
+}
+.u-picker__toolbar {
+  width: 100%;
+  height: 88rpx;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 30rpx;
+  padding-right: 30rpx;
+  border-bottom-width: 2rpx;
+  border-bottom-style: solid;
+  border-bottom-color: var(--color-border-light, #{$ux-color-border-light});
+}
+.u-picker__title {
+  flex: 1;
+  text-align: center;
+}
+.u-picker__btn {
+  width: 120rpx;
+  text-align: center;
+}
+.u-picker__body {
+  width: 100%;
+  position: relative;
+}
+.u-picker__view {
+  width: 100%;
+}
+.u-picker__item {
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.u-picker__item-text {
+  width: 100%;
+  text-align: center;
+  overflow: hidden;
+}
+.u-picker__loading {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-mask-soft, #{$ux-color-mask-soft});
+}
+</style>

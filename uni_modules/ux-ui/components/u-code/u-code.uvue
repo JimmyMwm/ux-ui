@@ -1,0 +1,127 @@
+<template>
+  <view class="u-code" :style="wrapStyle" @click="onClick">
+    <text class="u-code__text" :style="textStyle">{{ display }}</text>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+import { startCodeTimer, remainingCodeTime, clearCodeTimer } from '../../libs/code-timer'
+
+const props = defineProps({
+  seconds: { type: Number, default: 60 },
+  startText: { type: String, default: '获取验证码' },
+  changeText: { type: String, default: 'X秒重新获取' },
+  endText: { type: String, default: '重新获取' },
+  disabled: { type: Boolean, default: false },
+  autoStart: { type: Boolean, default: true },
+  bgColor: { type: String, default: '' },
+  color: { type: String, default: '' },
+  fontSize: { type: Number, default: 0 },
+  uniqueKey: { type: String, default: '' },
+  keepRunning: { type: Boolean, default: false }
+})
+const emit = defineEmits(['start', 'end', 'change', 'click'])
+const running = ref(false)
+const ended = ref(false)
+const left = ref(0)
+let timer: any = null
+const persistKey = computed(() => {
+  if (props.uniqueKey !== '') return props.uniqueKey
+  if (props.keepRunning) return 'ux-code-keep'
+  return ''
+})
+const formatChange = (sec: number): string => {
+  return props.changeText.replace(/[Xx]/g, String(sec))
+}
+const display = computed(() => {
+  if (running.value) return formatChange(left.value)
+  if (ended.value) return props.endText
+  return props.startText
+})
+const canGetCode = computed(() => !props.disabled && !running.value)
+const wrapStyle = computed(() => {
+  const style: Record<string, string> = {
+    opacity: (props.disabled || running.value) ? 0.5 : 1,
+    minHeight: props.bgColor ? '56rpx' : 'auto',
+    flexShrink: '0',
+    paddingLeft: props.bgColor ? '20rpx' : '16rpx',
+    paddingRight: props.bgColor ? '20rpx' : '16rpx'
+  }
+  if (props.bgColor) {
+    style.backgroundColor = props.bgColor
+    style.borderRadius = '12rpx'
+  }
+  return style
+})
+const textStyle = computed(() => ({
+  color: props.color ? props.color : theme.colorPrimary,
+  fontSize: (props.fontSize > 0 ? props.fontSize : 15) + 'px',
+  fontWeight: '500'
+}))
+const clearTimer = () => {
+  if (timer != null) {
+    clearInterval(timer)
+    timer = null
+  }
+}
+const tick = () => {
+  left.value = left.value - 1
+  emit('change', formatChange(left.value))
+  if (left.value <= 0) {
+    clearTimer()
+    if (persistKey.value !== '') clearCodeTimer(persistKey.value)
+    running.value = false
+    ended.value = true
+    emit('end')
+  }
+}
+const begin = (seconds: number, emitStart: boolean) => {
+  running.value = true
+  ended.value = false
+  left.value = seconds
+  if (emitStart) emit('start')
+  emit('change', formatChange(seconds))
+  clearTimer()
+  timer = setInterval(tick, 1000)
+}
+const start = () => {
+  if (props.disabled || running.value) return
+  if (persistKey.value !== '') startCodeTimer(persistKey.value, props.seconds)
+  begin(props.seconds, true)
+}
+const reset = () => {
+  clearTimer()
+  if (persistKey.value !== '') clearCodeTimer(persistKey.value)
+  running.value = false
+  ended.value = false
+  left.value = 0
+}
+const onClick = () => {
+  emit('click')
+  if (props.autoStart) start()
+}
+onMounted(() => {
+  if (persistKey.value !== '') {
+    const leftSec = remainingCodeTime(persistKey.value)
+    if (leftSec > 0) begin(leftSec, false)
+  }
+})
+onUnmounted(() => clearTimer())
+defineExpose({ start, reset, canGetCode })
+</script>
+
+<style>
+.u-code {
+  flex-direction: row;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  padding-left: 8rpx;
+  padding-right: 8rpx;
+}
+.u-code text, .u-code__text {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+</style>

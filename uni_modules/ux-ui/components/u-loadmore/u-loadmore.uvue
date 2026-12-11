@@ -1,0 +1,118 @@
+<template>
+  <view class="u-loadmore" :style="wrapStyle" @click="onClick">
+    <view v-if="line && (status === 'loadmore' || status === 'nomore')" class="u-loadmore__line" :style="lineStyle"></view>
+    <view class="u-loadmore__content">
+      <u-loading
+        v-if="status === 'loading' && icon"
+        :show="true"
+        :size="iconSizeRpx"
+        :text="''"
+        :color="iconColor || color"
+      ></u-loading>
+      <text
+        class="u-loadmore__text"
+        :class="status === 'nomore' && isDot ? 'u-loadmore__text--dot' : ''"
+        :style="labelStyle"
+      >{{ showText }}</text>
+    </view>
+    <view v-if="line && (status === 'loadmore' || status === 'nomore')" class="u-loadmore__line" :style="lineStyle"></view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import ULoading from '../u-loading/u-loading.uvue'
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  status: { type: String, default: 'loadmore' },
+  loadingText: { type: String, default: '正在加载...' },
+  loadmoreText: { type: String, default: '加载更多' },
+  nomoreText: { type: String, default: '没有更多了' },
+  /** Official-compatible: show side lines for loadmore/nomore */
+  line: { type: Boolean, default: false },
+  lineColor: { type: String, default: '' },
+  color: { type: String, default: '' },
+  fontSize: { type: [Number, String], default: 14 },
+  icon: { type: Boolean, default: true },
+  iconSize: { type: [Number, String], default: 17 },
+  iconColor: { type: String, default: '' },
+  isDot: { type: Boolean, default: false },
+  marginTop: { type: [Number, String], default: 10 },
+  marginBottom: { type: [Number, String], default: 10 },
+  height: { type: [Number, String], default: 'auto' }
+})
+const emit = defineEmits(['loadmore'])
+
+const toSize = (v: any, fallback: string) => {
+  if (v == null || v === '') return fallback
+  if (typeof v === 'number') return (v * 2) + 'rpx'
+  const s = String(v)
+  if (s.indexOf('px') >= 0 || s.indexOf('rpx') >= 0 || s === 'auto') return s
+  return s + 'px'
+}
+
+const showText = computed(() => {
+  if (props.status === 'loading') return props.loadingText
+  if (props.status === 'nomore') {
+    if (props.isDot) return '●'
+    return props.nomoreText
+  }
+  return props.loadmoreText
+})
+
+const iconSizeRpx = computed(() => {
+  const n = typeof props.iconSize === 'number' ? props.iconSize : parseInt(String(props.iconSize))
+  // iconSize is px in official; convert ~px→rpx (×2) for our loading size prop
+  return (isNaN(n) ? 17 : n) * 2
+})
+
+const wrapStyle = computed(() => ({
+  marginTop: toSize(props.marginTop, '20rpx'),
+  marginBottom: toSize(props.marginBottom, '20rpx'),
+  height: toSize(props.height, 'auto')
+}))
+
+const labelStyle = computed(() => {
+  const fs = typeof props.fontSize === 'number'
+    ? (props.fontSize * 2) + 'rpx'
+    : (String(props.fontSize).indexOf('px') >= 0 || String(props.fontSize).indexOf('rpx') >= 0 ? String(props.fontSize) : props.fontSize + 'rpx')
+  return {
+    color: props.status === 'nomore' && props.isDot ? theme.colorTips : (props.color || theme.colorTextSecondary),
+    fontSize: props.status === 'nomore' && props.isDot ? '30rpx' : fs,
+    lineHeight: fs,
+    marginLeft: (props.status === 'loading' && props.icon) ? '16rpx' : '0'
+  }
+})
+
+const lineStyle = computed(() => ({
+  width: '140rpx',
+  height: '1px',
+  backgroundColor: props.lineColor !== '' ? props.lineColor : theme.colorBorder
+}))
+
+const onClick = () => {
+  if (props.status === 'loadmore') emit('loadmore')
+}
+</script>
+
+<style>
+.u-loadmore {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+.u-loadmore__content {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  margin-left: 30rpx;
+  margin-right: 30rpx;
+}
+.u-loadmore__text {
+  text-align: center;
+}
+.u-loadmore__line {
+  flex-shrink: 0;
+}
+</style>

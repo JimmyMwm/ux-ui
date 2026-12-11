@@ -1,0 +1,76 @@
+<template>
+  <view v-if="visible" class="u-loading-popup" :style="rootStyle">
+    <view class="u-loading-popup__mask" :style="maskStyle"></view>
+    <view class="u-loading-popup__box" :style="boxStyle">
+      <u-loading :show="true" :text="title" :vertical="true" color="#ffffff" :size="60"></u-loading>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import ULoading from '../u-loading/u-loading.uvue'
+import { theme } from '../../libs/theme'
+import { registerLoadingPopup, unregisterLoadingPopup } from '../../libs/loading-popup'
+
+const props = defineProps({
+  show: { type: Boolean, default: false },
+  text: { type: String, default: '加载中' },
+  zIndex: { type: Number, default: 10080 }
+})
+const innerShow = ref(false)
+const innerText = ref('')
+const visible = computed(() => props.show || innerShow.value)
+const title = computed(() => innerText.value || props.text)
+const rootStyle = computed(() => ({ zIndex: String(props.zIndex) }))
+const maskStyle = computed(() => ({
+  backgroundColor: theme.colorOverlay,
+  zIndex: '0'
+}))
+const boxStyle = computed(() => ({
+  backgroundColor: '#181C25',
+  borderRadius: '16rpx',
+  paddingTop: '40rpx',
+  paddingBottom: '40rpx',
+  paddingLeft: '40rpx',
+  paddingRight: '40rpx',
+  zIndex: '1'
+}))
+const api = {
+  show: (titleText?: string) => {
+    innerText.value = titleText != null ? titleText : ''
+    innerShow.value = true
+  },
+  hide: () => {
+    innerShow.value = false
+  }
+}
+onMounted(() => registerLoadingPopup(api))
+onUnmounted(() => unregisterLoadingPopup(api))
+defineExpose(api)
+</script>
+
+<style>
+.u-loading-popup {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  align-items: center;
+  justify-content: center;
+}
+.u-loading-popup__mask {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 0;
+}
+.u-loading-popup__box {
+  z-index: 1;
+  min-width: 240rpx;
+  align-items: center;
+  justify-content: center;
+}
+</style>

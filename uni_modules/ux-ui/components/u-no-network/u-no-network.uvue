@@ -1,0 +1,139 @@
+<template>
+  <view v-if="visible" class="u-no-network" :style="wrapStyle">
+    <view class="u-no-network__inner">
+      <image
+        v-if="isImageSrc"
+        class="u-no-network__img"
+        :src="image"
+        mode="widthFix"
+      ></image>
+      <text v-else class="u-no-network__icon" :style="iconStyle">{{ iconGlyph(iconName) }}</text>
+      <text class="u-no-network__tips" :style="tipsStyle">{{ tips }}</text>
+      <view class="u-no-network__retry">
+        <u-button
+          text="重试"
+          size="mini"
+          type="primary"
+          :plain="true"
+          @click="onRetry"
+        ></u-button>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  show: { type: Boolean, default: false },
+  tips: { type: String, default: '哎呀，网络信号丢失' },
+  auto: { type: Boolean, default: true },
+  zIndex: { type: [String, Number], default: '' },
+  /** 官方同名：可为图标名，或 http/data 图片地址 */
+  image: { type: String, default: '' }
+})
+const emit = defineEmits(['retry', 'change'])
+const offline = ref(false)
+const visible = computed(() => props.show || (props.auto && offline.value))
+
+const isImageSrc = computed(() => {
+  const s = props.image
+  if (s == null || s === '') return false
+  return s.indexOf('http') === 0 || s.indexOf('data:') === 0 || s.indexOf('/') === 0
+})
+
+const iconName = computed(() => {
+  if (props.image !== '' && !isImageSrc.value) return props.image
+  return 'wifi-off'
+})
+
+const wrapStyle = computed(() => {
+  const style: Record<string, string> = {
+    backgroundColor: theme.colorBgWhite
+  }
+  if (props.zIndex !== '' && props.zIndex != null) {
+    style.zIndex = String(props.zIndex)
+  }
+  return style
+})
+
+const iconStyle = computed(() => ({
+  color: theme.colorTips,
+  fontSize: '240rpx',
+  lineHeight: '240rpx',
+  fontFamily: ICON_FONT_FAMILY
+}))
+
+const tipsStyle = computed(() => ({
+  color: theme.colorTips,
+  fontSize: '28rpx',
+  marginTop: '30rpx'
+}))
+
+const apply = (connected: boolean) => {
+  offline.value = !connected
+  emit('change', connected)
+}
+
+const check = () => {
+  try {
+    uni.getNetworkType({
+      success: (res: any) => {
+        const typ = res != null ? res.networkType : 'unknown'
+        apply(typ !== 'none')
+      },
+      fail: () => {}
+    })
+  } catch (e) {}
+}
+
+const onRetry = () => {
+  check()
+  emit('retry')
+}
+
+onMounted(() => {
+  if (props.auto) {
+    check()
+    try {
+      uni.onNetworkStatusChange((res: any) => {
+        const connected = res != null ? !!res.isConnected : true
+        apply(connected)
+      })
+    } catch (e) {}
+  }
+})
+</script>
+
+<style>
+@import '../../libs/icon-font.css';
+.u-no-network {
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  padding: 48rpx 24rpx;
+  min-height: 420rpx;
+}
+.u-no-network__inner {
+  align-items: center;
+  justify-content: center;
+  margin-top: -40px;
+}
+.u-no-network__img {
+  width: 150px;
+}
+.u-no-network__icon {
+  text-align: center;
+}
+.u-no-network__tips {
+  text-align: center;
+}
+.u-no-network__retry {
+  margin-top: 30rpx;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+}
+</style>

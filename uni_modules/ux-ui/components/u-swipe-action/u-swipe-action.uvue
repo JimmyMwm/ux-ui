@@ -1,0 +1,62 @@
+<template>
+  <view class="u-swipe-action">
+    <u-swipe-action-item
+      v-if="legacy"
+      :options="options"
+      :disabled="disabled"
+      :threshold="threshold"
+      :auto-close="autoClose"
+      @click="onLegacyClick"
+      @open="emit('open')"
+      @close="emit('close')"
+    >
+      <slot></slot>
+    </u-swipe-action-item>
+    <slot v-else></slot>
+  </view>
+</template>
+
+<script setup lang="ts">
+const props = defineProps({
+  autoClose: { type: Boolean, default: true },
+  // 兼容单项 API（options + 默认插槽）；多项场景使用子组件 u-swipe-action-item
+  options: { type: Array, default: () => [] },
+  disabled: { type: Boolean, default: false },
+  threshold: { type: Number, default: 20 }
+})
+const emit = defineEmits(['click', 'open', 'close'])
+const legacy = computed(() => (props.options as any[]).length > 0)
+const items: any[] = []
+const register = (item: any) => { items.push(item) }
+const unregister = (item: any) => {
+  const out: any[] = []
+  for (let i = 0; i < items.length; i++) {
+    if (items[i] !== item) out.push(items[i])
+  }
+  items.length = 0
+  for (let i = 0; i < out.length; i++) items.push(out[i])
+}
+const closeOthers = (except: any) => {
+  if (!props.autoClose) return
+  for (let i = 0; i < items.length; i++) {
+    if (items[i] !== except && items[i] != null && typeof items[i].close === 'function') {
+      items[i].close()
+    }
+  }
+}
+provide('uSwipeAction', {
+  register,
+  unregister,
+  closeOthers,
+  autoClose: () => props.autoClose
+})
+const onLegacyClick = (name: any, index: number) => {
+  emit('click', { index, name })
+}
+</script>
+
+<style>
+.u-swipe-action {
+  width: 100%;
+}
+</style>

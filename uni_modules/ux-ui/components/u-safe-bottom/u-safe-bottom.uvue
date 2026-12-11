@@ -1,0 +1,20 @@
+<template>
+  <view class="u-safe-bottom" :style="wrapStyle"></view>
+</template>
+
+<script setup lang="ts">
+import { getSafeAreaBottom } from '../../libs/util'
+
+const height = ref(0)
+const wrapStyle = computed(() => ({ height: height.value + 'px', width: '100%' }))
+onMounted(() => {
+  height.value = getSafeAreaBottom()
+})
+</script>
+
+<style>
+.u-safe-bottom {
+  width: 100%;
+  flex-shrink: 0;
+}
+</style>

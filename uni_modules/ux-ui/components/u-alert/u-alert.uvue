@@ -1,0 +1,114 @@
+<template>
+  <view v-if="visible" class="u-alert" :class="wrapClass" :style="wrapStyle" @click="onClick">
+    <text v-if="showIcon" class="u-alert__icon" :style="iconStyle">{{ icon }}</text>
+    <view class="u-alert__body" :class="center ? 'u-alert__body--center' : ''">
+      <text v-if="title" class="u-alert__title" :style="titleStyle">{{ title }}</text>
+      <text v-if="description" class="u-alert__desc" :style="descStyle">{{ description }}</text>
+    </view>
+    <text v-if="closable" class="u-alert__close" :style="closeStyle" @click.stop="onClose">{{ closeIcon }}</text>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { typeColor, typeLightColor, typeBorderColor, typeTextColor, onFillText } from '../../libs/theme'
+import { iconGlyph, ICON_FONT_FAMILY, cls } from '../../libs/util'
+
+const props = defineProps({
+  type: { type: String, default: 'warning' },
+  title: { type: String, default: '' },
+  description: { type: String, default: '' },
+  closable: { type: Boolean, default: false },
+  showIcon: { type: Boolean, default: true },
+  effect: { type: String, default: 'light' },
+  center: { type: Boolean, default: false },
+  fontSize: { type: [String, Number], default: 14 }
+})
+const emit = defineEmits(['close', 'click'])
+const visible = ref(true)
+const isDark = computed(() => props.effect === 'dark')
+const color = computed(() => typeColor(props.type))
+const lightText = computed(() => typeTextColor(props.type))
+const fg = computed(() => isDark.value ? onFillText(props.type) : lightText.value)
+const wrapClass = computed(() => cls(isDark.value ? 'u-alert--dark' : 'u-alert--light', props.center ? 'u-alert--center' : ''))
+const wrapStyle = computed(() => {
+  if (isDark.value) {
+    return {
+      backgroundColor: color.value,
+      borderRadius: '12rpx',
+      borderWidth: '0',
+      borderStyle: 'solid',
+      borderColor: color.value
+    }
+  }
+  return {
+    backgroundColor: typeLightColor(props.type),
+    borderRadius: '12rpx',
+    borderWidth: '2rpx',
+    borderStyle: 'solid',
+    borderColor: typeBorderColor(props.type)
+  }
+})
+const icon = computed(() => {
+  if (props.type === 'success') return iconGlyph('success')
+  if (props.type === 'error') return iconGlyph('error')
+  if (props.type === 'info' || props.type === 'primary') return iconGlyph('info')
+  return iconGlyph('warning')
+})
+const closeIcon = iconGlyph('close')
+const titlePx = computed(() => {
+  const n = Number(props.fontSize)
+  const base = isNaN(n) ? 14 : n
+  return (base * 2) + 'rpx'
+})
+const descPx = computed(() => {
+  const n = Number(props.fontSize)
+  const base = isNaN(n) ? 14 : n
+  return ((base - 2) * 2) + 'rpx'
+})
+const iconStyle = computed(() => ({ color: fg.value, fontSize: titlePx.value, fontFamily: ICON_FONT_FAMILY }))
+const titleStyle = computed(() => ({
+  color: fg.value,
+  fontSize: titlePx.value,
+  fontWeight: '600',
+  textAlign: props.center ? 'center' : 'left'
+}))
+const descStyle = computed(() => ({
+  color: fg.value,
+  fontSize: descPx.value,
+  marginTop: '4rpx',
+  opacity: isDark.value ? '0.92' : '0.85',
+  textAlign: props.center ? 'center' : 'left'
+}))
+const closeStyle = computed(() => ({ color: fg.value, fontSize: titlePx.value, fontFamily: ICON_FONT_FAMILY }))
+const onClose = () => {
+  visible.value = false
+  emit('close')
+}
+const onClick = () => {
+  emit('click')
+}
+</script>
+
+<style>
+@import '../../libs/icon-font.css';
+.u-alert {
+  flex-direction: row;
+  align-items: flex-start;
+  padding: 18rpx 24rpx;
+}
+.u-alert--center {
+  align-items: center;
+}
+.u-alert__icon {
+  margin-right: 12rpx;
+}
+.u-alert__body {
+  flex: 1;
+}
+.u-alert__body--center {
+  align-items: center;
+}
+.u-alert__close {
+  margin-left: 12rpx;
+}
+</style>

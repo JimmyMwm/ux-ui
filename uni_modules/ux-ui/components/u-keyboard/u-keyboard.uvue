@@ -1,0 +1,340 @@
+<template>
+  <u-popup :show="show" position="bottom" :round="true" bg-color="#DEE2E9" :close-on-click-overlay="closeOnClickOverlay" :safe-area-inset-bottom="true" @update:show="onUpdate">
+    <view class="u-keyboard">
+      <view v-if="tooltip" class="u-keyboard__tool">
+        <text class="u-keyboard__cancel" :style="tipStyle" @click="onCancel">{{ cancelText }}</text>
+        <text class="u-keyboard__title" :style="titleStyle">{{ displayTitle }}</text>
+        <text class="u-keyboard__ok" :style="okStyle" @click="onConfirm">{{ confirmText }}</text>
+      </view>
+
+      <!-- Car / license plate: official 4-row chrome with 中/英 + del on last row -->
+      <view v-if="isCar" class="u-keyboard__car">
+        <view
+          v-for="(row, ri) in carRows"
+          :key="'r' + ri"
+          class="u-keyboard__car-row"
+          :class="ri === 3 ? 'u-keyboard__car-row--last' : ''"
+        >
+          <view v-if="ri === 3" class="u-keyboard__car-side" :style="carSideStyle" @click="toggleCarLang">
+            <text class="u-keyboard__car-lang" :style="langStyle(false)">中</text>
+            <text class="u-keyboard__car-slash" :style="slashStyle">/</text>
+            <text class="u-keyboard__car-lang" :style="langStyle(true)">英</text>
+          </view>
+          <view
+            v-for="(key, ki) in row"
+            :key="'k' + ri + '-' + ki"
+            class="u-keyboard__car-key"
+            :style="carKeyStyle"
+            @click="onCarKey(key)"
+          >
+            <text class="u-keyboard__key-text" :style="carKeyTextStyle">{{ String(key) }}</text>
+          </view>
+          <view v-if="ri === 3" class="u-keyboard__car-side" :style="carSideStyle" @click="onKey('del')">
+            <text class="u-keyboard__key-text" :style="carDelIconStyle">{{ iconGlyph('delete') }}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- Number / idcard flat grid (1.6.12 treatment) -->
+      <view v-else class="u-keyboard__grid">
+        <view
+          v-for="(key, index) in keys"
+          :key="index"
+          class="u-keyboard__key"
+          :style="keyWrapStyle(key)"
+          @click="onKey(key)"
+        >
+          <text class="u-keyboard__key-text" :style="keyTextStyle(key)">{{ keyLabel(key) }}</text>
+        </view>
+      </view>
+    </view>
+  </u-popup>
+</template>
+
+<script setup lang="ts">
+import UPopup from '../u-popup/u-popup.uvue'
+import { theme } from '../../libs/theme'
+import { iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+
+/** 省份顺序，4 行：10/10/10/6 */
+const AREA_FLAT = [
+  '京', '沪', '粤', '津', '冀', '豫', '云', '辽', '黑', '湘',
+  '皖', '鲁', '苏', '浙', '赣', '鄂', '桂', '甘', '晋', '陕',
+  '蒙', '吉', '闽', '贵', '渝', '川', '青', '琼', '宁', '挂',
+  '藏', '港', '澳', '新', '使', '学'
+]
+/** Official eng board: digits + QWERTY incl. I/O, 4 rows 10/10/10/6 */
+const ENG_FLAT = [
+  '1', '2', '3', '4', '5', '6', '7', '8', '9', '0',
+  'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P',
+  'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', 'Z',
+  'X', 'C', 'V', 'B', 'N', 'M'
+]
+
+const props = defineProps({
+  show: { type: Boolean, default: false },
+  mode: { type: String, default: 'number' },
+  title: { type: String, default: '' },
+  tooltip: { type: Boolean, default: true },
+  cancelText: { type: String, default: '取消' },
+  confirmText: { type: String, default: '完成' },
+  dot: { type: Boolean, default: false },
+  random: { type: Boolean, default: false },
+  closeOnClickOverlay: { type: Boolean, default: true },
+  autoChange: { type: Boolean, default: true }
+})
+const emit = defineEmits(['update:show', 'change', 'backspace', 'confirm', 'cancel'])
+
+/** abc=true → eng input; false → province */
+const carAbc = ref(false)
+
+const isCar = computed(() => props.mode === 'car')
+const isIdCard = computed(() => props.mode === 'idcard' || props.mode === 'card')
+
+const displayTitle = computed(() => {
+  if (props.title !== '') return props.title
+  if (isCar.value) return '车牌号键盘'
+  if (isIdCard.value) return '身份证键盘'
+  return '数字键盘'
+})
+
+const shuffle = (list: string[]) => {
+  const arr = list.slice()
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    const t = arr[i]
+    arr[i] = arr[j]
+    arr[j] = t
+  }
+  return arr
+}
+
+const chunkRows = (data: string[]) => {
+  return [
+    data.slice(0, 10),
+    data.slice(10, 20),
+    data.slice(20, 30),
+    data.slice(30, 36)
+  ]
+}
+
+const carRows = computed(() => {
+  let data = carAbc.value ? ENG_FLAT.slice() : AREA_FLAT.slice()
+  if (props.random) data = shuffle(data)
+  return chunkRows(data)
+})
+
+const keys = computed(() => {
+  const digits = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0']
+  const order = props.random ? shuffle(digits) : digits
+  if (isIdCard.value) {
+    return [order[0], order[1], order[2], order[3], order[4], order[5], order[6], order[7], order[8], 'X', order[9], 'del']
+  }
+  const list = [order[0], order[1], order[2], order[3], order[4], order[5], order[6], order[7], order[8]]
+  if (props.dot) list.push('.')
+  else list.push('')
+  list.push(order[9])
+  list.push('del')
+  return list
+})
+
+watch(() => props.show, (val) => {
+  if (val && isCar.value) carAbc.value = false
+})
+
+const tipStyle = computed(() => ({ color: theme.colorTips, fontSize: '30rpx', textAlign: 'left' }))
+const titleStyle = computed(() => ({ color: theme.colorTips, fontSize: '30rpx', textAlign: 'center' }))
+const okStyle = computed(() => ({ color: theme.colorPrimary, fontSize: '30rpx', textAlign: 'right' }))
+
+const carKeyStyle = computed(() => ({
+  backgroundColor: '#ffffff',
+  width: '64rpx',
+  height: '80rpx',
+  borderRadius: '8rpx',
+  boxShadow: '0 2rpx 0 #9BA3B2'
+}))
+const carSideStyle = computed(() => ({
+  backgroundColor: '#C4CAD5',
+  width: '134rpx',
+  height: '80rpx',
+  borderRadius: '8rpx',
+  boxShadow: '0 2rpx 0 #9BA3B2',
+  flexDirection: 'row',
+  alignItems: 'center',
+  justifyContent: 'center'
+}))
+const carKeyTextStyle = computed(() => ({
+  color: theme.colorText,
+  fontSize: '32rpx',
+  fontWeight: '500'
+}))
+const carDelIconStyle = computed(() => ({
+  color: theme.colorText,
+  fontSize: '56rpx',
+  fontFamily: ICON_FONT_FAMILY
+}))
+const slashStyle = computed(() => ({
+  color: theme.colorText,
+  fontSize: '30rpx',
+  marginLeft: '2rpx',
+  marginRight: '2rpx'
+}))
+const langStyle = (eng: boolean) => {
+  const active = eng === carAbc.value
+  return {
+    color: active ? theme.colorPrimary : theme.colorText,
+    fontSize: '32rpx',
+    fontWeight: active ? '600' : '400'
+  }
+}
+
+const keyWrapStyle = (key: string) => {
+  const gray = key === 'del' || key === 'X'
+  const style: Record<string, string> = {
+    backgroundColor: gray ? '#C4CAD5' : '#ffffff',
+    width: '31%',
+    height: '90rpx',
+    borderRadius: '8rpx',
+    boxShadow: '0 4rpx 0 #9BA3B2'
+  }
+  if (key === '') {
+    style.backgroundColor = 'transparent'
+    style.boxShadow = 'none'
+  }
+  return style
+}
+
+const keyLabel = (key: string) => {
+  if (key === 'del') return iconGlyph('delete')
+  return key
+}
+
+const keyTextStyle = (key: string) => {
+  const style: Record<string, string> = {
+    color: theme.colorText,
+    fontSize: '40rpx',
+    fontWeight: '500'
+  }
+  if (key === 'del') {
+    style.fontFamily = ICON_FONT_FAMILY
+    style.fontSize = '32rpx'
+  }
+  return style
+}
+
+const onUpdate = (v: boolean) => emit('update:show', v)
+
+const toggleCarLang = () => {
+  carAbc.value = !carAbc.value
+}
+
+const onCarKey = (key: string | number) => {
+  const val = String(key)
+  emit('change', val)
+  if (!carAbc.value && props.autoChange) {
+    carAbc.value = true
+  }
+}
+
+const onKey = (key: string) => {
+  if (key === '') return
+  if (key === 'del') {
+    emit('backspace')
+    return
+  }
+  emit('change', key)
+}
+
+const onConfirm = () => {
+  emit('confirm')
+  emit('update:show', false)
+}
+const onCancel = () => {
+  emit('cancel')
+  emit('update:show', false)
+}
+</script>
+
+<style lang="scss">
+@import '../../theme.scss';
+
+.u-keyboard {
+  background-color: rgb(224, 228, 230);
+}
+.u-keyboard__tool {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 28rpx;
+  padding-bottom: 28rpx;
+  padding-left: 24rpx;
+  padding-right: 24rpx;
+  background-color: #ffffff;
+}
+.u-keyboard__cancel,
+.u-keyboard__ok {
+  width: 120rpx;
+}
+.u-keyboard__title {
+  flex: 1;
+  text-align: center;
+}
+.u-keyboard__grid {
+  flex-direction: row;
+  flex-wrap: wrap;
+  padding-top: 16rpx;
+  padding-bottom: 16rpx;
+  padding-left: 10rpx;
+  padding-right: 10rpx;
+  justify-content: space-around;
+  background-color: rgb(224, 228, 230);
+}
+.u-keyboard__key {
+  align-items: center;
+  justify-content: center;
+  margin-left: 6rpx;
+  margin-right: 6rpx;
+  margin-top: 8rpx;
+  margin-bottom: 8rpx;
+}
+.u-keyboard__car {
+  flex-direction: column;
+  padding-top: 12rpx;
+  padding-bottom: 12rpx;
+  background-color: rgb(224, 228, 230);
+}
+.u-keyboard__car-row {
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  margin-top: 8rpx;
+  margin-bottom: 8rpx;
+}
+.u-keyboard__car-row--last {
+  padding-left: 4rpx;
+  padding-right: 4rpx;
+}
+.u-keyboard__car-key {
+  align-items: center;
+  justify-content: center;
+  margin-left: 5rpx;
+  margin-right: 5rpx;
+}
+.u-keyboard__car-side {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  margin-left: 5rpx;
+  margin-right: 5rpx;
+}
+.u-keyboard__car-lang {
+  text-align: center;
+}
+.u-keyboard__car-slash {
+  text-align: center;
+}
+</style>
+
+<style>
+@import '../../libs/icon-font.css';
+</style>

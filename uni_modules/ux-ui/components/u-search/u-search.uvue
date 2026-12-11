@@ -1,0 +1,213 @@
+<template>
+  <view class="u-search" :style="wrapStyle">
+    <view class="u-search__box" :style="boxStyle">
+      <text class="u-search__icon" :style="iconStyle" @click="onClickIcon">{{ searchIconGlyph }}</text>
+      <input
+        class="u-search__input"
+        :value="String(modelValue)"
+        :placeholder="placeholder"
+        :placeholder-style="placeholderStyle"
+        :disabled="disabled"
+        :confirm-type="confirmType"
+        :maxlength="Number(maxlength)"
+        :focus="focus"
+        :style="inputStyle"
+        @input="onInput"
+        @confirm="onSearch"
+        @focus="onFocus"
+        @blur="onBlur"
+      />
+      <view v-if="showClear" class="u-search__clear" :style="clearWrapStyle" @click="onClear">
+        <text class="u-search__clear-icon" :style="clearIconStyle">{{ clearIcon }}</text>
+      </view>
+    </view>
+    <text v-if="showAction" class="u-search__action" :style="actionTextStyle" @click="onAction">{{ actionText }}</text>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+import { iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+
+const props = defineProps({
+  modelValue: { type: String, default: '' },
+  placeholder: { type: String, default: '请输入关键字' },
+  showAction: { type: Boolean, default: true },
+  actionText: { type: String, default: '搜索' },
+  disabled: { type: Boolean, default: false },
+  clearable: { type: Boolean, default: true },
+  bgColor: { type: String, default: '' },
+  shape: { type: String, default: 'round' },
+  confirmType: { type: String, default: 'search' },
+  inputAlign: { type: String, default: 'left' },
+  clearabled: { type: Boolean, default: true },
+  searchIcon: { type: String, default: 'search' },
+  searchIconSize: { type: [String, Number], default: 22 },
+  searchIconColor: { type: String, default: '' },
+  color: { type: String, default: '' },
+  placeholderColor: { type: String, default: '' },
+  maxlength: { type: [Number, String], default: -1 },
+  height: { type: [Number, String], default: 32 },
+  borderColor: { type: String, default: '' },
+  focus: { type: Boolean, default: false },
+  actionStyle: { type: Object, default: () => ({}) }
+})
+const emit = defineEmits(['update:modelValue', 'change', 'search', 'custom', 'clear', 'focus', 'blur', 'clickIcon'])
+const searchIconGlyph = computed(() => iconGlyph(props.searchIcon || 'search'))
+const clearIcon = iconGlyph('close')
+const focused = ref(false)
+
+const heightRpx = computed(() => {
+  const h = Number(props.height)
+  return ((isNaN(h) ? 32 : h) * 2) + 'rpx'
+})
+
+const showClear = computed(() => (props.clearable !== false && props.clearabled !== false) && String(props.modelValue) !== '')
+
+const wrapStyle = computed(() => {
+  return {
+    opacity: props.disabled ? '0.45' : '1'
+  }
+})
+
+const boxStyle = computed(() => {
+  const style: Record<string, string> = {
+    backgroundColor: props.bgColor || theme.colorDisabledBg,
+    borderRadius: props.shape === 'square' ? '12rpx' : '999rpx',
+    flex: '1',
+    height: heightRpx.value,
+    borderWidth: '0',
+    borderStyle: 'solid',
+    borderColor: 'transparent'
+  }
+  if (props.borderColor !== '' && props.borderColor !== 'transparent') {
+    style.borderWidth = '2rpx'
+    style.borderColor = props.borderColor
+  }
+  return style
+})
+
+const iconStyle = computed(() => ({
+  color: props.searchIconColor || theme.colorTips,
+  fontSize: ((Number(props.searchIconSize) || 22) * 2) + 'rpx',
+  fontFamily: ICON_FONT_FAMILY,
+  lineHeight: heightRpx.value,
+  marginRight: '10rpx',
+  flexShrink: '0'
+}))
+
+const inputStyle = computed(() => ({
+  color: props.disabled ? theme.colorDisabled : (props.color || theme.colorTextSecondary),
+  fontSize: '28rpx',
+  flex: '1',
+  height: heightRpx.value,
+  minWidth: '0',
+  textAlign: props.inputAlign === 'center' ? 'center' : (props.inputAlign === 'right' ? 'right' : 'left'),
+  backgroundColor: 'transparent'
+}))
+
+const clearWrapStyle = computed(() => ({
+  width: '36rpx',
+  height: '36rpx',
+  borderRadius: '999rpx',
+  backgroundColor: theme.colorDisabled,
+  alignItems: 'center',
+  justifyContent: 'center',
+  marginLeft: '8rpx',
+  flexShrink: '0'
+}))
+
+const clearIconStyle = computed(() => ({
+  color: '#ffffff',
+  fontSize: '22rpx',
+  fontFamily: ICON_FONT_FAMILY,
+  lineHeight: '36rpx',
+  textAlign: 'center'
+}))
+
+const actionTextStyle = computed(() => {
+  const base: Record<string, string> = {
+    color: props.disabled ? theme.colorDisabled : theme.colorPrimary,
+    fontSize: '28rpx',
+    marginLeft: '16rpx',
+    flexShrink: '0',
+    lineHeight: heightRpx.value
+  }
+  const custom = props.actionStyle as Record<string, any>
+  if (custom != null) {
+    const keys = Object.keys(custom)
+    for (let i = 0; i < keys.length; i++) {
+      base[keys[i]] = String(custom[keys[i]])
+    }
+  }
+  return base
+})
+
+const placeholderStyle = computed(() => {
+  const c = props.placeholderColor || theme.colorTips
+  return 'color: ' + c + '; font-size: 28rpx;'
+})
+
+const onInput = (e: any) => {
+  const v = e && e.detail && e.detail.value != null ? String(e.detail.value) : ''
+  emit('update:modelValue', v)
+  emit('change', v)
+}
+const onClickIcon = () => {
+  emit('clickIcon', props.modelValue)
+}
+const onSearch = () => emit('search', props.modelValue)
+const onAction = () => {
+  if (props.disabled) return
+  emit('custom', props.modelValue)
+  emit('search', props.modelValue)
+}
+const onClear = () => {
+  if (props.disabled) return
+  emit('update:modelValue', '')
+  emit('clear')
+  emit('change', '')
+}
+const onFocus = () => {
+  focused.value = true
+  emit('focus')
+}
+const onBlur = () => {
+  focused.value = false
+  emit('blur')
+}
+</script>
+
+<style>
+@import '../../libs/icon-font.css';
+.u-search {
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+}
+.u-search__box {
+  flex-direction: row;
+  align-items: center;
+  padding-left: 16rpx;
+  padding-right: 16rpx;
+  min-width: 0;
+}
+.u-search__icon {
+  flex-shrink: 0;
+}
+.u-search__input {
+  flex: 1;
+  min-width: 0;
+}
+.u-search__clear {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+.u-search__clear-icon {
+  text-align: center;
+}
+.u-search__action {
+  flex-shrink: 0;
+}
+</style>

@@ -1,0 +1,29 @@
+<template>
+  <view class="u-config-provider" :style="rootStyle">
+    <slot></slot>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { themeCssVars, applyThemeVars } from '../../libs/theme'
+
+// 可选根节点：把当前主题写成 CSS 变量挂在本节点上，子组件即可继承。
+// 页面默认 styleIsolation 为 app 时，uni.scss 里的 page 变量已够用。
+// 仅当页面被设为 isolated，或要在局部覆盖主题时，再用本组件包一层。
+// 这不是跨页 provide/inject，也不会替代 setTheme / initUxUI。
+
+const rootStyle = computed(() => {
+  return themeCssVars()
+})
+
+onMounted(() => {
+  applyThemeVars()
+})
+</script>
+
+<style>
+.u-config-provider {
+  width: 100%;
+  flex-direction: column;
+}
+</style>

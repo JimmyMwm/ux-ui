@@ -1,0 +1,525 @@
+<template>
+  <view class="u-tabs" :class="rootClass" :style="wrapStyle">
+    <scroll-view
+      class="u-tabs__scroll"
+      direction="horizontal"
+      :show-scrollbar="false"
+      :scroll-x="scrollable"
+      :scroll-left="scrollLeft"
+      :scroll-with-animation="true"
+    >
+      <view class="u-tabs__row" :class="rowClass" :style="rowStyle">
+        <view
+          v-for="(item, index) in items"
+          :key="index"
+          :class="itemClass(index)"
+          :style="mergedItemStyle(index)"
+          @click="onSelect(index)"
+          @longpress="onLongPress(index)"
+        >
+          <view class="u-tabs__label-wrap">
+            <text class="u-tabs__text" :style="mergedTextStyle(index)">{{ item.label }}</text>
+            <view
+              v-if="item.badge != null"
+              class="u-tabs__badge"
+              :class="badgeIsDot(item.badge) ? 'u-tabs__badge--dot' : 'u-tabs__badge--num'"
+              :style="badgeStyle(item.badge)"
+            >
+              <text v-if="!badgeIsDot(item.badge)" class="u-tabs__badge-text">{{ badgeValue(item.badge) }}</text>
+            </view>
+          </view>
+        </view>
+        <view class="u-tabs__line" :style="lineSlideStyle"></view>
+      </view>
+    </scroll-view>
+    <view class="u-tabs__right">
+      <slot name="right"></slot>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  list: { type: Array, default: () => [] },
+  current: { type: [Number, String], default: 0 },
+  activeColor: { type: String, default: '' },
+  inactiveColor: { type: String, default: '' },
+  lineColor: { type: String, default: '' },
+  bgColor: { type: String, default: '' },
+  scrollable: { type: Boolean, default: true },
+  lineWidth: { type: [String, Number], default: 20 },
+  lineHeight: { type: [String, Number], default: 3 },
+  keyName: { type: String, default: 'name' },
+  duration: { type: [String, Number], default: 300 },
+  /** 是否开启动画：指示条从当前项滑到目标项。默认 true；false 即时跳切 */
+  animation: { type: Boolean, default: true },
+  activeStyle: { type: Object, default: () => ({}) },
+  inactiveStyle: { type: Object, default: () => ({}) },
+  itemStyle: { type: Object, default: () => ({}) }
+})
+const emit = defineEmits(['update:current', 'change', 'click', 'longPress'])
+
+/** 实例唯一前缀：避免同页多个 Tabs 时 selectAll 串台 */
+let _sidSeed = 0
+const sid = 't' + (++_sidSeed) + 'x' + Math.floor(Math.random() * 100000)
+
+const currentIndex = computed(() => {
+  const n = Number(props.current)
+  return isNaN(n) ? 0 : n
+})
+const scrollLeft = ref(0)
+const lineLeft = ref(0)
+const firstTime = ref(true)
+const itemWidths = ref<number[]>([])
+const tabsWidth = ref(0)
+
+let lineAnimTimer: any = null
+let lineAnimFrom = 0
+let lineAnimTo = 0
+let lineAnimStarted = 0
+
+const clearLineAnim = () => {
+  if (lineAnimTimer != null) {
+    clearInterval(lineAnimTimer)
+    lineAnimTimer = null
+  }
+}
+
+const easeOutCubic = (t: number): number => {
+  if (t >= 1) return 1
+  if (t <= 0) return 0
+  const inv = 1 - t
+  return 1 - inv * inv * inv
+}
+
+const animDurationMs = (): number => {
+  const n = Number(props.duration)
+  return isNaN(n) ? 300 : Math.max(0, n)
+}
+
+/** 设置指示条位置：animation=true 时 JS 插值（避免 docs phone-inner scale 下 CSS transition 冻结） */
+const setLineLeft = (target: number, instant: boolean = false) => {
+  const to = isNaN(Number(target)) ? 0 : Number(target)
+  const forceInstant = instant || props.animation !== true || animDurationMs() <= 0 || firstTime.value
+  if (forceInstant) {
+    clearLineAnim()
+    lineLeft.value = to
+    return
+  }
+  // 动画中改目标：从当前显示位置重新插值
+  lineAnimFrom = lineLeft.value
+  lineAnimTo = to
+  if (Math.abs(lineAnimFrom - lineAnimTo) < 0.5) {
+    clearLineAnim()
+    lineLeft.value = lineAnimTo
+    return
+  }
+  lineAnimStarted = Date.now()
+  if (lineAnimTimer != null) return
+  const dur = animDurationMs()
+  lineAnimTimer = setInterval(() => {
+    const t = Math.min(1, (Date.now() - lineAnimStarted) / dur)
+    lineLeft.value = lineAnimFrom + (lineAnimTo - lineAnimFrom) * easeOutCubic(t)
+    if (t >= 1) {
+      lineLeft.value = lineAnimTo
+      clearLineAnim()
+    }
+  }, 16)
+}
+
+onUnmounted(() => {
+  clearLineAnim()
+})
+
+const items = computed(() => {
+  const arr = props.list as any[]
+  const key = props.keyName || 'name'
+  const out: any[] = []
+  for (let i = 0; i < arr.length; i++) {
+    const it = arr[i]
+    if (it != null && typeof it === 'object') {
+      out.push({
+        label: String(it[key] != null ? it[key] : (it.name != null ? it.name : (it.label != null ? it.label : it.title || ''))),
+        value: it.value != null ? it.value : (it[key] != null ? it[key] : i),
+        badge: it.badge != null ? it.badge : null,
+        disabled: it.disabled === true,
+        raw: it
+      })
+    } else {
+      out.push({ label: String(it), value: it, badge: null, disabled: false, raw: it })
+    }
+  }
+  return out
+})
+
+const rootClass = computed(() => 'u-tabs--' + sid)
+const rowClass = computed(() => (props.scrollable ? 'u-tabs__row--scroll' : 'u-tabs__row--equal'))
+const wrapStyle = computed(() => ({ backgroundColor: props.bgColor || theme.colorBgWhite }))
+const rowStyle = computed(() => {
+  if (!props.scrollable) return { width: '100%' }
+  return {}
+})
+
+const itemClass = (index: number) => {
+  const base = 'u-tabs__item u-tabs__item-' + sid + '-' + index
+  if (!props.scrollable) return base + ' u-tabs__item--equal'
+  return base
+}
+
+const lineWPx = computed(() => {
+  const v = props.lineWidth
+  if (typeof v === 'number') return v
+  const s = String(v)
+  const n = parseFloat(s)
+  if (s.indexOf('rpx') >= 0) return isNaN(n) ? 20 : n / 2
+  return isNaN(n) ? 20 : n
+})
+const lineHPx = computed(() => {
+  const v = props.lineHeight
+  if (typeof v === 'number') return v
+  const s = String(v)
+  const n = parseFloat(s)
+  if (s.indexOf('rpx') >= 0) return isNaN(n) ? 3 : n / 2
+  return isNaN(n) ? 3 : n
+})
+
+const lineSlideStyle = computed(() => {
+  // 本地 px 已按 offsetWidth/rect 做 scale 校正。
+  // 不用 CSS transition（docs phone-inner scale 下会冻结）；滑动由 setLineLeft JS 插值驱动。
+  return {
+    backgroundColor: props.lineColor || props.activeColor || theme.colorPrimary,
+    width: lineWPx.value + 'px',
+    height: lineHPx.value + 'px',
+    borderRadius: '100px',
+    transform: 'translateX(' + lineLeft.value + 'px)'
+  }
+})
+
+/** 把屏幕坐标下的偏移换算成组件本地 px（抵消 docs phone-inner 的 scale） */
+const readRowScale = (): number => {
+  try {
+    // H5：offsetWidth 为布局宽，getBoundingClientRect 为缩放后屏幕宽
+    // @ts-ignore
+    if (typeof document !== 'undefined') {
+      // @ts-ignore
+      const row = document.querySelector('.u-tabs--' + sid + ' .u-tabs__row') as any
+      if (row != null) {
+        const sw = Number(row.getBoundingClientRect().width)
+        const lw = Number(row.offsetWidth)
+        if (lw > 0 && sw > 0) return sw / lw
+      }
+    }
+  } catch (e) {}
+  return 1
+}
+
+/** 官方算法：前序宽度之和 + (当前项宽 - 线宽) / 2；宽度先换算到本地坐标 */
+const applyLineFromWidths = () => {
+  const idx = currentIndex.value
+  const widths = itemWidths.value
+  if (widths.length === 0 || idx < 0 || idx >= widths.length) return
+  const scale = readRowScale()
+  const safe = scale > 0.05 ? scale : 1
+  let offset = 0
+  for (let i = 0; i < idx; i++) offset += widths[i] / safe
+  const itemW = widths[idx] / safe
+  setLineLeft(offset + (itemW - lineWPx.value) / 2, false)
+}
+
+const applyScrollFromWidths = () => {
+  if (!props.scrollable) return
+  const idx = currentIndex.value
+  const widths = itemWidths.value
+  if (widths.length === 0 || idx < 0 || idx >= widths.length) return
+  let offset = 0
+  for (let i = 0; i < idx; i++) offset += widths[i]
+  const tw = tabsWidth.value > 0 ? tabsWidth.value : 300
+  const iw = widths[idx]
+  let left = offset - (tw - iw) / 2
+  if (left < 0) left = 0
+  scrollLeft.value = left
+}
+
+const queryRect = (selector: string): Promise<any> => {
+  return new Promise((resolve) => {
+    try {
+      const inst = getCurrentInstance()
+      let q: any = uni.createSelectorQuery()
+      if (inst != null && (inst as any).proxy != null && typeof q.in === 'function') {
+        q = q.in((inst as any).proxy)
+      }
+      q.select(selector).boundingClientRect((rect: any) => {
+        resolve(rect)
+      }).exec()
+    } catch (e) {
+      resolve(null)
+    }
+  })
+}
+
+const measureLine = () => {
+  const n = items.value.length
+  if (n === 0) return
+  const tasks: Promise<any>[] = []
+  for (let i = 0; i < n; i++) {
+    tasks.push(queryRect('.u-tabs__item-' + sid + '-' + i))
+  }
+  tasks.push(queryRect('.u-tabs--' + sid + ' .u-tabs__row'))
+  Promise.all(tasks).then((rects: any[]) => {
+    const widths: number[] = []
+    for (let i = 0; i < n; i++) {
+      const r = rects[i]
+      const w = r != null ? Number(r.width) : 0
+      widths.push(isNaN(w) ? 0 : w)
+    }
+    const allZero = widths.every((w) => w <= 0)
+    if (allZero) {
+      try {
+        const inst = getCurrentInstance()
+        let q: any = uni.createSelectorQuery()
+        if (inst != null && (inst as any).proxy != null && typeof q.in === 'function') {
+          q = q.in((inst as any).proxy)
+        }
+        q.selectAll('.u-tabs__item').boundingClientRect((list: any) => {
+          const arr = list as any[]
+          if (arr == null || arr.length === 0) return
+          const ws: number[] = []
+          for (let i = 0; i < arr.length; i++) {
+            const w = Number(arr[i].width)
+            ws.push(isNaN(w) ? 0 : w)
+          }
+          itemWidths.value = ws
+          const rootR = rects[n]
+          if (rootR != null) {
+            const sw = Number(rootR.width)
+            tabsWidth.value = isNaN(sw) ? 0 : sw
+          }
+          applyLineFromWidths()
+          applyScrollFromWidths()
+          if (firstTime.value) {
+            setTimeout(() => { firstTime.value = false }, 16)
+          }
+        }).exec()
+      } catch (e) {}
+      return
+    }
+    itemWidths.value = widths
+    const rootR = rects[n]
+    if (rootR != null) {
+      const sw = Number(rootR.width)
+      tabsWidth.value = isNaN(sw) ? 0 : sw
+    }
+    // 屏幕坐标 → 本地坐标（除以 phone-inner scale）
+    const idx = currentIndex.value
+    const itemR = rects[idx]
+    if (rootR != null && itemR != null && Number(rootR.width) > 0) {
+      const scale = readRowScale()
+      const safe = scale > 0.05 ? scale : 1
+      const rowLeft = Number(rootR.left)
+      const centerScreen = Number(itemR.left) + Number(itemR.width) / 2 - rowLeft
+      setLineLeft(centerScreen / safe - lineWPx.value / 2, false)
+    } else {
+      applyLineFromWidths()
+    }
+    applyScrollFromWidths()
+    if (firstTime.value) {
+      setTimeout(() => { firstTime.value = false }, 16)
+    }
+  })
+}
+
+const scheduleMeasure = () => {
+  setTimeout(() => measureLine(), 16)
+  setTimeout(() => measureLine(), 80)
+  setTimeout(() => measureLine(), 200)
+}
+
+watch(currentIndex, () => {
+  scheduleMeasure()
+})
+watch(() => items.value.length, () => {
+  firstTime.value = true
+  scheduleMeasure()
+})
+watch(() => props.scrollable, () => {
+  firstTime.value = true
+  scheduleMeasure()
+})
+watch(() => props.animation, (on: boolean) => {
+  if (on !== true) {
+    clearLineAnim()
+  }
+})
+onMounted(() => {
+  scheduleMeasure()
+})
+
+const mergedItemStyle = (index: number) => {
+  const base: Record<string, string> = {
+    paddingLeft: '22rpx',
+    paddingRight: '22rpx',
+    height: '88rpx'
+  }
+  if (!props.scrollable) {
+    base.flex = '1'
+    base.flexGrow = '1'
+    base.flexShrink = '1'
+    base.flexBasis = '0%'
+    base.width = '0'
+  }
+  const custom = props.itemStyle as Record<string, any>
+  if (custom != null) {
+    const keys = Object.keys(custom)
+    for (let i = 0; i < keys.length; i++) base[keys[i]] = String(custom[keys[i]])
+  }
+  if (items.value[index] && items.value[index].disabled) base.opacity = '0.45'
+  return base
+}
+
+const mergedTextStyle = (index: number) => {
+  const active = index === currentIndex.value
+  const disabled = items.value[index] != null && items.value[index].disabled === true
+  const base: Record<string, string> = {
+    color: disabled
+      ? (theme.colorDisabled || '#C4CAD5')
+      : (active ? (props.activeColor || theme.colorPrimary) : (props.inactiveColor || theme.colorTextSecondary)),
+    fontSize: '30rpx',
+    fontWeight: active && !disabled ? '600' : '400',
+    lineHeight: '42rpx'
+  }
+  const custom = (active ? props.activeStyle : props.inactiveStyle) as Record<string, any>
+  if (custom != null) {
+    const keys = Object.keys(custom)
+    for (let i = 0; i < keys.length; i++) base[keys[i]] = String(custom[keys[i]])
+  }
+  return base
+}
+
+const badgeValue = (badge: any) => {
+  if (badge == null) return ''
+  if (typeof badge === 'object') return badge.value != null ? badge.value : ''
+  return badge
+}
+const badgeIsDot = (badge: any) => {
+  if (badge == null || typeof badge !== 'object') return false
+  return badge.isDot === true || badge.dot === true
+}
+const badgeStyle = (badge: any) => {
+  if (badgeIsDot(badge)) {
+    return {
+      backgroundColor: theme.colorError,
+      width: '12rpx',
+      height: '12rpx',
+      borderRadius: '999rpx',
+      marginLeft: '6rpx',
+      marginBottom: '16rpx'
+    }
+  }
+  return {
+    backgroundColor: theme.colorError,
+    borderRadius: '999rpx',
+    paddingLeft: '8rpx',
+    paddingRight: '8rpx',
+    minWidth: '28rpx',
+    height: '28rpx',
+    marginLeft: '6rpx',
+    marginBottom: '16rpx'
+  }
+}
+
+const onSelect = (index: number) => {
+  const item = items.value[index]
+  if (item != null && item.disabled) return
+  emit('click', { index, item })
+  emit('update:current', index)
+  emit('change', { index, item })
+  if (itemWidths.value.length === items.value.length) {
+    const widths = itemWidths.value
+    const scale = readRowScale()
+    const safe = scale > 0.05 ? scale : 1
+    let offset = 0
+    for (let i = 0; i < index; i++) offset += widths[i] / safe
+    const itemW = widths[index] / safe
+    setLineLeft(offset + (itemW - lineWPx.value) / 2, false)
+    if (props.scrollable) {
+      const tw = (tabsWidth.value > 0 ? tabsWidth.value : 300) / safe
+      let left = offset - (tw - itemW) / 2
+      if (left < 0) left = 0
+      scrollLeft.value = left
+    }
+  }
+  scheduleMeasure()
+}
+const onLongPress = (index: number) => {
+  const item = items.value[index]
+  if (item != null && item.disabled) return
+  emit('longPress', { index, item })
+}
+</script>
+
+<style>
+.u-tabs {
+  width: 100%;
+  flex-direction: row;
+  align-items: center;
+}
+.u-tabs__scroll {
+  flex: 1;
+  width: 100%;
+  white-space: nowrap;
+}
+.u-tabs__row {
+  flex-direction: row;
+  align-items: center;
+  height: 88rpx;
+  position: relative;
+}
+.u-tabs__row--equal {
+  width: 100%;
+}
+.u-tabs__item {
+  height: 88rpx;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  flex-shrink: 0;
+}
+.u-tabs__item--equal {
+  flex: 1;
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0%;
+}
+.u-tabs__label-wrap {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+.u-tabs__text {
+  lines: 1;
+}
+.u-tabs__badge {
+  align-items: center;
+  justify-content: center;
+}
+.u-tabs__badge-text {
+  color: #ffffff;
+  font-size: 18rpx;
+  line-height: 28rpx;
+}
+.u-tabs__line {
+  position: absolute;
+  left: 0;
+  right: auto;
+  top: auto;
+  bottom: 4rpx;
+  border-radius: 100px;
+}
+.u-tabs__right {
+  flex-shrink: 0;
+  padding-right: 16rpx;
+}
+</style>

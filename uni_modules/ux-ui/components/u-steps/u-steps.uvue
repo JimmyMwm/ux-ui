@@ -1,0 +1,194 @@
+<template>
+  <view class="u-steps" :class="dirClass">
+    <view v-for="(item, index) in list" :key="index" class="u-steps__item" :class="itemClass">
+      <view :class="nodeWrapClass">
+        <view class="u-steps__node" :class="dot ? 'u-steps__node--dot' : ''" :style="nodeStyle(index)">
+          <text v-if="!dot" class="u-steps__node-text" :style="nodeTextStyle(index)">{{ nodeText(index) }}</text>
+        </view>
+        <view v-if="index < list.length - 1" class="u-steps__line" :class="lineClass" :style="lineStyle(index)"></view>
+      </view>
+      <view :class="infoClass">
+        <text class="u-steps__title" :style="titleStyle(index)">{{ titleOf(item) }}</text>
+        <text v-if="descOf(item)" class="u-steps__desc" :style="descStyle">{{ descOf(item) }}</text>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+import { theme, onFillText } from '../../libs/theme'
+
+const props = defineProps({
+  list: { type: Array, default: () => [] },
+  current: { type: [Number, String], default: 0 },
+  direction: { type: String, default: 'row' },
+  activeColor: { type: String, default: '' },
+  inactiveColor: { type: String, default: '' },
+  activeIcon: { type: String, default: '' },
+  inactiveIcon: { type: String, default: '' },
+  dot: { type: Boolean, default: false }
+})
+
+const currentIndex = computed(() => {
+  const n = Number(props.current)
+  return isNaN(n) ? 0 : n
+})
+const active = computed(() => props.activeColor || theme.colorPrimary)
+const inactive = computed(() => props.inactiveColor || theme.colorDisabled)
+const errorColor = computed(() => theme.colorError)
+const isCol = computed(() => props.direction === 'column' || props.direction === 'col')
+const dirClass = computed(() => isCol.value ? 'u-steps--col' : 'u-steps--row')
+const itemClass = computed(() => isCol.value ? 'u-steps__item--col' : 'u-steps__item--row')
+const lineClass = computed(() => isCol.value ? 'u-steps__line--col' : 'u-steps__line--row')
+
+const titleOf = (item: any) => {
+  if (item == null) return ''
+  if (typeof item === 'string') return item
+  return String(item.title != null ? item.title : (item.name != null ? item.name : ''))
+}
+const descOf = (item: any) => {
+  if (item == null || typeof item === 'string') return ''
+  return item.desc != null ? String(item.desc) : ''
+}
+const isError = (item: any) => {
+  if (item == null || typeof item === 'string') return false
+  return item.error === true
+}
+const iconSizeOf = (item: any) => {
+  if (item != null && typeof item === 'object' && item.iconSize != null) {
+    const n = Number(item.iconSize)
+    if (!isNaN(n)) return n * 2
+  }
+  return 24
+}
+
+const nodeText = (index: number) => {
+  const item = (props.list as any[])[index]
+  if (isError(item)) return iconGlyph('error')
+  if (index < currentIndex.value) {
+    if (props.activeIcon !== '') return iconGlyph(props.activeIcon)
+    return iconGlyph('check')
+  }
+  if (props.inactiveIcon !== '') return iconGlyph(props.inactiveIcon)
+  return String(index + 1)
+}
+
+const toneOf = (index: number) => {
+  const item = (props.list as any[])[index]
+  if (isError(item)) return errorColor.value
+  return index <= currentIndex.value ? active.value : inactive.value
+}
+
+const nodeStyle = (index: number) => {
+  const tone = toneOf(index)
+  const item = (props.list as any[])[index]
+  const err = isError(item)
+  const done = index <= currentIndex.value || err
+  if (props.dot) {
+    return {
+      backgroundColor: done ? tone : theme.colorBgWhite,
+      borderWidth: '2rpx',
+      borderStyle: 'solid',
+      borderColor: tone,
+      width: '16rpx',
+      height: '16rpx'
+    }
+  }
+  return {
+    backgroundColor: done ? tone : theme.colorBgWhite,
+    borderWidth: '2rpx',
+    borderStyle: 'solid',
+    borderColor: tone
+  }
+}
+
+const nodeTextStyle = (index: number) => {
+  const item = (props.list as any[])[index]
+  const err = isError(item)
+  const filled = index <= currentIndex.value || err
+  const useIcon = err || index < currentIndex.value || props.inactiveIcon !== '' || props.activeIcon !== ''
+  return {
+    color: filled ? onFillText(err ? 'error' : 'primary') : inactive.value,
+    fontSize: iconSizeOf(item) + 'rpx',
+    fontFamily: useIcon && (err || index < currentIndex.value || props.activeIcon !== '' || props.inactiveIcon !== '') ? ICON_FONT_FAMILY : 'sans-serif'
+  }
+}
+
+const lineStyle = (index: number) => ({
+  backgroundColor: index < currentIndex.value ? active.value : inactive.value
+})
+const titleStyle = (index: number) => {
+  const item = (props.list as any[])[index]
+  return {
+    color: isError(item) ? errorColor.value : (index <= currentIndex.value ? theme.colorText : theme.colorTips),
+    fontSize: '28rpx'
+  }
+}
+const descStyle = computed(() => ({ color: theme.colorTips, fontSize: '24rpx' }))
+const nodeWrapClass = computed(() => isCol.value ? 'u-steps__node-wrap u-steps__node-wrap--col' : 'u-steps__node-wrap')
+const infoClass = computed(() => isCol.value ? 'u-steps__info u-steps__info--col' : 'u-steps__info')
+</script>
+
+<style>
+@import '../../libs/icon-font.css';
+.u-steps--row {
+  flex-direction: row;
+  width: 100%;
+}
+.u-steps--col {
+  flex-direction: column;
+  width: 100%;
+}
+.u-steps__item--row {
+  flex: 1;
+  align-items: center;
+}
+.u-steps__item--col {
+  flex-direction: row;
+  align-items: flex-start;
+  padding-bottom: 24rpx;
+}
+.u-steps__node-wrap {
+  align-items: center;
+}
+.u-steps__node-wrap--col {
+  width: 48rpx;
+  align-items: center;
+}
+.u-steps__node {
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 999rpx;
+  align-items: center;
+  justify-content: center;
+}
+.u-steps__node--dot {
+  width: 16rpx;
+  height: 16rpx;
+}
+.u-steps__line--row {
+  height: 4rpx;
+  width: 100%;
+  margin-top: 8rpx;
+  margin-bottom: 8rpx;
+}
+.u-steps__line--col {
+  width: 4rpx;
+  flex: 1;
+  min-height: 40rpx;
+  margin-top: 8rpx;
+}
+.u-steps__info {
+  align-items: center;
+  padding-top: 8rpx;
+  padding-left: 8rpx;
+  padding-right: 8rpx;
+}
+.u-steps__info--col {
+  align-items: flex-start;
+  flex: 1;
+  padding-top: 0;
+  padding-left: 16rpx;
+}
+</style>

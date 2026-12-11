@@ -1,0 +1,117 @@
+<template>
+  <view class="u-section" @click="onClick">
+    <view class="u-section__title">
+      <view v-if="showLine" class="u-section__bar" :style="barStyle"></view>
+      <text class="u-section__title-text" :style="titleStyle">{{ title }}</text>
+    </view>
+    <view v-if="rightVisible" class="u-section__right" :style="rightWrapStyle" @click.stop="onRight">
+      <text class="u-section__more" :style="moreStyle">{{ displaySub }}</text>
+      <text v-if="arrow" class="u-section__arrow" :style="arrowStyle">{{ iconGlyph('arrow') }}</text>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+import { theme } from '../../libs/theme'
+
+const props = defineProps({
+  title: { type: String, default: '' },
+  subTitle: { type: String, default: '更多' },
+  right: { type: Boolean, default: true },
+  /** @deprecated 兼容旧 API，等同 right */
+  showMore: { type: Boolean, default: true },
+  fontSize: { type: [Number, String], default: 15 },
+  bold: { type: Boolean, default: true },
+  color: { type: String, default: '' },
+  subColor: { type: String, default: '' },
+  showLine: { type: Boolean, default: true },
+  lineColor: { type: String, default: '' },
+  arrow: { type: Boolean, default: true }
+})
+const emit = defineEmits(['click', 'rightClick'])
+
+const rightVisible = computed(() => props.right && props.showMore)
+
+const titlePx = computed(() => {
+  const n = typeof props.fontSize === 'string' ? parseFloat(props.fontSize) : props.fontSize
+  // 兼容旧 rpx 大字号（如 28）：> 22 视为 rpx 并换算约一半为 px 视觉
+  if (n != null && !isNaN(n as number)) {
+    const v = n as number
+    if (v > 22) return Math.round(v / 2)
+    return v
+  }
+  return 15
+})
+
+const barStyle = computed(() => ({
+  backgroundColor: props.lineColor !== '' ? props.lineColor : theme.colorPrimary,
+  height: (titlePx.value * 1.15) + 'px',
+  width: '6rpx',
+  borderRadius: '6rpx',
+  marginRight: '16rpx'
+}))
+
+const titleStyle = computed(() => ({
+  color: props.color !== '' ? props.color : theme.colorText,
+  fontSize: titlePx.value + 'px',
+  fontWeight: props.bold ? '700' : '400',
+  lineHeight: '1.2'
+}))
+
+const displaySub = computed(() => (props.subTitle !== '' ? props.subTitle : '更多'))
+
+const moreStyle = computed(() => ({
+  color: props.subColor !== '' ? props.subColor : theme.colorTips,
+  fontSize: '26rpx'
+}))
+
+const arrowStyle = computed(() => ({
+  color: props.subColor !== '' ? props.subColor : theme.colorTips,
+  fontSize: '24rpx',
+  fontFamily: ICON_FONT_FAMILY,
+  marginLeft: '6rpx'
+}))
+
+const rightWrapStyle = computed(() => ({
+  flexDirection: 'row',
+  alignItems: 'center'
+}))
+
+const onClick = () => emit('click')
+const onRight = () => {
+  emit('rightClick')
+  emit('click')
+}
+</script>
+
+<style>
+@import '../../libs/icon-font.css';
+.u-section {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding-top: 8rpx;
+  padding-bottom: 8rpx;
+}
+.u-section__title {
+  flex-direction: row;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+.u-section__bar {
+  flex-shrink: 0;
+}
+.u-section__title-text {
+  flex-shrink: 1;
+}
+.u-section__right {
+  flex-direction: row;
+  align-items: center;
+  flex-shrink: 0;
+  margin-left: 24rpx;
+}
+</style>

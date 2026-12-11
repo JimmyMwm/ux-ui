@@ -1,0 +1,193 @@
+<template>
+  <view class="u-field" :style="wrapStyle">
+    <view class="u-field__row">
+      <text v-if="required" class="u-field__star" :style="starStyle">*</text>
+      <text v-if="prefixIcon !== ''" class="u-field__prefix" :style="prefixStyle">{{ iconGlyph(prefixIcon) }}</text>
+      <text v-if="label" class="u-field__label" :style="labelStyle">{{ label }}</text>
+      <input
+        class="u-field__input"
+        :value="String(modelValue ?? '')"
+        :type="type"
+        :password="password"
+        :placeholder="placeholder"
+        :placeholder-style="placeholderStyleMerged"
+        :disabled="disabled || readonly"
+        :maxlength="maxlength"
+        :style="inputStyle"
+        :adjust-position="true"
+        @input="onInput"
+        @focus="onFocus"
+        @blur="onBlur"
+        @confirm="onConfirm"
+      />
+      <text v-if="suffixIcon !== ''" class="u-field__suffix" :style="suffixStyle">{{ iconGlyph(suffixIcon) }}</text>
+      <text
+        v-if="clearable && modelValue !== '' && !disabled && !readonly"
+        class="u-field__clear"
+        :style="clearStyle"
+        @click="onClear"
+      >{{ iconGlyph('close') }}</text>
+    </view>
+    <text v-if="isError && errorMessage" class="u-field__error" :style="errorStyle">{{ errorMessage }}</text>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+import { iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+import type { FormItemHook } from '../../libs/types'
+
+/**
+ * Field — 单元格式输入。label 左、输入右、底部分割线。
+ */
+const props = defineProps({
+  modelValue: { type: [String, Number], default: '' },
+  label: { type: String, default: '' },
+  placeholder: { type: String, default: '请输入' },
+  required: { type: Boolean, default: false },
+  clearable: { type: Boolean, default: true },
+  disabled: { type: Boolean, default: false },
+  password: { type: Boolean, default: false },
+  type: { type: String, default: 'text' },
+  maxlength: { type: Number, default: 140 },
+  border: { type: Boolean, default: true },
+  labelWidth: { type: [Number, String], default: 80 },
+  error: { type: Boolean, default: false },
+  errorMessage: { type: String, default: '' },
+  readonly: { type: Boolean, default: false },
+  inputAlign: { type: String, default: 'left' },
+  disabledColor: { type: String, default: '' },
+  prefixIcon: { type: String, default: '' },
+  suffixIcon: { type: String, default: '' },
+  placeholderStyle: { type: String, default: '' }
+})
+const emit = defineEmits(['update:modelValue', 'change', 'focus', 'blur', 'confirm', 'clear'])
+const formItem = inject<FormItemHook | null>('uFormItem', null)
+const formError = inject<any>('uFormItemError', null)
+const focused = ref(false)
+
+const isError = computed(() => {
+  if (props.error) return true
+  if (formError != null && formError.value != null && String(formError.value) !== '') return true
+  return false
+})
+
+const lineColor = computed(() => {
+  if (props.disabled) return theme.colorDisabled
+  if (isError.value) return theme.colorError
+  if (focused.value) return theme.colorPrimary
+  return theme.colorBorder
+})
+
+const labelWidthCss = computed(() => {
+  const w = props.labelWidth
+  if (typeof w === 'number') return (w * 2) + 'rpx'
+  const s = String(w)
+  if (s.indexOf('rpx') >= 0 || s.indexOf('px') >= 0) return s
+  const n = parseFloat(s)
+  return isNaN(n) ? '160rpx' : (n * 2) + 'rpx'
+})
+
+const wrapStyle = computed(() => ({
+  backgroundColor: props.disabled ? (props.disabledColor || theme.colorDisabledBg) : theme.colorBgWhite,
+  borderBottomWidth: props.border ? '1px' : '0',
+  borderBottomStyle: 'solid',
+  borderBottomColor: lineColor.value,
+  paddingTop: '24rpx',
+  paddingBottom: '24rpx'
+}))
+
+const labelStyle = computed(() => ({
+  width: labelWidthCss.value,
+  color: props.disabled ? theme.colorDisabled : (isError.value ? theme.colorError : (focused.value ? theme.colorPrimary : theme.colorText)),
+  fontSize: '30rpx',
+  fontWeight: '500',
+  lineHeight: '48rpx',
+  paddingRight: '24rpx',
+  flexShrink: '0'
+}))
+
+const inputStyle = computed(() => ({
+  color: props.disabled ? theme.colorDisabled : theme.colorText,
+  fontSize: '30rpx',
+  flex: '1',
+  height: '48rpx',
+  lineHeight: '48rpx',
+  textAlign: props.inputAlign === 'center' ? 'center' : (props.inputAlign === 'right' ? 'right' : 'left'),
+  outline: 'none',
+  outlineWidth: '0',
+  borderWidth: '0',
+  backgroundColor: 'transparent'
+}))
+
+const placeholderStyleMerged = computed(() => {
+  if (props.placeholderStyle) return props.placeholderStyle
+  return 'color: ' + theme.colorPlaceholder + '; font-size: 30rpx;'
+})
+
+const starStyle = computed(() => ({ color: theme.colorError }))
+const errorStyle = computed(() => ({ color: theme.colorError }))
+const clearStyle = computed(() => ({ color: theme.colorTips, fontSize: '32rpx', lineHeight: '48rpx', fontFamily: ICON_FONT_FAMILY, marginLeft: '16rpx' }))
+const prefixStyle = computed(() => ({ color: theme.colorTips, fontSize: '32rpx', lineHeight: '48rpx', fontFamily: ICON_FONT_FAMILY, marginRight: '16rpx' }))
+const suffixStyle = computed(() => ({ color: theme.colorTips, fontSize: '32rpx', lineHeight: '48rpx', fontFamily: ICON_FONT_FAMILY, marginLeft: '16rpx' }))
+
+const emitValue = (v: string) => {
+  if (props.readonly) return
+  emit('update:modelValue', v)
+  emit('change', v)
+  if (formItem != null) formItem.onChange()
+}
+const onInput = (e: any) => {
+  const v = e && e.detail && e.detail.value != null ? e.detail.value : ''
+  emitValue(String(v))
+}
+const onClear = () => {
+  emitValue('')
+  emit('clear')
+}
+const onFocus = (e: any) => {
+  focused.value = true
+  emit('focus', e)
+}
+const onBlur = (e: any) => {
+  focused.value = false
+  emit('blur', e)
+  if (formItem != null) formItem.onBlur()
+}
+const onConfirm = (e: any) => emit('confirm', e)
+</script>
+
+<style>
+.u-field {
+  width: 100%;
+  flex-direction: column;
+}
+.u-field__row {
+  width: 100%;
+  flex-direction: row;
+  align-items: center;
+  min-height: 48rpx;
+}
+.u-field__star {
+  font-size: 30rpx;
+  margin-right: 8rpx;
+  flex-shrink: 0;
+}
+.u-field__input {
+  flex: 1;
+  min-width: 0;
+  outline: none;
+}
+.u-field__error {
+  font-size: 24rpx;
+  line-height: 36rpx;
+  margin-top: 12rpx;
+}
+.u-field__clear, .u-field__prefix, .u-field__suffix {
+  flex-shrink: 0;
+}
+</style>
+
+<style>
+@import '../../libs/icon-font.css';
+</style>

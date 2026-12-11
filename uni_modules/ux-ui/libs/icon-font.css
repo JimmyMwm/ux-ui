@@ -1,0 +1,8 @@
+/* Tabler Icons 子集，字体族 ux-icons。路径按 uni_modules 约定；?v= bust 浏览器字体缓存。 */
+@font-face {
+  font-family: ux-icons;
+  src: url("/uni_modules/ux-ui/static/ux-icons.ttf?v=1.6.33");
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}

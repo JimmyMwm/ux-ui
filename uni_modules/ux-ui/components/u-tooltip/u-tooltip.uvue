@@ -1,0 +1,110 @@
+<template>
+  <view class="u-tooltip">
+    <view class="u-tooltip__trigger" @click="onToggle" @longpress="onShow">
+      <slot></slot>
+    </view>
+    <view v-if="visible" class="u-tooltip__popup" :class="'u-tooltip__popup--' + direction" :style="popupStyle">
+      <text class="u-tooltip__text" :style="textStyle">{{ text }}</text>
+      <view v-if="showCopy" class="u-tooltip__copy" @click.stop="onCopy">
+        <text class="u-tooltip__copy-text" :style="copyTextStyle">{{ copyText }}</text>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+/** Tooltip — 长按/点击气泡提示（蒸汽：无 Teleport，相对触发器定位） */
+import { theme, themeTokens } from '../../libs/theme'
+
+const props = defineProps({
+  text: { type: String, default: '' },
+  size: { type: [String, Number], default: 14 },
+  color: { type: String, default: '' },
+  bgColor: { type: String, default: '' },
+  direction: { type: String, default: 'top' }, // top | bottom
+  showCopy: { type: Boolean, default: false },
+  copyText: { type: String, default: '复制' },
+  overlay: { type: Boolean, default: true },
+  show: { type: Boolean, default: false }
+})
+const emit = defineEmits(['update:show', 'click', 'copy'])
+const visible = ref(false)
+
+watch(() => props.show, (v) => { visible.value = v === true }, { immediate: true })
+
+/** 气泡跟随主题反转：亮色深底浅字，暗色浅底深字 */
+const bubbleBg = computed(() => props.bgColor || theme.colorText)
+const bubbleText = computed(() => props.color || theme.colorBgWhite)
+
+const popupStyle = computed(() => ({
+  backgroundColor: bubbleBg.value,
+  boxShadow: themeTokens['shadow-md']
+}))
+const textStyle = computed(() => {
+  const n = typeof props.size === 'number' ? props.size : parseFloat(String(props.size)) || 14
+  return { color: bubbleText.value, fontSize: (n * 2) + 'rpx', lineHeight: (n * 2 + 8) + 'rpx' }
+})
+const copyTextStyle = computed(() => ({ color: bubbleText.value, fontSize: '24rpx' }))
+
+const onShow = () => {
+  visible.value = true
+  emit('update:show', true)
+}
+const onToggle = () => {
+  visible.value = !visible.value
+  emit('update:show', visible.value)
+  emit('click')
+}
+const onCopy = () => {
+  try {
+    uni.setClipboardData({
+      data: props.text,
+      success: () => {
+        try { uni.showToast({ title: '已复制', icon: 'none' }) } catch (e) {}
+      }
+    })
+  } catch (e) {}
+  emit('copy')
+  visible.value = false
+  emit('update:show', false)
+}
+</script>
+
+<style>
+.u-tooltip {
+  position: relative;
+  align-self: flex-start;
+}
+.u-tooltip__trigger {
+  flex-direction: row;
+  align-items: center;
+}
+.u-tooltip__popup {
+  position: absolute;
+  left: 0;
+  z-index: 20;
+  padding: 14rpx 18rpx;
+  border-radius: 12rpx;
+  flex-direction: row;
+  align-items: center;
+  max-width: 420rpx;
+}
+.u-tooltip__popup--top {
+  bottom: 100%;
+  margin-bottom: 12rpx;
+}
+.u-tooltip__popup--bottom {
+  top: 100%;
+  margin-top: 12rpx;
+}
+.u-tooltip__copy {
+  margin-left: 16rpx;
+  padding-left: 16rpx;
+  border-left-width: 1px;
+  border-left-style: solid;
+  border-left-color: rgba(128, 128, 128, 0.35);
+}
+.u-tooltip__copy-text {
+  font-size: 24rpx;
+}
+</style>

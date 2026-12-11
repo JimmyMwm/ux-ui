@@ -1,0 +1,61 @@
+<template>
+  <view class="u-slider" :style="wrapStyle">
+    <slider
+      :value="modelValue"
+      :min="min"
+      :max="max"
+      :step="step"
+      :disabled="disabled"
+      :activeColor="activeColor || primary"
+      :backgroundColor="inactiveColor || theme.colorBorder"
+      :block-size="blockSize"
+      :show-value="showValue" :block-color="blockColor || ''"
+      @change="onChange"
+      @changing="onChanging"
+    ></slider>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme } from '../../libs/theme'
+import type { FormItemHook } from '../../libs/types'
+
+const props = defineProps({
+  modelValue: { type: Number, default: 0 },
+  min: { type: Number, default: 0 },
+  max: { type: Number, default: 100 },
+  step: { type: Number, default: 1 },
+  disabled: { type: Boolean, default: false },
+  activeColor: { type: String, default: '' },
+  inactiveColor: { type: String, default: '' },
+  blockSize: { type: Number, default: 20 },
+  showValue: { type: Boolean, default: false },
+  blockColor: { type: String, default: '' },
+  blockStyle: { type: Object, default: () => ({}) }
+})
+const emit = defineEmits(['update:modelValue', 'change', 'changing'])
+const formItem = inject<FormItemHook | null>('uFormItem', null)
+const primary = theme.colorPrimary
+const readVal = (e: any) => {
+  if (e != null && e.detail != null && e.detail.value != null) return Number(e.detail.value)
+  if (e != null && e.value != null) return Number(e.value)
+  return Number(props.modelValue)
+}
+const onChange = (e: any) => {
+  const v = readVal(e)
+  emit('update:modelValue', v)
+  emit('change', v)
+  if (formItem != null) formItem.onChange()
+}
+const onChanging = (e: any) => {
+  const v = readVal(e)
+  emit('update:modelValue', v)
+  emit('changing', v)
+}
+</script>
+
+<style>
+.u-slider {
+  width: 100%;
+}
+</style>
