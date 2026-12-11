@@ -11,6 +11,7 @@ import {
   OVERLAY_ALPHA,
   WHITE
 } from './tokens'
+import { type ThemePresetName, THEME_PRESETS, buildPresetSemantic } from './presets'
 
 export type { UxThemeMode } from './tokens'
 
@@ -113,7 +114,8 @@ function applyUxToTheme(target: UxTheme, next: UxTheme): void {
 
 /** 当前主题模式。用 reactive 包装，保证依赖它的计算属性会更新。 */
 export const themeState = reactive({
-  mode: 'light' as UxThemeMode
+  mode: 'light' as UxThemeMode,
+  preset: 'stripe' as ThemePresetName
 })
 
 /** 当前语义 token（含 --color-* 对应的值）。 */
@@ -132,7 +134,7 @@ function fillSemanticFromUx(): void {
 
 function resetToMode(mode: UxThemeMode): void {
   themeState.mode = mode
-  const src = semanticFor(mode)
+  const src = buildPresetSemantic(THEME_PRESETS[themeState.preset], mode)
   const keys = Object.keys(src)
   for (let i = 0; i < keys.length; i++) {
     themeTokens[keys[i]] = src[keys[i]]
@@ -327,6 +329,18 @@ export function setTheme(partial: UxThemeOverrides): void {
 
 export function setThemeMode(mode: UxThemeMode): void {
   setTheme({ mode })
+}
+
+/** 切换配色预设（stripe / linear / apple / arc），保持当前亮暗模式。 */
+export function setThemePreset(name: ThemePresetName): void {
+  if (!THEME_PRESETS[name]) return
+  themeState.preset = name
+  resetToMode(themeState.mode)
+  applyThemeVars()
+}
+
+export function getThemePreset(): ThemePresetName {
+  return themeState.preset
 }
 
 export function getThemeMode(): UxThemeMode {

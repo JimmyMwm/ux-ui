@@ -688,6 +688,18 @@
             <u-cell title="图表示例" value="打开图表 Tab" :is-link="true" :border="false" @click="tab = 'charts'"></u-cell>
           </u-cell-group>
         </view>
+        <view class="section">
+          <u-cell-group title="配色预设">
+            <u-cell
+              v-for="p in presetList"
+              :key="p.name"
+              :title="p.label"
+              :value="currentPreset === p.name ? '当前' : '切换'"
+              :is-link="true"
+              @click="onSelectPreset(p.name)"
+            ></u-cell>
+          </u-cell-group>
+        </view>
         <u-gap height="40"></u-gap>
       </view>
     </scroll-view>
@@ -792,6 +804,15 @@
 <script setup lang="ts">
 import { showToast, showTopTips, showLoadingPopup, hideLoadingPopup } from '@/uni_modules/ux-ui/index.ts'
 import { theme } from '@/uni_modules/ux-ui/libs/theme.ts'
+import { setThemePreset, getThemePreset, THEME_PRESET_LIST } from '@/uni_modules/ux-ui/index.ts'
+
+const presetList = THEME_PRESET_LIST
+const currentPreset = ref(getThemePreset())
+function onSelectPreset(name: any) {
+  setThemePreset(name)
+  currentPreset.value = name
+  showToast({ title: '已切换配色预设', type: 'success' })
+}
 
 const formRef = ref<any>(null)
 const tab = ref('home')
@@ -838,17 +859,24 @@ onLoad((q: any) => {
   if (scrollQ > 0) scrollTop.value = scrollQ
   if (String(q.modal) === '1') modalShow.value = true
   if (String(q.popup) === '1') popupShow.value = true
+  const presetQ = q.preset != null ? String(q.preset) : ''
+  if (presetQ !== '') {
+    setThemePreset(presetQ as any)
+    currentPreset.value = presetQ as any
+  }
 })
-const colorSwatches = [
-  { name: 'Primary', color: theme.colorPrimary },
-  { name: 'Success', color: theme.colorSuccess },
-  { name: 'Warning', color: theme.colorWarning },
-  { name: 'Error', color: theme.colorError },
-  { name: 'Info', color: theme.colorInfo },
-  { name: 'Text', color: theme.colorText },
-  { name: 'Tips', color: theme.colorTips },
-  { name: 'Border', color: theme.colorBorder }
-]
+const colorSwatches = computed(() => {
+  return [
+    { name: 'Primary', color: theme.colorPrimary },
+    { name: 'Success', color: theme.colorSuccess },
+    { name: 'Warning', color: theme.colorWarning },
+    { name: 'Error', color: theme.colorError },
+    { name: 'Info', color: theme.colorInfo },
+    { name: 'Text', color: theme.colorText },
+    { name: 'Tips', color: theme.colorTips },
+    { name: 'Border', color: theme.colorBorder }
+  ]
+})
 const noticeList = ['ux-ui 1.5.3 可拷贝到其它蒸汽项目即用', '图表示例在「图表」Tab']
 const swipeOptions = [
   { text: '删除', name: 'delete', style: { backgroundColor: '#dc3d3d' } }
