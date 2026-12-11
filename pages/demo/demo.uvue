@@ -1,4 +1,5 @@
 <template>
+  <view class="demo-shell">
   <view class="page">
     <u-navbar :title="navTitle" left-arrow :auto-back="true" :placeholder="true" :fixed="true"></u-navbar>
 
@@ -799,6 +800,7 @@
     <u-fab v-if="tab === 'home'" :list="fabList" :bottom="140" @select="onFabSelect" @trigger="onFabTrigger"></u-fab>
     <u-back-top v-if="tab === 'home'" :scroll-top="pageScroll" :threshold="200" :bottom="250" @click="backToTop"></u-back-top>
   </view>
+  </view>
 </template>
 
 <script setup lang="ts">
@@ -1400,6 +1402,29 @@ const onFabTrigger = (_open: boolean) => {}
 </script>
 
 <style>
+/* PC 宽屏下以手机模型呈现，移动端保持全屏 */
+@media (min-width: 768px) {
+  .demo-shell {
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    background-color: #E8EBF0;
+    padding: 24px 0;
+  }
+  .page {
+    width: 430px;
+    height: 844px;
+    max-height: calc(100vh - 48px);
+    flex: none;
+    border: 10px solid #101216;
+    border-radius: 44px;
+    overflow: hidden;
+    box-shadow: 0 30px 80px rgba(11, 14, 20, 0.28);
+    /* 建立包含块，让内部 fixed 的导航栏与 tabbar 收进手机框 */
+    position: relative;
+    transform: translateZ(0);
+  }
+}
 .page {
   flex: 1;
   background-color: var(--color-bg-canvas, #ffffff);

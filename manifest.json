@@ -29,6 +29,11 @@
     "mp-toutiao" : {
         "usingComponents" : true
     },
+    /* H5 端按手机宽度计算 rpx，保证 PC 上手机模型内比例正确 */
+    "h5" : {
+        "rpxCalcMaxDeviceWidth" : 430,
+        "rpxCalcBaseDeviceWidth" : 375
+    },
     "uniStatistics" : {
         "enable" : false
     },
