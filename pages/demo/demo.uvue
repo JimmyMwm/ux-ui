@@ -1465,7 +1465,7 @@ const onFabTrigger = (_open: boolean) => {}
 }
 .page {
   flex: 1;
-  background-color: var(--color-bg-canvas, #ffffff);
+  background-color: var(--color-bg-white, #ffffff);
 }
 .page-scroll {
   flex: 1;
