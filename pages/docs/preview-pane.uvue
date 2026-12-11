@@ -638,7 +638,44 @@
         </view>
       </view>
 
-      <view v-else-if="docId === 'form' || docId === 'example-login' || docId === 'example-register' || docId === 'example-profile' || docId === 'example-form' || docId === 'example-address' || docId === 'example-feedback'" class="block form-basic">
+      <view v-else-if="docId === 'example-login'" class="block form-basic">
+        <text class="btn-sec form-basic-title">登录</text>
+        <view class="form-sheet">
+          <u-form label-width="140">
+            <u-form-item label="手机号">
+              <u-input v-model="loginPhone" type="number" placeholder="请输入手机号" :maxlength="11" :border="false" :clearable="true"></u-input>
+            </u-form-item>
+            <u-form-item label="密码" :border-bottom="false">
+              <u-input v-model="loginPassword" placeholder="请输入密码" :password="true" :border="false" :clearable="true"></u-input>
+            </u-form-item>
+          </u-form>
+        </view>
+        <view class="form-basic-actions">
+          <u-button text="登录" type="primary" :block="true" @click="onLoginExample"></u-button>
+        </view>
+      </view>
+
+      <view v-else-if="docId === 'example-register'" class="block form-basic">
+        <text class="btn-sec form-basic-title">注册</text>
+        <view class="form-sheet">
+          <u-form label-width="140">
+            <u-form-item label="手机号">
+              <u-input v-model="registerModel.phone" type="number" placeholder="请输入11位手机号" :maxlength="11" :border="false" :clearable="true"></u-input>
+            </u-form-item>
+            <u-form-item label="密码">
+              <u-input v-model="registerModel.password" placeholder="请设置密码" :password="true" :border="false" :clearable="true"></u-input>
+            </u-form-item>
+            <u-form-item label="确认密码" :border-bottom="false">
+              <u-input v-model="registerModel.password2" placeholder="请再次输入密码" :password="true" :border="false" :clearable="true"></u-input>
+            </u-form-item>
+          </u-form>
+        </view>
+        <view class="form-basic-actions">
+          <u-button text="注册" type="primary" :block="true" @click="onRegisterExample"></u-button>
+        </view>
+      </view>
+
+      <view v-else-if="docId === 'form' || docId === 'example-profile' || docId === 'example-form' || docId === 'example-address' || docId === 'example-feedback'" class="block form-basic">
         <text class="btn-sec form-basic-title">基础使用</text>
         <view class="form-sheet">
           <u-form ref="formRef" :model="formModel" :rules="formRules" label-width="80" label-align="left">
@@ -707,40 +744,21 @@
           <text class="ex-title">欢迎回来</text>
           <text class="ex-sub">使用手机号快速登录</text>
         </view>
-        <view class="ex-tabs">
-          <view class="ex-tab" :style="loginTabStyle(0)" @click="setLoginTab(0)">
-            <text class="ex-tab-text" :style="loginTabTextStyle(0)">验证码登录</text>
-          </view>
-          <view class="ex-tab" :style="loginTabStyle(1)" @click="setLoginTab(1)">
-            <text class="ex-tab-text" :style="loginTabTextStyle(1)">密码登录</text>
-          </view>
+        <view class="ex-tabs" v-if="false">
+          <view class="ex-tab"></view>
         </view>
         <view class="form-sheet">
           <u-form label-width="140">
             <u-form-item label="手机号">
               <u-input v-model="loginPhone" type="number" placeholder="请输入手机号" :maxlength="11" :border="false" :clearable="true"></u-input>
             </u-form-item>
-            <u-form-item v-if="loginTab === 0" label="验证码" :border-bottom="false">
-              <view class="row">
-                <view class="code-input">
-                  <u-input v-model="loginCode" type="number" placeholder="请输入验证码" :border="false" :maxlength="6"></u-input>
-                </view>
-                <u-code ref="loginCodeRef" :seconds="60" :auto-start="false" start-text="获取验证码" bg-color="#2A63D4" color="#ffffff" @click="onSendLoginCode"></u-code>
-              </view>
-            </u-form-item>
-            <u-form-item v-if="loginTab === 1" label="密码" :border-bottom="false">
+            <u-form-item label="密码" :border-bottom="false">
               <u-input v-model="loginPassword" placeholder="请输入密码" :password="true" :border="false" :clearable="true"></u-input>
             </u-form-item>
           </u-form>
         </view>
         <view class="ex-action">
           <u-button text="登录" type="primary" :block="true" @click="onLoginExample"></u-button>
-        </view>
-        <view class="agree agree-center">
-          <text class="agree-text">登录即表示同意</text>
-          <text class="agree-link" @click="openAgreement('用户协议')">《用户协议》</text>
-          <text class="agree-text">和</text>
-          <text class="agree-link" @click="openAgreement('隐私政策')">《隐私政策》</text>
         </view>
       
           </view>
@@ -752,41 +770,24 @@
         <view class="ex-hero">
           <text class="ex-kicker">账号</text>
           <text class="ex-title">创建账号</text>
-          <text class="ex-sub">填写姓名、性别和手机号，即可开始使用</text>
+          <text class="ex-sub">使用手机号注册</text>
         </view>
         <view class="form-sheet">
-          <u-form ref="registerFormRef" :model="registerModel" :rules="registerRules" label-width="160">
-            <u-form-item label="姓名" prop="name" :required="true">
-              <u-input v-model="registerModel.name" placeholder="请输入真实姓名" :maxlength="20" :border="false" :clearable="true"></u-input>
-            </u-form-item>
-            <u-form-item label="性别" prop="gender" :required="true">
-              <view class="cell-pick" @click="registerGenderShow = true">
-                <text class="cell-pick-text" :style="pickTextStyle(registerModel.gender)">{{ registerGenderText }}</text>
-                <text class="cell-pick-arrow">›</text>
-              </view>
-            </u-form-item>
-            <u-form-item label="手机号" prop="phone" :required="true">
+          <u-form label-width="140">
+            <u-form-item label="手机号">
               <u-input v-model="registerModel.phone" type="number" placeholder="请输入11位手机号" :maxlength="11" :border="false" :clearable="true"></u-input>
             </u-form-item>
-            <u-form-item prop="agree" :border-bottom="false">
-              <view class="agree">
-                <u-checkbox-group v-model="registerModel.agree">
-                  <u-checkbox name="ok"></u-checkbox>
-                </u-checkbox-group>
-                <view class="agree-copy">
-                  <text class="agree-text">我已阅读并同意</text>
-                  <text class="agree-link" @click="openAgreement('用户协议')">《用户协议》</text>
-                  <text class="agree-text">和</text>
-                  <text class="agree-link" @click="openAgreement('隐私政策')">《隐私政策》</text>
-                </view>
-              </view>
+            <u-form-item label="密码">
+              <u-input v-model="registerModel.password" placeholder="请设置密码" :password="true" :border="false" :clearable="true"></u-input>
+            </u-form-item>
+            <u-form-item label="确认密码" :border-bottom="false">
+              <u-input v-model="registerModel.password2" placeholder="请再次输入密码" :password="true" :border="false" :clearable="true"></u-input>
             </u-form-item>
           </u-form>
         </view>
         <view class="ex-action">
           <u-button text="注册" type="primary" :block="true" shape="circle" @click="onRegisterExample"></u-button>
         </view>
-        <text class="ex-foot">完整页面见 /pages/register/register</text>
           </view>
         </view>
 
@@ -3392,6 +3393,8 @@ const registerModel = reactive({
   name: '',
   gender: '',
   phone: '',
+  password: '',
+  password2: '',
   agree: [] as string[]
 })
 const registerRules = {
@@ -4518,12 +4521,7 @@ const onLoginExample = () => {
     showToast({ title: '请填写手机号', type: 'error' })
     return
   }
-  if (loginTab.value === 0) {
-    if (loginCode.value === '') {
-      showToast({ title: '请填写验证码', type: 'error' })
-      return
-    }
-  } else if (loginPassword.value === '') {
+  if (loginPassword.value === '') {
     showToast({ title: '请填写密码', type: 'error' })
     return
   }
@@ -4561,16 +4559,19 @@ const resetExampleForm = () => {
 }
 
 const onRegisterExample = () => {
-  const form = registerFormRef.value
-  if (form == null || typeof form.validate !== 'function') {
-    ping('表单未就绪')
+  if (registerModel.phone.length !== 11) {
+    showToast({ title: '请输入正确的手机号', type: 'error' })
     return
   }
-  form.validate().then(() => {
-    showToast({ title: '注册成功', type: 'success' })
-  }).catch(() => {
-    showToast({ title: '请完善注册信息', type: 'error' })
-  })
+  if (registerModel.password === '') {
+    showToast({ title: '请设置密码', type: 'error' })
+    return
+  }
+  if (registerModel.password2 !== registerModel.password) {
+    showToast({ title: '两次输入的密码不一致', type: 'error' })
+    return
+  }
+  showToast({ title: '注册成功', type: 'success' })
 }
 
 const onSaveAddress = () => {
