@@ -15,13 +15,13 @@
 <table>
   <tr>
     <td align="center"><img src="simulator-shots/01-home.png" width="200" alt="首页"><br><sub>首页</sub></td>
-    <td align="center"><img src="simulator-shots/03-demo-buttons.png" width="200" alt="按钮"><br><sub>按钮</sub></td>
-    <td align="center"><img src="simulator-shots/06-demo-forms.png" width="200" alt="表单"><br><sub>表单</sub></td>
+    <td align="center"><img src="simulator-shots/02-demo.png" width="200" alt="组件总览"><br><sub>组件总览</sub></td>
+    <td align="center"><img src="simulator-shots/04-demo-charts.png" width="200" alt="图表"><br><sub>图表</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="simulator-shots/04-demo-charts.png" width="200" alt="图表"><br><sub>图表</sub></td>
     <td align="center"><img src="simulator-shots/08-demo-modal.png" width="200" alt="弹窗"><br><sub>弹窗</sub></td>
     <td align="center"><img src="simulator-shots/09-demo-popup.png" width="200" alt="弹出层"><br><sub>弹出层</sub></td>
+    <td align="center"><img src="simulator-shots/05-demo-me.png" width="200" alt="我的"><br><sub>我的</sub></td>
   </tr>
 </table>
 
