@@ -27,7 +27,7 @@ const maskStyle = computed(() => ({
   zIndex: '0'
 }))
 const boxStyle = computed(() => ({
-  backgroundColor: '#181C25',
+  backgroundColor: '#131820',
   borderRadius: '16rpx',
   paddingTop: '40rpx',
   paddingBottom: '40rpx',

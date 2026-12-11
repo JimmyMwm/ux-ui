@@ -154,7 +154,7 @@ const descStyle = computed(() => ({
   lineHeight: '34rpx',
   marginTop: '6rpx'
 }))
-const PH_COLORS = ['#F2F6FD', '#E7F8FD', '#EFF1F5', '#EFFAF3', '#FFF8EC', '#FEF4F3']
+const PH_COLORS = ['#F2F6FD', '#E7F8FD', '#EEF2F7', '#EFFAF3', '#FFF8EC', '#FEF4F3']
 const PH_HEIGHTS = [160, 220, 180, 200, 240, 170]
 const phStyle = (index: number) => {
   const i = index >= 0 ? index : 0

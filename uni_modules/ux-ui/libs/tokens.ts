@@ -38,20 +38,20 @@ export const paletteBrand: PaletteScale = {
   '950': '#0B1B3C'
 }
 
-/** 中性色阶。统一冷调，不使用外部组件库的灰阶。 */
+/** 中性色阶。亮色取 Stripe 冷调，暗色取 Linear 中性黑，统一冷向。 */
 export const paletteNeutral: PaletteScale = {
-  '25': '#FCFCFD',
-  '50': '#F7F8FA',
-  '100': '#EFF1F5',
-  '200': '#DEE2E9',
-  '300': '#C4CAD5',
-  '400': '#9BA3B2',
-  '500': '#6E7686',
-  '600': '#555D6C',
-  '700': '#3E4552',
-  '800': '#282E39',
-  '900': '#181C25',
-  '950': '#0B0E14'
+  '25': '#FBFCFE',
+  '50': '#F6F9FC',
+  '100': '#EEF2F7',
+  '200': '#E3E8EE',
+  '300': '#CBD4E0',
+  '400': '#9AA6B5',
+  '500': '#66717F',
+  '600': '#505C6B',
+  '700': '#3A4552',
+  '800': '#232A33',
+  '900': '#131820',
+  '950': '#08090A'
 }
 
 export const paletteSuccess: PaletteScale = {
@@ -196,21 +196,21 @@ export const lightSemantic: SemanticTokenMap = {
 
 export const darkSemantic: SemanticTokenMap = {
   'color-bg-canvas': paletteNeutral['950'],
-  'color-bg-surface': '#12161F',
-  'color-bg-subtle': paletteNeutral['900'],
-  'color-bg-muted': '#232A37',
-  'color-bg-disabled': '#232A37',
-  'color-text': '#F5F7FA',
-  'color-text-primary': '#F5F7FA',
-  'color-text-secondary': '#C0C6D1',
-  'color-text-muted': '#8E96A5',
-  'color-text-tertiary': '#8E96A5',
-  'color-text-placeholder': '#7A8394',
-  'color-text-disabled': '#4E5665',
+  'color-bg-surface': '#141517',
+  'color-bg-subtle': '#1A1C1F',
+  'color-bg-muted': '#232528',
+  'color-bg-disabled': '#232528',
+  'color-text': '#F2F3F5',
+  'color-text-primary': '#F2F3F5',
+  'color-text-secondary': '#B7BCC4',
+  'color-text-muted': '#8A9098',
+  'color-text-tertiary': '#8A9098',
+  'color-text-placeholder': '#757B84',
+  'color-text-disabled': '#4A4F57',
   'color-text-inverse': paletteBrand['950'],
-  'color-border': '#2A3140',
-  'color-border-strong': '#3B4354',
-  'color-border-light': '#232A37',
+  'color-border': '#262728',
+  'color-border-strong': '#35373B',
+  'color-border-light': '#1F2124',
   'color-primary': paletteBrand['400'],
   'color-primary-hover': paletteBrand['300'],
   'color-primary-active': paletteBrand['500'],

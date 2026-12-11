@@ -105,9 +105,9 @@ export type ChartPalette = {
   track: string
 }
 
-export const DEFAULT_CHART_COLORS = ['#2A63D4', '#0E7A47', '#B45B00', '#C9353A', '#1E9A5B', '#EAA42B', '#555D6C', '#477FDD', '#D64A46', '#0B6139']
+export const DEFAULT_CHART_COLORS = ['#2A63D4', '#0E7A47', '#B45B00', '#C9353A', '#1E9A5B', '#EAA42B', '#505C6B', '#477FDD', '#D64A46', '#0B6139']
 
-export const DARK_CHART_COLORS = ['#75A0E7', '#4CB87A', '#EAA42B', '#E4716B', '#86D3A4', '#A6C2F1', '#9BA3B2', '#F5C467', '#F2A19C', '#C4CAD5']
+export const DARK_CHART_COLORS = ['#75A0E7', '#4CB87A', '#EAA42B', '#E4716B', '#86D3A4', '#A6C2F1', '#9AA6B5', '#F5C467', '#F2A19C', '#CBD4E0']
 
 export function rpxToPx(rpx: number): number {
   try {

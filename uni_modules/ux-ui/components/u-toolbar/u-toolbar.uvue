@@ -38,7 +38,7 @@ const onConfirm = () => emit('confirm')
   background-color: var(--color-bg-surface, #ffffff);
   border-bottom-width: 1px;
   border-bottom-style: solid;
-  border-bottom-color: var(--color-border, #DEE2E9);
+  border-bottom-color: var(--color-border, #E3E8EE);
 }
 .u-toolbar__side {
   min-width: 100rpx;
@@ -57,7 +57,7 @@ const onConfirm = () => emit('confirm')
   text-align: center;
   font-size: 30rpx;
   line-height: 42rpx;
-  color: var(--color-text, #181C25);
+  color: var(--color-text, #131820);
   font-weight: 600;
 }
 </style>

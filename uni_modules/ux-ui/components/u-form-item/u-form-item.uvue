@@ -75,9 +75,9 @@ const mainStyle = computed(() => {
     if (hasErr && (mode === 'border-bottom' || mode === 'border')) {
       style.borderBottomColor = theme.colorError
     } else if (hasErr && mode === 'message') {
-      style.borderBottomColor = theme.colorBorder || '#DEE2E9'
+      style.borderBottomColor = theme.colorBorder || '#E3E8EE'
     } else {
-      style.borderBottomColor = theme.colorBorder || '#DEE2E9'
+      style.borderBottomColor = theme.colorBorder || '#E3E8EE'
     }
   }
   return style

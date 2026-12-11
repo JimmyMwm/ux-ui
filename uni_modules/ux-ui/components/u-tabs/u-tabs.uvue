@@ -383,7 +383,7 @@ const mergedTextStyle = (index: number) => {
   const disabled = items.value[index] != null && items.value[index].disabled === true
   const base: Record<string, string> = {
     color: disabled
-      ? (theme.colorDisabled || '#C4CAD5')
+      ? (theme.colorDisabled || '#CBD4E0')
       : (active ? (props.activeColor || theme.colorPrimary) : (props.inactiveColor || theme.colorTextSecondary)),
     fontSize: '30rpx',
     fontWeight: active && !disabled ? '600' : '400',

@@ -1,5 +1,5 @@
 <template>
-  <u-popup :show="show" position="bottom" :round="true" bg-color="#DEE2E9" :close-on-click-overlay="closeOnClickOverlay" :safe-area-inset-bottom="true" @update:show="onUpdate">
+  <u-popup :show="show" position="bottom" :round="true" bg-color="#E3E8EE" :close-on-click-overlay="closeOnClickOverlay" :safe-area-inset-bottom="true" @update:show="onUpdate">
     <view class="u-keyboard">
       <view v-if="tooltip" class="u-keyboard__tool">
         <text class="u-keyboard__cancel" :style="tipStyle" @click="onCancel">{{ cancelText }}</text>
@@ -151,14 +151,14 @@ const carKeyStyle = computed(() => ({
   width: '64rpx',
   height: '80rpx',
   borderRadius: '8rpx',
-  boxShadow: '0 2rpx 0 #9BA3B2'
+  boxShadow: '0 2rpx 0 #9AA6B5'
 }))
 const carSideStyle = computed(() => ({
-  backgroundColor: '#C4CAD5',
+  backgroundColor: '#CBD4E0',
   width: '134rpx',
   height: '80rpx',
   borderRadius: '8rpx',
-  boxShadow: '0 2rpx 0 #9BA3B2',
+  boxShadow: '0 2rpx 0 #9AA6B5',
   flexDirection: 'row',
   alignItems: 'center',
   justifyContent: 'center'
@@ -191,11 +191,11 @@ const langStyle = (eng: boolean) => {
 const keyWrapStyle = (key: string) => {
   const gray = key === 'del' || key === 'X'
   const style: Record<string, string> = {
-    backgroundColor: gray ? '#C4CAD5' : '#ffffff',
+    backgroundColor: gray ? '#CBD4E0' : '#ffffff',
     width: '31%',
     height: '90rpx',
     borderRadius: '8rpx',
-    boxShadow: '0 4rpx 0 #9BA3B2'
+    boxShadow: '0 4rpx 0 #9AA6B5'
   }
   if (key === '') {
     style.backgroundColor = 'transparent'

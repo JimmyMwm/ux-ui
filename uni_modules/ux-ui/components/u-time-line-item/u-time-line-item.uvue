@@ -47,7 +47,7 @@ const timeStyle = computed(() => ({ color: theme.colorTips, fontSize: '26rpx', m
   width: 1px;
   flex: 1;
   margin-top: 12rpx;
-  background-color: var(--color-border, #DEE2E9);
+  background-color: var(--color-border, #E3E8EE);
 }
 .u-time-line-item__body {
   flex: 1;

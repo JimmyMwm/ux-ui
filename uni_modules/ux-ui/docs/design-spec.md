@@ -26,18 +26,18 @@
 
 | Step | Brand（品牌） | Neutral（中性） | Success | Warning | Danger | Info |
 | --- | --- | --- | --- | --- | --- | --- |
-| 25 | `#F7F9FE` | `#FCFCFD` | `#F7FDF9` | `#FFFCF5` | `#FFF9F8` | `#F4FCFE` |
-| 50 | `#F2F6FD` | `#F7F8FA` | `#EFFAF3` | `#FFF8EC` | `#FEF4F3` | `#E7F8FD` |
-| 100 | `#E5EDFB` | `#EFF1F5` | `#DCF4E4` | `#FEEED3` | `#FDE5E3` | `#D0F1FA` |
-| 200 | `#CCDCF8` | `#DEE2E9` | `#B7E7C8` | `#FBDDA6` | `#FAC9C6` | `#A6E4F5` |
-| 300 | `#A6C2F1` | `#C4CAD5` | `#86D3A4` | `#F5C467` | `#F2A19C` | `#6FD0EC` |
-| 400 | `#75A0E7` | `#9BA3B2` | `#4CB87A` | `#EAA42B` | `#E4716B` | `#35B5DB` |
-| 500 | `#477FDD` | `#6E7686` | `#1E9A5B` | `#D18708` | `#D64A46` | `#1296BD` |
-| 600 | `#2A63D4` | `#555D6C` | `#0E7A47` | `#B45B00` | `#C9353A` | `#0E7490` |
-| 700 | `#2150AF` | `#3E4552` | `#0B6139` | `#8F4700` | `#A6252C` | `#0C5D74` |
-| 800 | `#1A408A` | `#282E39` | `#084A2C` | `#6B3500` | `#7D1B22` | `#0A4A5D` |
-| 900 | `#142F65` | `#181C25` | `#06351F` | `#472300` | `#551217` | `#083A49` |
-| 950 | `#0B1B3C` | `#0B0E14` | `#031F12` | `#241100` | `#2C090C` | `#04232D` |
+| 25 | `#F7F9FE` | `#FBFCFE` | `#F7FDF9` | `#FFFCF5` | `#FFF9F8` | `#F4FCFE` |
+| 50 | `#F2F6FD` | `#F6F9FC` | `#EFFAF3` | `#FFF8EC` | `#FEF4F3` | `#E7F8FD` |
+| 100 | `#E5EDFB` | `#EEF2F7` | `#DCF4E4` | `#FEEED3` | `#FDE5E3` | `#D0F1FA` |
+| 200 | `#CCDCF8` | `#E3E8EE` | `#B7E7C8` | `#FBDDA6` | `#FAC9C6` | `#A6E4F5` |
+| 300 | `#A6C2F1` | `#CBD4E0` | `#86D3A4` | `#F5C467` | `#F2A19C` | `#6FD0EC` |
+| 400 | `#75A0E7` | `#9AA6B5` | `#4CB87A` | `#EAA42B` | `#E4716B` | `#35B5DB` |
+| 500 | `#477FDD` | `#66717F` | `#1E9A5B` | `#D18708` | `#D64A46` | `#1296BD` |
+| 600 | `#2A63D4` | `#505C6B` | `#0E7A47` | `#B45B00` | `#C9353A` | `#0E7490` |
+| 700 | `#2150AF` | `#3A4552` | `#0B6139` | `#8F4700` | `#A6252C` | `#0C5D74` |
+| 800 | `#1A408A` | `#232A33` | `#084A2C` | `#6B3500` | `#7D1B22` | `#0A4A5D` |
+| 900 | `#142F65` | `#131820` | `#06351F` | `#472300` | `#551217` | `#083A49` |
+| 950 | `#0B1B3C` | `#08090A` | `#031F12` | `#241100` | `#2C090C` | `#04232D` |
 
 **品牌主色 `#2A63D4`（brand-600）**，白字对比度 5.48:1；链接文字优先用 brand-700 `#2150AF`（7.4:1）。
 
@@ -46,14 +46,14 @@
 | Token | 值 | 用于 | 对比度 |
 | --- | --- | --- | --- |
 | `--color-bg-canvas` | `#FFFFFF` | 页面底色 | — |
-| `--color-bg-subtle` | `#F7F8FA` | 分区、侧栏、表头 | — |
-| `--color-bg-muted` | `#EFF1F5` | 按下态、代码块底、输入框内衬 | — |
-| `--color-border` | `#DEE2E9` | 默认分隔线、输入框描边 | 1.31（装饰） |
-| `--color-border-strong` | `#C4CAD5` | hover 边框、强调分割 | 1.77（装饰） |
-| `--color-text-primary` | `#181C25` | 标题、正文 | 17.0（AAA） |
-| `--color-text-secondary` | `#555D6C` | 次要说明、表单标签 | 6.63（AA） |
-| `--color-text-muted` | `#6E7686` | 时间戳、占位符、辅助元信息 | 4.56（AA） |
-| `--color-text-disabled` | `#C4CAD5` | 禁用态文本 | 1.65（仅禁用） |
+| `--color-bg-subtle` | `#F6F9FC` | 分区、侧栏、表头 | — |
+| `--color-bg-muted` | `#EEF2F7` | 按下态、代码块底、输入框内衬 | — |
+| `--color-border` | `#E3E8EE` | 默认分隔线、输入框描边 | 1.15（装饰） |
+| `--color-border-strong` | `#CBD4E0` | hover 边框、强调分割 | 1.60（装饰） |
+| `--color-text-primary` | `#131820` | 标题、正文 | 17.0（AAA） |
+| `--color-text-secondary` | `#505C6B` | 次要说明、表单标签 | 6.7（AA） |
+| `--color-text-muted` | `#66717F` | 时间戳、占位符、辅助元信息 | 4.8（AA） |
+| `--color-text-disabled` | `#CBD4E0` | 禁用态文本 | 1.60（仅禁用） |
 | `--color-primary` | `#2A63D4` | 主按钮、选中态、链接 | 5.48（AA） |
 | `--color-primary-hover` | `#2150AF` | hover / pressed | 7.40（AAA） |
 | `--color-primary-active` | `#1A408A` | 按下 | 9.80（AAA） |
@@ -66,16 +66,16 @@
 
 | Token | 值 | 对比度 |
 | --- | --- | --- |
-| `--color-bg-canvas` | `#0B0E14` | — |
-| `--color-bg-surface` | `#12161F` | — |
-| `--color-bg-subtle` | `#181C25` | — |
-| `--color-bg-muted` | `#232A37` | — |
-| `--color-border` | `#2A3140` | 1.46（装饰） |
-| `--color-border-strong` | `#3B4354` | 2.04（装饰） |
-| `--color-text-primary` | `#F5F7FA` | 18.02（AAA） |
-| `--color-text-secondary` | `#C0C6D1` | 11.25（AAA） |
-| `--color-text-muted` | `#8E96A5` | 6.49（AA） |
-| `--color-text-disabled` | `#4E5665` | 2.61（仅禁用） |
+| `--color-bg-canvas` | `#08090A` | — |
+| `--color-bg-surface` | `#141517` | — |
+| `--color-bg-subtle` | `#1A1C1F` | — |
+| `--color-bg-muted` | `#232528` | — |
+| `--color-border` | `#262728` | 1.50（装饰） |
+| `--color-border-strong` | `#35373B` | 2.10（装饰） |
+| `--color-text-primary` | `#F2F3F5` | 18.0（AAA） |
+| `--color-text-secondary` | `#B7BCC4` | 10.6（AAA） |
+| `--color-text-muted` | `#8A9098` | 5.9（AA） |
+| `--color-text-disabled` | `#4A4F57` | 2.25（仅禁用） |
 | `--color-primary` | `#75A0E7` | 7.31（AA，文字/图标/链接） |
 | `--color-primary-solid` | `#75A0E7` 底 + `#0B1B3C` 字 | 6.45（AA） |
 | `--color-primary-hover` | `#A6C2F1` 底 + `#0B1B3C` 字 | 9.40（AAA） |
@@ -225,12 +225,12 @@
 | 组件 | 关键取值 |
 | --- | --- |
 | **Button primary** | 高 32px（sm 28 / lg 40），内距 `0 12px`，`radius-sm`，`text-body-strong` 500，底 `#2A63D4`，hover `#2150AF`，active `#1A408A`，字 `#FFFFFF` |
-| **Button secondary** | 透明底 + `border #DEE2E9` + 字 `#181C25`，hover 底 `#F7F8FA` |
-| **Input** | 高 32px，`radius-sm`，底 `#FFFFFF`，边框 `#DEE2E9`，hover 边框 `#C4CAD5`，focus 边框 `#2A63D4` + 2px 环 `#477FDD`，占位符 `#6E7686` |
-| **Card** | 底 `#FFFFFF`，边框 `#DEE2E9`，`radius-lg`，内距 16px，`shadow-sm`，标题 `text-h5`/600，正文 `text-body`/400 |
+| **Button secondary** | 透明底 + `border #E3E8EE` + 字 `#131820`，hover 底 `#F6F9FC` |
+| **Input** | 高 32px，`radius-sm`，底 `#FFFFFF`，边框 `#E3E8EE`，hover 边框 `#CBD4E0`，focus 边框 `#2A63D4` + 2px 环 `#477FDD`，占位符 `#66717F` |
+| **Card** | 底 `#FFFFFF`，边框 `#E3E8EE`，`radius-lg`，内距 16px，`shadow-sm`，标题 `text-h5`/600，正文 `text-body`/400 |
 | **Badge / Tag** | 高 20px，`radius-xs`，`text-caption` 500，底 `#F2F6FD` 字 `#2150AF`（对比 7.40） |
-| **Table** | 表头 `text-sm` 500 字 `#555D6C` 底 `#F7F8FA`，单元格 `text-sm` 400 字 `#181C25`，行 hover `#F7F8FA`，分隔线 `#DEE2E9` |
-| **Code block** | 底 `#0B0E14`，字 `#EFF1F5`，`text-code` mono，`radius-md`，内距 16px；行内代码用底 `#EFF1F5` 字 `#181C25`，`radius-xs`，内距 `0 4px` |
+| **Table** | 表头 `text-sm` 500 字 `#505C6B` 底 `#F6F9FC`，单元格 `text-sm` 400 字 `#131820`，行 hover `#F6F9FC`，分隔线 `#E3E8EE` |
+| **Code block** | 底 `#08090A`，字 `#EEF2F7`，`text-code` mono，`radius-md`，内距 16px；行内代码用底 `#EEF2F7` 字 `#131820`，`radius-xs`，内距 `0 4px` |
 | **Toast** | `radius-lg`，`shadow-lg`，左侧 3px 语义色条，正文 `text-body`，标题 `text-body-strong` 600 |
 
 ---

@@ -87,7 +87,7 @@ const boxStyle = computed(() => {
     style.borderStyle = 'solid'
     style.borderColor = typeBorderColor(toastType.value)
   } else {
-    style.backgroundColor = '#181C25'
+    style.backgroundColor = '#131820'
     style.borderWidth = '0'
   }
   return style

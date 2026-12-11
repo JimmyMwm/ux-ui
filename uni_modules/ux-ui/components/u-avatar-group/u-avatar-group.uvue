@@ -81,10 +81,10 @@ const onClick = (index: number) => emit('click', index)
 .u-avatar-group__more {
   align-items: center;
   justify-content: center;
-  background-color: var(--color-bg-muted, #EFF1F5);
+  background-color: var(--color-bg-muted, #EEF2F7);
 }
 .u-avatar-group__more-text {
-  color: var(--color-text-secondary, #555D6C);
+  color: var(--color-text-secondary, #505C6B);
   font-weight: 600;
 }
 </style>
