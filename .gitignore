@@ -7,3 +7,8 @@ _archive/
 .hbuilderx/
 .env.local
 *.local
+
+# npm 打包目录内的生成物
+npm/node_modules/
+npm/uni_modules/
+npm/*.tgz

@@ -37,7 +37,15 @@
 
 适用于 **uni-app x + 蒸汽模式**（建议 HBuilderX 5.21+）。
 
-**1. 拷贝组件库**
+### 方式一：npm 安装（推荐）
+
+```bash
+npm install ux-ui
+```
+
+安装后组件会自动同步到项目的 `uni_modules/ux-ui`，随后直接跳到下方第 2 步。
+
+### 方式二：拷贝 uni_modules
 
 把 `uni_modules/ux-ui` 复制到目标项目的 `uni_modules/` 下。
 

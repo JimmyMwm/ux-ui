@@ -1,0 +1,36 @@
+{
+  "name": "ux-ui",
+  "version": "1.6.48",
+  "description": "面向 uni-app x 蒸汽模式的自研 UI 组件库，104 个组件，零第三方依赖。安装后自动同步到 uni_modules。",
+  "keywords": [
+    "uni-app x",
+    "uni-app",
+    "uvue",
+    "vapor",
+    "ui",
+    "components",
+    "ux-ui"
+  ],
+  "license": "MIT",
+  "author": "JimmyMwm",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JimmyMwm/ux-ui.git"
+  },
+  "homepage": "https://jimmymwm.github.io/ux-ui/",
+  "bugs": {
+    "url": "https://github.com/JimmyMwm/ux-ui/issues"
+  },
+  "engines": {
+    "node": ">=16"
+  },
+  "files": [
+    "uni_modules",
+    "scripts/install.mjs",
+    "README.md"
+  ],
+  "scripts": {
+    "prepack": "node scripts/prepare.mjs",
+    "postinstall": "node scripts/install.mjs"
+  }
+}
