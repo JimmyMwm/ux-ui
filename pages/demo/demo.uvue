@@ -8,6 +8,9 @@
       <view class="section">
         <text class="cat-title">基础</text>
         <text class="section-title">Color 色板（theme）</text>
+        <view class="preset-switch">
+          <u-subsection :list="presetTabs" :current="presetIndex" @change="onPresetChange"></u-subsection>
+        </view>
         <view class="card">
           <view class="row wrap">
             <view v-for="(item, index) in colorSwatches" :key="index" class="swatch">
@@ -816,6 +819,34 @@ function onSelectPreset(name: any) {
   showToast({ title: '已切换配色预设', type: 'success' })
 }
 
+/** 色板区域的分段切换：四个预设名 */
+const presetTabs = computed(() => {
+  const arr: string[] = []
+  for (let i = 0; i < presetList.length; i++) arr.push(presetList[i].label)
+  return arr
+})
+
+const presetIndex = computed(() => {
+  for (let i = 0; i < presetList.length; i++) {
+    if (presetList[i].name === currentPreset.value) return i
+  }
+  return 0
+})
+
+function onPresetChange(e: any) {
+  // u-subsection 的 change 事件直接回传索引
+  let idx = 0
+  if (typeof e === 'number') {
+    idx = e as number
+  } else if (e != null && e.index != null) {
+    idx = e.index
+  }
+  if (idx < 0 || idx >= presetList.length) return
+  const p = presetList[idx]
+  setThemePreset(p.name)
+  currentPreset.value = p.name
+}
+
 const formRef = ref<any>(null)
 const tab = ref('home')
 const scrollTop = ref(0)
@@ -1442,6 +1473,11 @@ const onFabTrigger = (_open: boolean) => {}
   font-size: 26rpx;
   margin-bottom: 16rpx;
   padding-left: 8rpx;
+}
+.preset-switch {
+  padding-left: 8rpx;
+  padding-right: 8rpx;
+  padding-bottom: 16rpx;
 }
 .card {
   background-color: var(--color-bg-surface, #ffffff);
