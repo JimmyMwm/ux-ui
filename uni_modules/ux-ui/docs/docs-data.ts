@@ -3916,6 +3916,72 @@ export const DOC_GROUPS: DocGroup[] = [
         notes: "评分默认用星标；推荐指数示范了 Rate 的自定义图标。标签可用 u-tag 做多选。图片请在实际上传成功后再写入 fileList。",
         sections: [
         ]
+      },
+      {
+        id: "example-login",
+        name: "登录",
+        group: "示例界面",
+        title: "实战：登录 / 验证码",
+        desc: "完整的手机号登录页：欢迎标题、验证码与密码两种登录方式切换、协议勾选，以及可点击的《用户协议》《隐私政策》。验证码用 u-code，提示用 u-feedback。完整页面见 /pages/login/login。",
+        usage: "<template>\n  <view class=\"page\">\n    <text class=\"title\">欢迎回来</text>\n    <text class=\"sub\">使用手机号登录</text>\n    <u-subsection :list=\"['验证码登录', '密码登录']\" v-model:current=\"mode\" mode=\"button\"></u-subsection>\n    <u-input v-model=\"phone\" type=\"number\" placeholder=\"请输入手机号\" :maxlength=\"11\" :clearable=\"true\"></u-input>\n    <view class=\"code-row\">\n      <u-input v-if=\"mode === 0\" v-model=\"code\" type=\"number\" placeholder=\"验证码\" :maxlength=\"6\" :border=\"false\"></u-input>\n      <u-input v-else v-model=\"password\" placeholder=\"请输入密码\" :password=\"true\" :border=\"false\"></u-input>\n      <u-code v-if=\"mode === 0\" ref=\"codeRef\" :seconds=\"60\" :auto-start=\"false\" start-text=\"获取验证码\" @click=\"onSend\"></u-code>\n    </view>\n    <u-checkbox-group v-model=\"agree\">\n      <u-checkbox name=\"ok\"></u-checkbox>\n    </u-checkbox-group>\n    <text>我已阅读并同意《用户协议》和《隐私政策》</text>\n    <u-button text=\"登录\" type=\"primary\" :block=\"true\" shape=\"circle\" @click=\"onLogin\"></u-button>\n    <u-feedback></u-feedback>\n  </view>\n</template>\n\n<script setup lang=\"ts\">\nimport { showToast } from '@/uni_modules/ux-ui/index.ts'\nconst mode = ref(0)\nconst phone = ref('')\nconst code = ref('')\nconst password = ref('')\nconst agree = ref<string[]>([])\nconst codeRef = ref<any>(null)\nconst onSend = () => {\n  if (phone.value.length !== 11) return showToast({ title: '请先填写手机号', type: 'error' })\n  if (codeRef.value != null) codeRef.value.start()\n  showToast({ title: '验证码已发送', type: 'success' })\n}\nconst onLogin = () => {\n  if (phone.value.length !== 11) return showToast({ title: '请填写正确手机号', type: 'error' })\n  if (agree.value.length === 0) return showToast({ title: '请先同意用户协议', type: 'error' })\n  showToast({ title: '登录成功', type: 'success' })\n}\n</script>",
+        notes: "发码前设 autoStart 为 false，校验通过后再 start()，失败调 reset()。密码登录只是分支，可按业务删掉。实际项目把 onLogin 换成登录接口，成功后存 token 并跳转。",
+        sections: [
+        ]
+      },
+      {
+        id: "example-register",
+        name: "注册",
+        group: "示例界面",
+        title: "实战：注册账号",
+        desc: "姓名、性别、手机号和协议勾选的注册表单，调用 ref.validate() 校验后再提交。性别用 u-action-sheet 选择。完整页面见 /pages/register/register。",
+        usage: "<template>\n  <view class=\"page\">\n    <text class=\"title\">创建账号</text>\n    <text class=\"sub\">填写姓名、性别和手机号，即可开始使用</text>\n    <u-form ref=\"formRef\" :model=\"model\" :rules=\"rules\" label-width=\"160\">\n      <u-form-item label=\"姓名\" prop=\"name\" :required=\"true\">\n        <u-input v-model=\"model.name\" placeholder=\"请输入真实姓名\" :border=\"false\" :maxlength=\"20\"></u-input>\n      </u-form-item>\n      <u-form-item label=\"性别\" prop=\"gender\" :required=\"true\">\n        <view class=\"cell-pick\" @click=\"genderShow = true\">\n          <text>{{ model.gender !== '' ? model.gender : '请选择性别' }}</text>\n        </view>\n      </u-form-item>\n      <u-form-item label=\"手机号\" prop=\"phone\" :required=\"true\">\n        <u-input v-model=\"model.phone\" type=\"number\" placeholder=\"请输入11位手机号\" :border=\"false\" :maxlength=\"11\"></u-input>\n      </u-form-item>\n      <u-form-item prop=\"agree\" :border-bottom=\"false\">\n        <u-checkbox-group v-model=\"model.agree\">\n          <u-checkbox name=\"ok\"></u-checkbox>\n        </u-checkbox-group>\n        <text>我已阅读并同意《用户协议》和《隐私政策》</text>\n      </u-form-item>\n    </u-form>\n    <u-button text=\"注册\" type=\"primary\" :block=\"true\" shape=\"circle\" @click=\"onSubmit\"></u-button>\n    <u-action-sheet v-model:show=\"genderShow\" title=\"请选择性别\" :actions=\"[{ name: '男' }, { name: '女' }]\" cancel-text=\"取消\" @select=\"onGender\"></u-action-sheet>\n    <u-feedback></u-feedback>\n  </view>\n</template>\n\n<script setup lang=\"ts\">\nimport { showToast } from '@/uni_modules/ux-ui/index.ts'\nconst formRef = ref<any>(null)\nconst genderShow = ref(false)\nconst model = reactive({ name: '', gender: '', phone: '', agree: [] as string[] })\nconst rules = {\n  name: [{ required: true, message: '请输入姓名', trigger: ['blur', 'submit'] }],\n  gender: [{ required: true, message: '请选择性别', trigger: ['change', 'submit'] }],\n  phone: [\n    { required: true, message: '请输入手机号', trigger: ['blur', 'submit'] },\n    { type: 'mobile', message: '请输入正确的11位手机号', trigger: ['blur', 'submit'] }\n  ],\n  agree: [{ type: 'array', min: 1, message: '请阅读并同意协议', trigger: ['change', 'submit'] }]\n}\nconst onGender = (e: any) => { model.gender = e != null ? String(e.name) : '' }\nconst onSubmit = () => {\n  formRef.value.validate()\n    .then(() => showToast({ title: '注册成功', type: 'success' }))\n    .catch(() => showToast({ title: '请完善注册信息', type: 'error' }))\n}\n</script>",
+        notes: "这是完整注册页的表单主体。预览可直接操作，提交只做校验不会真正写入服务器。协议勾选用 checkbox 的 array 规则，min: 1 表示至少选中一项。",
+        sections: [
+        ]
+      },
+      {
+        id: "example-profile",
+        name: "个人中心",
+        group: "示例界面",
+        title: "实战：个人中心",
+        desc: "头像、昵称、手机号、性别等资料展示与编辑，配合 u-avatar、u-cell 与底部操作按钮。完整页面见 /pages/profile/profile。",
+        usage: "<template>\n  <view class=\"page\">\n    <view class=\"header\">\n      <u-avatar :src=\"user.avatar\" size=\"128\"></u-avatar>\n      <text class=\"name\">{{ user.nickname }}</text>\n    </view>\n    <u-cell-group>\n      <u-cell title=\"手机号\" :value=\"user.phone\" :is-link=\"true\" @click=\"onEdit('phone')\"></u-cell>\n      <u-cell title=\"性别\" :value=\"user.gender\" :is-link=\"true\" @click=\"onEdit('gender')\"></u-cell>\n      <u-cell title=\"收货地址\" value=\"管理\" :is-link=\"true\" @click=\"onAddress\"></u-cell>\n    </u-cell-group>\n    <u-button text=\"退出登录\" type=\"error\" :plain=\"true\" :block=\"true\" @click=\"onLogout\"></u-button>\n    <u-feedback></u-feedback>\n  </view>\n</template>",
+        notes: "头像建议先上传拿到 URL 再写入 u-avatar 的 src。退出登录用 error 镂空按钮，避免和主操作抢视觉。",
+        sections: [
+        ]
+      },
+      {
+        id: "example-form",
+        name: "表单综合",
+        group: "示例界面",
+        title: "实战：表单综合",
+        desc: "把输入框、选择器、开关、单选、多选、日期和文本域组合在一张完整表单里，统一用 u-form 校验与提交。完整页面见 /pages/form/form。",
+        usage: "<template>\n  <view class=\"page\">\n    <u-form ref=\"formRef\" :model=\"model\" :rules=\"rules\" label-width=\"180\">\n      <u-form-item label=\"姓名\" prop=\"name\" :required=\"true\">\n        <u-input v-model=\"model.name\" placeholder=\"请输入姓名\" :border=\"false\"></u-input>\n      </u-form-item>\n      <u-form-item label=\"生日\" prop=\"birthday\" :required=\"true\">\n        <view class=\"cell-pick\" @click=\"dateShow = true\">\n          <text>{{ model.birthday !== '' ? model.birthday : '请选择日期' }}</text>\n        </view>\n      </u-form-item>\n      <u-form-item label=\"所在城市\" prop=\"city\" :required=\"true\">\n        <u-picker :show=\"cityShow\" :columns=\"cityColumns\" @confirm=\"onCity\" @cancel=\"cityShow = false\"></u-picker>\n      </u-form-item>\n      <u-form-item label=\"接收通知\" prop=\"notify\">\n        <u-switch v-model=\"model.notify\"></u-switch>\n      </u-form-item>\n      <u-form-item label=\"备注\" prop=\"remark\" :border-bottom=\"false\">\n        <u-textarea v-model=\"model.remark\" placeholder=\"补充说明\" :count=\"true\" :maxlength=\"200\"></u-textarea>\n      </u-form-item>\n    </u-form>\n    <u-button text=\"提交\" type=\"primary\" :block=\"true\" @click=\"onSubmit\"></u-button>\n    <u-feedback></u-feedback>\n  </view>\n</template>",
+        notes: "同一张表里混用多种控件时，统一在 u-form 上挂 model 和 rules，控件的值直接绑到 model 字段，校验错误会自动落到对应 u-form-item 上。",
+        sections: [
+        ]
+      },
+      {
+        id: "example-address",
+        name: "地址管理",
+        group: "示例界面",
+        title: "实战：收货地址",
+        desc: "地址列表、默认地址标记、新增与编辑地址表单，含省市区选择与详细地址。完整页面见 /pages/address/address。",
+        usage: "<template>\n  <view class=\"page\">\n    <u-cell-group>\n      <u-cell v-for=\"(item, index) in list\" :key=\"index\" :title=\"item.name + ' ' + item.phone\" :label=\"item.detail\" :is-link=\"true\" @click=\"onEdit(index)\">\n        <u-tag v-if=\"item.isDefault\" text=\"默认\" type=\"primary\" size=\"mini\"></u-tag>\n      </u-cell>\n    </u-cell-group>\n    <u-button text=\"新增地址\" type=\"primary\" :block=\"true\" @click=\"onAdd\"></u-button>\n    <u-popup :show=\"show\" mode=\"bottom\" round @close=\"show = false\">\n      <u-form ref=\"formRef\" :model=\"model\" :rules=\"rules\" label-width=\"160\">\n        <u-form-item label=\"收货人\" prop=\"name\" :required=\"true\">\n          <u-input v-model=\"model.name\" placeholder=\"请输入收货人\" :border=\"false\"></u-input>\n        </u-form-item>\n        <u-form-item label=\"手机号\" prop=\"phone\" :required=\"true\">\n          <u-input v-model=\"model.phone\" type=\"number\" placeholder=\"请输入手机号\" :border=\"false\" :maxlength=\"11\"></u-input>\n        </u-form-item>\n        <u-form-item label=\"详细地址\" prop=\"detail\" :required=\"true\" :border-bottom=\"false\">\n          <u-textarea v-model=\"model.detail\" placeholder=\"街道、门牌号\" :maxlength=\"100\"></u-textarea>\n        </u-form-item>\n      </u-form>\n      <u-button text=\"保存\" type=\"primary\" :block=\"true\" @click=\"onSave\"></u-button>\n    </u-popup>\n    <u-feedback></u-feedback>\n  </view>\n</template>",
+        notes: "新增和编辑复用同一个弹层表单，用编辑索引区分。默认地址建议在数据层保证唯一，切换时把其他项的 isDefault 置 false。",
+        sections: [
+        ]
+      },
+      {
+        id: "example-feedback",
+        name: "意见反馈",
+        group: "示例界面",
+        title: "实战：意见反馈",
+        desc: "问题类型选择、反馈内容、联系方式与图片上传的完整反馈表单，带字数统计与提交校验。完整页面见 /pages/feedback/feedback。",
+        usage: "<template>\n  <view class=\"page\">\n    <u-form ref=\"formRef\" :model=\"model\" :rules=\"rules\" label-width=\"180\">\n      <u-form-item label=\"问题类型\" prop=\"type\" :required=\"true\">\n        <u-radio-group v-model=\"model.type\" placement=\"row\">\n          <u-radio name=\"bug\" label=\"功能异常\"></u-radio>\n          <u-radio name=\"advice\" label=\"改进建议\"></u-radio>\n          <u-radio name=\"other\" label=\"其他\"></u-radio>\n        </u-radio-group>\n      </u-form-item>\n      <u-form-item label=\"问题描述\" prop=\"content\" :required=\"true\">\n        <u-textarea v-model=\"model.content\" placeholder=\"请描述遇到的问题，越详细越好\" :count=\"true\" :maxlength=\"300\"></u-textarea>\n      </u-form-item>\n      <u-form-item label=\"上传截图\" prop=\"files\">\n        <u-upload :file-list=\"model.files\" :max-count=\"3\" @after-read=\"onRead\"></u-upload>\n      </u-form-item>\n      <u-form-item label=\"联系方式\" prop=\"contact\" :border-bottom=\"false\">\n        <u-input v-model=\"model.contact\" placeholder=\"手机号或邮箱，方便我们回复你\"></u-input>\n      </u-form-item>\n    </u-form>\n    <u-button text=\"提交反馈\" type=\"primary\" :block=\"true\" @click=\"onSubmit\"></u-button>\n    <u-feedback></u-feedback>\n  </view>\n</template>",
+        notes: "图片先上传拿到链接再写入 file-list，避免提交时还在上传中。联系方式设为选填，降低用户填写成本。",
+        sections: [
+        ]
       }
     ]
   },
