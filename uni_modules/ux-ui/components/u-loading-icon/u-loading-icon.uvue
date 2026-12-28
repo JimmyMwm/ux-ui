@@ -47,7 +47,7 @@ const wrapClass = computed(() => props.vertical ? 'u-loading-icon--vertical' : '
 const spinnerStyle = computed(() => {
   const s = sizePx.value + 'px'
   const c = props.color || theme.colorPlaceholder
-  const inactive = props.inactiveColor || (c === '#ffffff' || c === '#fff' ? 'rgba(255,255,255,0.35)' : '#E3E8EE')
+  const inactive = props.inactiveColor || (c === '#ffffff' || c === '#fff' ? 'rgba(255,255,255,0.35)' : theme.colorBorder)
   const mode = props.mode === 'spinner' || props.mode === 'semicircle' ? props.mode : 'circle'
   const base: Record<string, string> = {
     width: s,

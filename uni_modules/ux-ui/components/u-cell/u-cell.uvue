@@ -1,5 +1,13 @@
 <template>
-  <view class="u-cell" :class="cellClass" :style="cellStyle" @click="onClick">
+  <view
+    class="u-cell"
+    :class="cellClass"
+    :style="cellStyle"
+    @click="onClick"
+    @touchstart="onTouchStart"
+    @touchend="onTouchEnd"
+    @touchcancel="onTouchEnd"
+  >
     <slot name="icon">
       <view v-if="icon" class="u-cell__icon">
         <text class="u-cell__icon-text" :style="iconStyle">{{ iconGlyph(icon) }}</text>
@@ -29,7 +37,7 @@
 </template>
 
 <script setup lang="ts">
-import { theme } from '../../libs/theme'
+import { theme, themeTokens } from '../../libs/theme'
 import { cls, iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
 
 defineOptions({
@@ -60,6 +68,7 @@ const emit = defineEmits(['click'])
 
 const pressed = ref(false)
 const isLarge = computed(() => props.size === 'large')
+const isInteractive = computed(() => !props.disabled && (props.clickable || props.isLink || props.url !== ''))
 
 const cellClass = computed(() => cls(
   props.border ? 'u-cell--border' : '',
@@ -70,7 +79,7 @@ const cellClass = computed(() => cls(
 
 const cellStyle = computed(() => {
   return {
-    backgroundColor: pressed.value ? theme.colorDisabledBg : theme.colorBgWhite,
+    backgroundColor: pressed.value ? themeTokens['color-bg-subtle'] : theme.colorBgWhite,
     opacity: props.disabled ? 0.5 : 1,
     alignItems: props.center ? 'center' : 'center'
   }
@@ -138,6 +147,15 @@ const arrowStyle = computed(() => {
   }
 })
 
+const onTouchStart = () => {
+  if (!isInteractive.value) return
+  pressed.value = true
+}
+
+const onTouchEnd = () => {
+  pressed.value = false
+}
+
 const navigate = () => {
   if (props.url === '') return
   const url = props.url
@@ -152,10 +170,6 @@ const onClick = (e: any) => {
   if (props.disabled) return
   if (props.stop && e != null && typeof e.stopPropagation === 'function') {
     e.stopPropagation()
-  }
-  if (props.clickable || props.isLink) {
-    pressed.value = true
-    setTimeout(() => { pressed.value = false }, 120)
   }
   emit('click', props.name)
   if (props.isLink && props.url !== '') navigate()

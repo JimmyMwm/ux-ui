@@ -30,7 +30,7 @@
 
 <script setup lang="ts">
 import UIndexAnchor from '../u-index-anchor/u-index-anchor.uvue'
-import { theme } from '../../libs/theme'
+import { theme, onFillText } from '../../libs/theme'
 
 const props = defineProps({
   list: { type: Array, default: () => [] },
@@ -108,7 +108,7 @@ const letterWrapStyle = (letter: string) => {
 const letterTextStyle = (letter: string) => {
   const active = letter === activeLetter.value
   return {
-    color: active ? '#ffffff' : (props.inactiveColor || theme.colorTextSecondary),
+    color: active ? onFillText('primary') : (props.inactiveColor || theme.colorTextSecondary),
     fontSize: '24rpx',
     lineHeight: '24rpx',
     textAlign: 'center'
@@ -186,7 +186,7 @@ provide('uIndexList', { prefix: 'u-index-' })
   font-size: 56rpx;
   line-height: 56rpx;
   font-weight: bold;
-  color: #ffffff;
+  color: var(--color-on-primary, var(--ux-color-on-primary));
   transform: rotate(45deg);
   text-align: center;
 }

@@ -383,7 +383,7 @@ const mergedTextStyle = (index: number) => {
   const disabled = items.value[index] != null && items.value[index].disabled === true
   const base: Record<string, string> = {
     color: disabled
-      ? (theme.colorDisabled || '#CBD4E0')
+      ? theme.colorDisabled
       : (active ? (props.activeColor || theme.colorPrimary) : (props.inactiveColor || theme.colorTextSecondary)),
     fontSize: '30rpx',
     fontWeight: active && !disabled ? '600' : '400',
@@ -506,7 +506,7 @@ const onLongPress = (index: number) => {
   justify-content: center;
 }
 .u-tabs__badge-text {
-  color: #ffffff;
+  color: var(--color-on-danger, var(--ux-color-on-primary));
   font-size: 18rpx;
   line-height: 28rpx;
 }

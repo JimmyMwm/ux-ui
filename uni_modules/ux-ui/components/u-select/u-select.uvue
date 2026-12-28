@@ -1,6 +1,13 @@
 <template>
   <view class="u-select">
-    <view class="u-select__trigger" :style="triggerStyle" @click="open">
+    <view
+      class="u-select__trigger"
+      :style="triggerStyle"
+      @click="open"
+      @touchstart="onTouchStart"
+      @touchend="onTouchEnd"
+      @touchcancel="onTouchEnd"
+    >
       <text class="u-select__text" :style="valueStyle">{{ display }}</text>
       <text class="u-select__arrow" :style="arrowStyle">{{ iconGlyph('arrow') }}</text>
     </view>
@@ -25,7 +32,7 @@
 <script setup lang="ts">
 import { iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
 import UPicker from '../u-picker/u-picker.uvue'
-import { theme } from '../../libs/theme'
+import { theme, themeTokens } from '../../libs/theme'
 import type { FormItemHook } from '../../libs/types'
 
 const props = defineProps({
@@ -48,6 +55,8 @@ const emit = defineEmits(['update:modelValue', 'confirm', 'cancel'])
 const formItem = inject<FormItemHook | null>('uFormItem', null)
 const formError = inject<any>('uFormItemError', null)
 const innerShow = ref(false)
+const pressed = ref(false)
+
 const isError = computed(() => {
   if (props.error) return true
   if (formError != null && formError.value != null && String(formError.value) !== '') return true
@@ -64,23 +73,76 @@ const pickerValue = computed(() => {
   if (v === '' || v == null) return []
   return [v]
 })
+
+const getItemLabel = (it: any): string => {
+  if (it == null) return ''
+  if (typeof it !== 'object') return String(it)
+  const k = props.keyName || 'text'
+  if (it[k] != null) return String(it[k])
+  if (it.text != null) return String(it.text)
+  if (it.label != null) return String(it.label)
+  if (it.name != null) return String(it.name)
+  const vk = props.valueName || 'value'
+  if (it[vk] != null) return String(it[vk])
+  if (it.value != null) return String(it.value)
+  return ''
+}
+
+const getItemValue = (it: any): any => {
+  if (it == null || typeof it !== 'object') return it
+  const vk = props.valueName || 'value'
+  if (it[vk] !== undefined) return it[vk]
+  if (it.value !== undefined) return it.value
+  const k = props.keyName || 'text'
+  if (it[k] !== undefined) return it[k]
+  return it.text
+}
+
+const findInList = (list: any[], target: any): any => {
+  if (!Array.isArray(list)) return null
+  for (let i = 0; i < list.length; i++) {
+    const it = list[i]
+    const iv = getItemValue(it)
+    if (iv === target || String(iv) === String(target)) return it
+  }
+  return null
+}
+
 const display = computed(() => {
   const v = props.modelValue
   if (v === '' || v == null || (Array.isArray(v) && v.length === 0)) return props.placeholder
-  if (Array.isArray(v)) return v.join(' / ')
-  const opts = (columns.value[0] || []) as any[]
-  for (let i = 0; i < opts.length; i++) {
-    const it = opts[i]
-    if (it != null && typeof it === 'object') {
-      if (it.value === v) return String(it.text != null ? it.text : it.label || it.value)
-    } else if (String(it) === String(v)) return String(it)
+  if (Array.isArray(v)) {
+    const labels: string[] = []
+    if (props.cascade) {
+      let current: any[] = (columns.value[0] || []) as any[]
+      for (let i = 0; i < v.length; i++) {
+        const hit = findInList(current, v[i])
+        if (hit != null) {
+          labels.push(getItemLabel(hit))
+          current = (hit != null && typeof hit === 'object' && Array.isArray(hit.children)) ? hit.children : []
+        } else {
+          labels.push(String(v[i]))
+          current = []
+        }
+      }
+    } else {
+      for (let i = 0; i < v.length; i++) {
+        const col = (columns.value[i] || []) as any[]
+        const hit = findInList(col, v[i])
+        labels.push(hit != null ? getItemLabel(hit) : String(v[i]))
+      }
+    }
+    return labels.join(' / ')
   }
-  return String(v)
+  const hit = findInList((columns.value[0] || []) as any[], v)
+  return hit != null ? getItemLabel(hit) : String(v)
 })
+
 const isPlaceholder = computed(() => display.value === props.placeholder)
 const triggerStyle = computed(() => {
   const style: Record<string, string> = {
-    opacity: props.disabled ? '0.6' : '1'
+    opacity: props.disabled ? '0.6' : '1',
+    backgroundColor: pressed.value ? themeTokens['color-bg-subtle'] : 'transparent'
   }
   if (props.border || isError.value) {
     style.borderBottomWidth = '1px'
@@ -96,6 +158,14 @@ const valueStyle = computed(() => ({
   textAlign: props.align === 'right' ? 'right' : 'left'
 }))
 const arrowStyle = computed(() => ({ color: theme.colorTips, fontSize: '28rpx', fontFamily: ICON_FONT_FAMILY }))
+
+const onTouchStart = () => {
+  if (props.disabled) return
+  pressed.value = true
+}
+const onTouchEnd = () => {
+  pressed.value = false
+}
 const open = () => {
   if (props.disabled) return
   innerShow.value = true

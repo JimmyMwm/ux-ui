@@ -1,26 +1,37 @@
 <template>
-  <view class="u-grid-item" :style="itemStyle" @click="onClick">
+  <view
+    class="u-grid-item"
+    :style="itemStyle"
+    @click="onClick"
+    @touchstart="onTouchStart"
+    @touchend="onTouchEnd"
+    @touchcancel="onTouchEnd"
+  >
     <slot></slot>
   </view>
 </template>
 
 <script setup lang="ts">
-import { theme } from '../../libs/theme'
+import { theme, themeTokens } from '../../libs/theme'
 
 const props = defineProps({
   name: { type: [String, Number], default: '' },
-  bgColor: { type: String, default: 'transparent' }
+  bgColor: { type: String, default: 'transparent' },
+  clickable: { type: Boolean, default: true }
 })
 const emit = defineEmits(['click'])
 const parent = inject<any>('uGrid', null)
+const pressed = ref(false)
 
 const itemStyle = computed(() => {
   const col = parent != null && parent.col ? parent.col : 3
   const border = parent != null ? parent.border : true
   const gap = parent != null && parent.gap != null ? Number(parent.gap) : 0
+  const hasCustomBg = props.bgColor != null && props.bgColor !== '' && props.bgColor !== 'transparent'
   const style: Record<string, string> = {
     width: (100 / col) + '%',
-    backgroundColor: props.bgColor || 'transparent'
+    backgroundColor: pressed.value && !hasCustomBg ? themeTokens['color-bg-subtle'] : (props.bgColor || 'transparent'),
+    opacity: pressed.value && hasCustomBg ? '0.82' : '1'
   }
   if (!isNaN(gap) && gap > 0) {
     style.paddingLeft = gap + 'rpx'
@@ -38,6 +49,14 @@ const itemStyle = computed(() => {
   }
   return style
 })
+
+const onTouchStart = () => {
+  if (!props.clickable) return
+  pressed.value = true
+}
+const onTouchEnd = () => {
+  pressed.value = false
+}
 
 const onClick = () => {
   emit('click', props.name)

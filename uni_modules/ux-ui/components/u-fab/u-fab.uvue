@@ -20,6 +20,9 @@
           class="u-fab__sub"
           :style="subItemStyle(index)"
           @click.stop="onSelect(item, index)"
+          @touchstart="onSubPress(index)"
+          @touchend="onSubRelease"
+          @touchcancel="onSubRelease"
         >
           <text class="u-fab__sub-icon" :style="subIconStyle">{{ glyph(item.icon) }}</text>
           <text v-if="item.text" class="u-fab__sub-text" :style="subTextStyle">{{ item.text }}</text>
@@ -31,6 +34,9 @@
         :class="isOpen ? 'u-fab__btn--open' : ''"
         :style="btnStyle"
         @click.stop="onTrigger"
+        @touchstart="onBtnPress"
+        @touchend="onBtnRelease"
+        @touchcancel="onBtnRelease"
       >
         <text class="u-fab__btn-text" :style="btnTextStyle">{{
           glyph((inactiveIcon || icon) || 'plus')
@@ -41,7 +47,7 @@
 </template>
 
 <script setup lang="ts">
-import { theme, typeColor } from '../../libs/theme'
+import { theme, typeColor, onFillText } from '../../libs/theme'
 import { iconGlyph, getSafeAreaBottom, rpxToPx, ICON_FONT_FAMILY } from '../../libs/util'
 
 /**
@@ -80,6 +86,8 @@ const props = defineProps({
 const emit = defineEmits(['trigger', 'select', 'click', 'change', 'update:active'])
 
 const openedLocal = ref(false)
+const btnPressed = ref(false)
+const subPressed = ref(-1)
 const isOpen = computed(() => (props.active === true ? true : openedLocal.value))
 
 const listItems = computed(() => (Array.isArray(props.list) ? (props.list as any[]) : []))
@@ -177,7 +185,7 @@ const btnStyle = computed(() => ({
   height: sizePx.value + 'px',
   borderRadius: '999px',
   boxShadow: '0 4px 12px rgba(8, 10, 21, 0.18)',
-  opacity: props.disabled ? '0.45' : '1',
+  opacity: props.disabled ? '0.45' : (btnPressed.value ? '0.82' : '1'),
   transform: isOpen.value ? 'rotate(45deg)' : 'rotate(0deg)',
   transitionProperty: 'transform',
   transitionDuration: '200ms',
@@ -185,7 +193,7 @@ const btnStyle = computed(() => ({
 }))
 
 const btnTextStyle = computed(() => ({
-  color: '#ffffff',
+  color: onFillText(props.type),
   fontSize: Math.round(sizePx.value * 0.4) + 'px',
   fontFamily: ICON_FONT_FAMILY,
   // 展开时按钮整体已 rotate 45°，close 图标再反转会乱；用 plus 变 × 的视觉即可
@@ -214,6 +222,11 @@ const overlayStyle = computed(() => {
   }
 })
 
+const onBtnPress = () => { if (!props.disabled) btnPressed.value = true }
+const onBtnRelease = () => { btnPressed.value = false }
+const onSubPress = (i: number) => { subPressed.value = i }
+const onSubRelease = () => { subPressed.value = -1 }
+
 const subItemStyle = (index: number) => {
   const dir = expandDir.value
   const g = gapPx.value
@@ -234,6 +247,7 @@ const subItemStyle = (index: number) => {
   else if (dir === 'bottom') style.marginTop = g + 'px'
   else if (dir === 'left') style.marginRight = g + 'px'
   else style.marginLeft = g + 'px'
+  style.opacity = subPressed.value === index ? '0.8' : '1'
   return style
 }
 

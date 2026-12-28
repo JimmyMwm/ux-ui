@@ -1,5 +1,14 @@
 <template>
-  <view v-if="show" class="u-tag" :class="wrapClass" :style="wrapStyle" @click="onClick">
+  <view
+    v-if="show"
+    class="u-tag"
+    :class="wrapClass"
+    :style="wrapStyle"
+    @click="onClick"
+    @touchstart="onTouchStart"
+    @touchend="onTouchEnd"
+    @touchcancel="onTouchEnd"
+  >
     <text v-if="iconGlyphText !== ''" class="u-tag__icon" :style="iconStyle">{{ iconGlyphText }}</text>
     <text class="u-tag__text text-class" :style="textStyle">{{ text }}</text>
     <text v-if="closable" class="u-tag__close" :style="closeStyle" @click.stop="onClose">{{ closeGlyph }}</text>
@@ -23,6 +32,7 @@ const props = defineProps({
   shape: { type: String, default: 'square' },
   plainFill: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },
+  clickable: { type: Boolean, default: false },
   bgColor: { type: String, default: '' },
   color: { type: String, default: '' },
   borderColor: { type: String, default: '' },
@@ -33,6 +43,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['click', 'close'])
+const pressed = ref(false)
 
 const themeColor = computed(() => typeColor(props.type, theme.colorPrimary))
 const borderTone = computed(() => props.borderColor !== '' ? props.borderColor : themeColor.value)
@@ -59,7 +70,7 @@ const wrapStyle = computed(() => {
     borderWidth: '2rpx',
     borderStyle: 'solid',
     borderColor: borderTone.value,
-    opacity: props.disabled ? 0.5 : 1
+    opacity: props.disabled ? 0.5 : (pressed.value ? 0.78 : 1)
   }
 })
 
@@ -103,6 +114,14 @@ const closeStyle = computed(() => {
     fontFamily: ICON_FONT_FAMILY
   }
 })
+
+const onTouchStart = () => {
+  if (props.disabled || !props.clickable) return
+  pressed.value = true
+}
+const onTouchEnd = () => {
+  pressed.value = false
+}
 
 const onClick = () => {
   if (props.disabled) return

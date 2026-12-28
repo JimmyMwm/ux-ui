@@ -1,42 +1,46 @@
 <template>
-  <view class="u-input" :class="wrapClass" :style="wrapStyle">
+  <view class="u-input" :class="wrapClass" :style="wrapStyle" @click="onWrapClick">
     <slot name="prefix">
       <text v-if="prefixIcon !== ''" class="u-input__icon" :style="prefixIconStyleMerged">{{ iconGlyph(prefixIcon) }}</text>
     </slot>
-    <input
-      class="u-input__field field-class"
-      :style="fieldStyle"
-      :value="String(modelValue ?? '')"
-      :type="inputType"
-      :password="isPassword"
-      :placeholder="placeholder"
-      :placeholder-style="placeholderStyleMerged"
-      :disabled="isDisabled"
-      :maxlength="limit"
-      :confirm-type="confirmType"
-      :confirm-hold="confirmHold"
-      :adjust-position="adjustPosition"
-      :cursor-spacing="Number(cursorSpacing)"
-      :hold-keyboard="holdKeyboard"
-      :focus="focus"
-      @input="onInput"
-      @focus="onFocus"
-      @blur="onBlur"
-      @confirm="onConfirm"
-    />
+    <view class="u-input__field-wrap">
+      <input
+        class="u-input__field field-class"
+        :style="fieldStyle"
+        :value="String(modelValue ?? '')"
+        :type="inputType"
+        :password="isPassword"
+        :placeholder="placeholder"
+        :placeholder-style="placeholderStyleMerged"
+        :disabled="isInputDisabled"
+        :maxlength="limit"
+        :confirm-type="confirmType"
+        :confirm-hold="confirmHold"
+        :adjust-position="adjustPosition"
+        :cursor-spacing="Number(cursorSpacing)"
+        :hold-keyboard="holdKeyboard"
+        :focus="focus"
+        @input="onInput"
+        @focus="onFocus"
+        @blur="onBlur"
+        @confirm="onConfirm"
+      />
+      <view v-if="readonly && !disabled" class="u-input__readonly-mask"></view>
+    </view>
     <text v-if="showWordLimit && limit >= 0" class="u-input__count" :style="countStyle">{{ currentLen }}/{{ limit }}</text>
     <text
       v-if="password && modelValue !== ''"
       class="u-input__action"
       :style="actionStyle"
-      @click="togglePassword"
+      @click.stop="togglePassword"
     >{{ showPassword ? '隐藏' : '显示' }}</text>
-    <text
-      v-if="clearable && !isDisabled && !readonly && modelValue !== ''"
-      class="u-input__action"
-      :style="clearStyle"
-      @click="onClear"
-    >{{ iconGlyph('close') }}</text>
+    <view
+      v-if="clearable && !disabled && !readonly && modelValue !== ''"
+      class="u-input__clear"
+      @click.stop="onClear"
+    >
+      <text class="u-input__clear-icon" :style="clearStyle">{{ iconGlyph('close') }}</text>
+    </view>
     <slot name="suffix">
       <text v-if="suffixIcon !== ''" class="u-input__icon" :style="suffixIconStyleMerged">{{ iconGlyph(suffixIcon) }}</text>
     </slot>
@@ -82,10 +86,9 @@ const props = defineProps({
   cursorSpacing: { type: [Number, String], default: 30 },
   holdKeyboard: { type: Boolean, default: false },
   autoBlur: { type: Boolean, default: false }
-
 })
 
-const emit = defineEmits(['update:modelValue', 'input', 'change', 'focus', 'blur', 'confirm', 'clear'])
+const emit = defineEmits(['update:modelValue', 'input', 'change', 'focus', 'blur', 'confirm', 'clear', 'click'])
 
 const formItem = inject<FormItemHook | null>('uFormItem', null)
 const formError = inject<any>('uFormItemError', null)
@@ -98,7 +101,7 @@ const isError = computed(() => {
 
 const focused = ref(false)
 const showPassword = ref(false)
-const isDisabled = computed(() => props.disabled || props.readonly)
+const isInputDisabled = computed(() => props.disabled || props.readonly)
 const isPassword = computed(() => props.password && !showPassword.value)
 const inputType = computed(() => {
   if (props.password) return 'text'
@@ -120,6 +123,7 @@ const borderMode = computed(() => {
 const wrapClass = computed(() => cls(
   'u-input--' + borderMode.value,
   props.disabled ? 'u-input--disabled' : '',
+  (props.readonly && !props.disabled) ? 'u-input--readonly' : '',
   focused.value ? 'u-input--focus' : ''
 ))
 
@@ -168,6 +172,7 @@ const fieldStyle = computed(() => ({
   color: props.disabled ? theme.colorDisabled : (props.color || theme.colorText),
   fontSize: fontRpx.value,
   flex: '1',
+  width: '100%',
   height: '84rpx',
   lineHeight: '84rpx',
   textAlign: props.inputAlign === 'center' ? 'center' : (props.inputAlign === 'right' ? 'right' : 'left'),
@@ -204,7 +209,7 @@ const suffixIconStyleMerged = computed(() => mergeIconStyle({
 }, props.suffixIconStyle))
 
 const emitValue = (value: string) => {
-  if (props.readonly) return
+  if (props.readonly || props.disabled) return
   emit('update:modelValue', value)
   emit('input', value)
   emit('change', value)
@@ -224,12 +229,24 @@ const applyFormatter = (raw: string): string => {
     return raw
   }
 }
-const onInput = (e: any) => {
-  if (props.readonly) return
-  const value = e && e.detail && e.detail.value != null ? String(e.detail.value) : (typeof e === 'string' ? e : '')
-  emitValue(applyFormatter(value))
+const hideSoftKeyboard = () => {
+  try { uni.hideKeyboard() } catch (e) {}
 }
-const onFocus = (e: any) => { focused.value = true; emit('focus', e) }
+const onInput = (e: any) => {
+  if (props.readonly || props.disabled) return
+  const raw = e && e.detail && e.detail.value != null ? String(e.detail.value) : (typeof e === 'string' ? e : '')
+  const formatted = applyFormatter(raw)
+  emitValue(formatted)
+  if (props.autoBlur && limit.value > 0 && formatted.length >= limit.value) {
+    focused.value = false
+    hideSoftKeyboard()
+  }
+}
+const onFocus = (e: any) => {
+  if (props.readonly || props.disabled) return
+  focused.value = true
+  emit('focus', e)
+}
 const onBlur = (e: any) => {
   focused.value = false
   emit('blur', e)
@@ -238,9 +255,21 @@ const onBlur = (e: any) => {
 const onConfirm = (e: any) => {
   const value = e && e.detail && e.detail.value != null ? String(e.detail.value) : String(props.modelValue)
   emit('confirm', value)
+  if (props.autoBlur && !props.confirmHold) {
+    focused.value = false
+    hideSoftKeyboard()
+  }
 }
-const onClear = () => { emitValue(''); emit('clear') }
+const onClear = () => {
+  if (props.disabled || props.readonly) return
+  emitValue('')
+  emit('clear')
+}
 const togglePassword = () => { showPassword.value = !showPassword.value }
+const onWrapClick = () => {
+  if (props.disabled) return
+  emit('click')
+}
 
 defineExpose({
   setFormatter
@@ -255,9 +284,17 @@ defineExpose({
   padding-left: 24rpx;
   padding-right: 24rpx;
   min-height: 88rpx;
+  position: relative;
 }
 .u-input--focus {
   /* 用户要求：不要蓝色聚焦环；保持边框色不变 */
+}
+.u-input__field-wrap {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  flex-direction: row;
+  align-items: center;
 }
 .u-input__field {
   flex: 1;
@@ -265,6 +302,23 @@ defineExpose({
   outline: none;
   border-width: 0;
   background-color: transparent;
+}
+.u-input__readonly-mask {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+}
+.u-input__clear {
+  flex-shrink: 0;
+  min-width: 56rpx;
+  height: 84rpx;
+  align-items: center;
+  justify-content: center;
+  padding-left: 12rpx;
+  padding-right: 4rpx;
 }
 .u-input__action, .u-input__icon, .u-input__count { flex-shrink: 0; line-height: 84rpx; }
 </style>

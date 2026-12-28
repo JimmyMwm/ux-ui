@@ -3,23 +3,27 @@
 </template>
 
 <script setup lang="ts">
-/** StatusBar — 状态栏高度占位，配合 Navbar */
+import { getStatusBarHeight } from '../../libs/util'
+
+/** StatusBar — 状态栏高度占位，与 getStatusBarHeight() 对齐（取 statusBarHeight 与顶部安全区较大值） */
 const props = defineProps({
   bgColor: { type: String, default: 'transparent' }
 })
 const height = ref(0)
+const refreshHeight = () => {
+  height.value = getStatusBarHeight()
+}
 const barStyle = computed(() => ({
-  height: height.value + 'px',
+  height: 'max(' + height.value + 'px, env(safe-area-inset-top, 0px))',
   backgroundColor: props.bgColor
 }))
 onMounted(() => {
+  refreshHeight()
   try {
-    const sys = uni.getSystemInfoSync()
-    const h = sys != null && (sys as any).statusBarHeight != null ? Number((sys as any).statusBarHeight) : 0
-    height.value = isNaN(h) ? 0 : h
-  } catch (e) {
-    height.value = 0
-  }
+    uni.onWindowResize(() => {
+      refreshHeight()
+    })
+  } catch (e) {}
 })
 </script>
 

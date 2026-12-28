@@ -7,7 +7,7 @@
 </template>
 
 <script setup lang="ts">
-import { theme } from '../../libs/theme'
+import { theme, themeTokens, themeState } from '../../libs/theme'
 import { iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
 import type { FormItemHook } from '../../libs/types'
 
@@ -55,7 +55,7 @@ const thumbStyle = computed(() => {
     width: thumb.value + 'rpx',
     height: thumb.value + 'rpx',
     borderRadius: '999rpx',
-    backgroundColor: '#ffffff',
+    backgroundColor: themeState.mode === 'dark' ? themeTokens['color-text'] : theme.colorBgWhite,
     marginLeft: left + 'rpx',
     alignItems: 'center',
     justifyContent: 'center'

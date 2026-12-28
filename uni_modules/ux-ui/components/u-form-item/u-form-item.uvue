@@ -1,5 +1,5 @@
 <template>
-  <view class="u-form-item" @click="onClick">
+  <view :id="itemId" class="u-form-item" @click="onClick">
     <view class="u-form-item__main" :class="mainClass" :style="mainStyle">
       <text v-if="leftIcon !== ''" class="u-form-item__left-icon" :style="leftIconStyleMerged">{{ iconGlyph(leftIcon) }}</text>
       <view v-if="label" class="u-form-item__label" :style="labelWrapStyle">
@@ -22,11 +22,16 @@
   </view>
 </template>
 
+<script lang="ts">
+let formItemUid = 0
+</script>
+
 <script setup lang="ts">
+import { getCurrentInstance } from 'vue'
 import { theme } from '../../libs/theme'
 import { cls, getPropValue, setPropValue, iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
 import { normalizeRules, runRules } from '../../libs/form'
-import type { FormContext, FormItemContext, FormItemHook, FormRule } from '../../libs/types'
+import type { FormContext, FormItemContext, FormItemHook, FormRule, FormValidateOptions } from '../../libs/types'
 
 const props = defineProps({
   label: { type: String, default: '' },
@@ -44,6 +49,10 @@ const emit = defineEmits(['click'])
 
 const onClick = () => emit('click')
 
+const instance = getCurrentInstance()
+formItemUid += 1
+const itemId = 'u-form-item-' + formItemUid
+
 const form = inject<FormContext | null>('uForm', null)
 const formProps = inject<any>('uFormProps', null)
 
@@ -53,6 +62,7 @@ const errorTypeMode = computed(() => {
 })
 
 const errorMessage = ref('')
+let lastErrorMessage = ''
 const initialValue = ref<any>(undefined)
 
 const position = computed(() => {
@@ -75,9 +85,9 @@ const mainStyle = computed(() => {
     if (hasErr && (mode === 'border-bottom' || mode === 'border')) {
       style.borderBottomColor = theme.colorError
     } else if (hasErr && mode === 'message') {
-      style.borderBottomColor = theme.colorBorder || '#E3E8EE'
+      style.borderBottomColor = theme.colorBorder
     } else {
-      style.borderBottomColor = theme.colorBorder || '#E3E8EE'
+      style.borderBottomColor = theme.colorBorder
     }
   }
   return style
@@ -120,6 +130,28 @@ const labelWrapStyle = computed(() => {
   }
   return style
 })
+
+const leftIconStyleMerged = computed(() => {
+  const style: Record<string, string> = {
+    color: theme.colorTips,
+    fontSize: '32rpx',
+    marginRight: '12rpx',
+    fontFamily: ICON_FONT_FAMILY
+  }
+  const custom = props.leftIconStyle as Record<string, any>
+  if (custom != null) {
+    const keys = Object.keys(custom)
+    for (let i = 0; i < keys.length; i++) style[keys[i]] = String(custom[keys[i]])
+  }
+  return style
+})
+
+const rightIconStyle = computed(() => ({
+  color: theme.colorTips,
+  fontSize: '32rpx',
+  marginLeft: '12rpx',
+  fontFamily: ICON_FONT_FAMILY
+}))
 
 const starStyle = computed(() => {
   return {
@@ -178,9 +210,13 @@ const showErrorMessage = computed(() => {
   return mode === 'message' || mode === 'border-bottom' || mode === 'border'
 })
 
-const validate = (trigger?: string): Promise<boolean> => {
-  if (!props.prop) return Promise.resolve(true)
+const validate = (trigger?: string, options?: FormValidateOptions): Promise<boolean> => {
+  if (!props.prop) {
+    lastErrorMessage = ''
+    return Promise.resolve(true)
+  }
   return runRules(readValue(), currentRules.value, trigger).then((message) => {
+    lastErrorMessage = message
     const mode = errorTypeMode.value
     if (mode === 'none') {
       errorMessage.value = ''
@@ -188,27 +224,49 @@ const validate = (trigger?: string): Promise<boolean> => {
     }
     if (mode === 'toast') {
       errorMessage.value = ''
-      if (message !== '') {
+      const silentToast = options != null && options.silentToast === true
+      if (message !== '' && !silentToast) {
         try { uni.showToast({ title: message, icon: 'none' }) } catch (e) {}
       }
       return message === ''
     }
     // message / border-bottom：保存文案；border-bottom 同时染红下划线
     errorMessage.value = (mode === 'message' || mode === 'border-bottom' || mode === 'border') ? message : ''
-    if (mode === 'border-bottom' || mode === 'border') {
-      // 文案仍显示一行，官方 border-bottom 也可仅红线；这里两者都给，更易排查
-      errorMessage.value = message
-    }
     return message === ''
   })
 }
 
+const getErrorMessage = (): string => lastErrorMessage
+
+const scrollIntoView = (offsetTop: number = 20) => {
+  try {
+    const query = instance != null
+      ? uni.createSelectorQuery().in(instance)
+      : uni.createSelectorQuery()
+    query.select('#' + itemId).boundingClientRect()
+    query.selectViewport().scrollOffset()
+    query.exec((res: any) => {
+      if (!Array.isArray(res) || res.length < 2) return
+      const rect = res[0]
+      const viewport = res[1]
+      if (rect == null || typeof rect.top !== 'number') return
+      const currentTop = viewport != null && typeof viewport.scrollTop === 'number' ? viewport.scrollTop : 0
+      const target = Math.max(0, Math.round(rect.top + currentTop - offsetTop))
+      try {
+        uni.pageScrollTo({ scrollTop: target, duration: 250 })
+      } catch (e) {}
+    })
+  } catch (e) {}
+}
+
 const clearValidate = () => {
   errorMessage.value = ''
+  lastErrorMessage = ''
 }
 
 const resetField = () => {
   errorMessage.value = ''
+  lastErrorMessage = ''
   if (formProps != null && formProps.model != null && props.prop) {
     setPropValue(formProps.model, props.prop, initialValue.value)
   }
@@ -223,6 +281,8 @@ const formItemHook: FormItemHook = {
 const formItemContext: FormItemContext = {
   prop: props.prop,
   validate,
+  getErrorMessage,
+  scrollIntoView,
   clearValidate,
   resetField
 }
@@ -251,7 +311,8 @@ watch(() => props.prop, () => {
 defineExpose({
   validate,
   clearValidate,
-  resetField
+  resetField,
+  scrollIntoView
 })
 </script>
 

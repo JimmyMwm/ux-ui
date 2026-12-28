@@ -209,7 +209,7 @@ const dayTextStyle = (item: CalendarDay) => {
     weight = '600'
   }
   if (item.selected || item.start || item.end) {
-    color = '#ffffff'
+    color = onFillText('primary')
     weight = '600'
   }
   return { color, fontSize: '28rpx', fontWeight: weight, textAlign: 'center' }

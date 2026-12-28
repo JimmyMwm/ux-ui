@@ -1,9 +1,10 @@
 <template>
   <view class="u-image" :style="wrapStyle" @click="onClick">
     <image
-      v-if="src && !failed"
+      v-if="effectiveSrc && !failed"
+      :key="renderKey"
       class="u-image__img"
-      :src="src"
+      :src="effectiveSrc"
       :mode="mode"
       :lazy-load="lazyLoad"
       :style="imgStyle"
@@ -28,15 +29,36 @@ const props = defineProps({
   height: { type: [String, Number], default: 200 },
   radius: { type: [String, Number], default: 0 },
   lazyLoad: { type: Boolean, default: true },
-  errorText: { type: String, default: '' }
+  errorText: { type: String, default: '' },
+  retryOnError: { type: Boolean, default: true },
+  retryText: { type: String, default: '加载失败，点击重试' }
 })
-const emit = defineEmits(['click', 'error', 'load'])
+const emit = defineEmits(['click', 'error', 'load', 'retry'])
 const failed = ref(false)
 const loading = ref(true)
+const retryCount = ref(0)
+const renderKey = ref(0)
+
 watch(() => props.src, () => {
   failed.value = false
   loading.value = true
+  retryCount.value = 0
+  renderKey.value += 1
 })
+
+const effectiveSrc = computed(() => {
+  const s = String(props.src || '')
+  if (s === '' || retryCount.value === 0) return s
+  if (s.indexOf('http://') === 0 || s.indexOf('https://') === 0) {
+    const hashIdx = s.indexOf('#')
+    const base = hashIdx >= 0 ? s.substring(0, hashIdx) : s
+    const hash = hashIdx >= 0 ? s.substring(hashIdx) : ''
+    const sep = base.indexOf('?') >= 0 ? '&' : '?'
+    return base + sep + '_retry=' + retryCount.value + hash
+  }
+  return s
+})
+
 const toSize = (v: any) => typeof v === 'number' ? v + 'rpx' : String(v)
 const wrapStyle = computed(() => {
   return {
@@ -55,11 +77,11 @@ const imgStyle = computed(() => {
   }
 })
 const statusLabel = computed(() => {
-  if (failed.value) return props.errorText || '加载失败'
+  if (failed.value) return props.errorText || (props.retryOnError ? props.retryText : '加载失败')
   if (props.src) return '加载中'
   return '暂无图片'
 })
-const statusIcon = computed(() => iconGlyph(failed.value ? 'close' : 'image'))
+const statusIcon = computed(() => iconGlyph(failed.value ? (props.retryOnError ? 'refresh' : 'close') : 'image'))
 const statusIconStyle = computed(() => ({
   color: theme.colorTips,
   fontSize: '36rpx',
@@ -68,7 +90,10 @@ const statusIconStyle = computed(() => ({
 }))
 const statusTextStyle = computed(() => ({
   color: theme.colorTips,
-  fontSize: '24rpx'
+  fontSize: '24rpx',
+  textAlign: 'center',
+  paddingLeft: '12rpx',
+  paddingRight: '12rpx'
 }))
 const onError = () => {
   failed.value = true
@@ -80,7 +105,23 @@ const onLoad = () => {
   loading.value = false
   emit('load')
 }
-const onClick = () => emit('click')
+const retry = () => {
+  if (!props.src) return
+  failed.value = false
+  loading.value = true
+  retryCount.value += 1
+  renderKey.value += 1
+  emit('retry', { src: props.src, count: retryCount.value })
+}
+const onClick = () => {
+  if (failed.value && props.retryOnError && props.src) {
+    retry()
+    return
+  }
+  emit('click')
+}
+
+defineExpose({ retry })
 </script>
 
 <style>

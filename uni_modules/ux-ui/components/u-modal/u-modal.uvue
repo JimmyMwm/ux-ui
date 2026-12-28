@@ -1,6 +1,6 @@
 <template>
   <view v-if="show" class="u-modal" :style="rootStyle">
-    <view class="u-modal__overlay" :style="overlayStyle" @click="onOverlayClick"></view>
+    <view class="u-modal__overlay" :style="overlayStyle" @click="onOverlayClick" @touchmove.stop.prevent="onOverlayTouchMove"></view>
     <view class="u-modal__box content-class" :style="boxStyle">
       <text v-if="title" class="u-modal__title" :style="titleStyle">{{ title }}</text>
       <view class="u-modal__body">
@@ -9,20 +9,51 @@
         </slot>
       </view>
       <view v-if="useShapeButton" class="u-modal__shape">
-        <view class="u-modal__shape-btn" :style="shapeBtnStyle" @click="onConfirm">
+        <view
+          class="u-modal__shape-btn"
+          :style="shapeBtnStyle"
+          @click="onConfirm"
+          @touchstart="onBtnPress('confirm')"
+          @touchend="onBtnRelease"
+          @touchcancel="onBtnRelease"
+        >
           <view v-if="confirming" class="u-modal__spinner" :style="confirmSpinStyle"></view>
           <text v-else class="u-modal__shape-text" :style="shapeTextStyle">{{ confirmText }}</text>
         </view>
       </view>
       <view v-else class="u-modal__footer">
-        <view v-if="showCancelButton && !buttonReverse" class="u-modal__btn" :style="cancelBtnStyle" @click="onCancel">
+        <view
+          v-if="showCancelButton && !buttonReverse"
+          class="u-modal__btn"
+          :style="cancelBtnStyle"
+          @click="onCancel"
+          @touchstart="onBtnPress('cancel')"
+          @touchend="onBtnRelease"
+          @touchcancel="onBtnRelease"
+        >
           <text class="u-modal__btn-text" :style="cancelTextStyle">{{ cancelText }}</text>
         </view>
-        <view v-if="showConfirmButton" class="u-modal__btn" :style="confirmBtnStyle" @click="onConfirm">
+        <view
+          v-if="showConfirmButton"
+          class="u-modal__btn"
+          :style="confirmBtnStyle"
+          @click="onConfirm"
+          @touchstart="onBtnPress('confirm')"
+          @touchend="onBtnRelease"
+          @touchcancel="onBtnRelease"
+        >
           <view v-if="confirming" class="u-modal__spinner" :style="confirmSpinStyle"></view>
           <text v-else class="u-modal__btn-text" :style="confirmTextStyle">{{ confirmText }}</text>
         </view>
-        <view v-if="showCancelButton && buttonReverse" class="u-modal__btn" :style="cancelBtnStyle" @click="onCancel">
+        <view
+          v-if="showCancelButton && buttonReverse"
+          class="u-modal__btn"
+          :style="cancelBtnStyle"
+          @click="onCancel"
+          @touchstart="onBtnPress('cancel')"
+          @touchend="onBtnRelease"
+          @touchcancel="onBtnRelease"
+        >
           <text class="u-modal__btn-text" :style="cancelTextStyle">{{ cancelText }}</text>
         </view>
       </view>
@@ -49,6 +80,7 @@ const props = defineProps({
   cancelColor: { type: String, default: '' },
   closeOnClickOverlay: { type: Boolean, default: false },
   asyncClose: { type: Boolean, default: false },
+  loading: { type: Boolean, default: false },
   buttonReverse: { type: Boolean, default: false },
   confirmButtonShape: { type: String, default: '' },
   width: { type: [String, Number], default: '' },
@@ -57,7 +89,8 @@ const props = defineProps({
 
 const emit = defineEmits(['update:show', 'confirm', 'cancel', 'close'])
 
-const confirming = ref(false)
+const confirming = ref(props.loading === true)
+const pressedBtn = ref('')
 const spinAngle = ref(0)
 let spinTimer: any = null
 
@@ -112,7 +145,9 @@ const contentStyle = computed(() => {
 })
 
 const cancelBtnStyle = computed(() => {
-  const style: Record<string, string> = {}
+  const style: Record<string, string> = {
+    backgroundColor: pressedBtn.value === 'cancel' ? themeTokens['color-bg-subtle'] : 'transparent'
+  }
   if (!props.buttonReverse) {
     style.borderRightWidth = '1px'
     style.borderRightStyle = 'solid'
@@ -122,7 +157,9 @@ const cancelBtnStyle = computed(() => {
 })
 
 const confirmBtnStyle = computed(() => {
-  const style: Record<string, string> = {}
+  const style: Record<string, string> = {
+    backgroundColor: pressedBtn.value === 'confirm' ? themeTokens['color-bg-subtle'] : 'transparent'
+  }
   if (props.buttonReverse && props.showCancelButton) {
     style.borderRightWidth = '1px'
     style.borderRightStyle = 'solid'
@@ -149,7 +186,8 @@ const confirmTextStyle = computed(() => {
 const shapeBtnStyle = computed(() => {
   return {
     backgroundColor: props.confirmColor || theme.colorPrimary,
-    borderRadius: props.confirmButtonShape === 'circle' ? '999rpx' : '12rpx'
+    borderRadius: props.confirmButtonShape === 'circle' ? '999rpx' : '12rpx',
+    opacity: pressedBtn.value === 'confirm' ? '0.85' : '1'
   }
 })
 
@@ -190,12 +228,32 @@ const startSpin = () => {
   }, 80)
 }
 
-const close = () => {
+const clearLoading = () => {
   confirming.value = false
   stopSpin()
+}
+
+const resetLoading = () => {
+  clearLoading()
+}
+
+const close = () => {
+  clearLoading()
+  pressedBtn.value = ''
   emit('update:show', false)
   emit('close')
 }
+
+const onBtnPress = (which: string) => {
+  if (confirming.value) return
+  pressedBtn.value = which
+}
+
+const onBtnRelease = () => {
+  pressedBtn.value = ''
+}
+
+const onOverlayTouchMove = () => {}
 
 const onOverlayClick = () => {
   if (props.closeOnClickOverlay && !confirming.value) close()
@@ -220,13 +278,28 @@ const onConfirm = () => {
 
 watch(() => props.show, (val) => {
   if (!val) {
-    confirming.value = false
-    stopSpin()
+    clearLoading()
+    pressedBtn.value = ''
+  }
+})
+
+watch(() => props.loading, (val) => {
+  if (val) {
+    confirming.value = true
+    startSpin()
+  } else {
+    clearLoading()
   }
 })
 
 onBeforeUnmount(() => {
   stopSpin()
+})
+
+defineExpose({
+  clearLoading,
+  resetLoading,
+  close
 })
 </script>
 

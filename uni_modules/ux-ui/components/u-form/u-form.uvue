@@ -5,7 +5,7 @@
 </template>
 
 <script setup lang="ts">
-import type { FormContext, FormItemContext, FormRules } from '../../libs/types'
+import type { FormContext, FormItemContext, FormRules, FormValidateError, FormValidateResult } from '../../libs/types'
 import { getPropValue } from '../../libs/util'
 
 const props = defineProps({
@@ -16,13 +16,16 @@ const props = defineProps({
   labelPosition: { type: String, default: 'left' },
   errorType: { type: String, default: 'message' },
   borderBottom: { type: Boolean, default: true },
-  labelAlign: { type: String, default: 'left' }
+  labelAlign: { type: String, default: 'left' },
+  scrollToError: { type: Boolean, default: false },
+  scrollToErrorOffset: { type: Number, default: 20 }
 })
 
 const emit = defineEmits(['validate'])
 
 const items: FormItemContext[] = []
 const rulesOverride = ref<any>(null)
+const lastErrors = ref<FormValidateError[]>([])
 
 const register = (item: FormItemContext) => {
   const index = items.indexOf(item)
@@ -49,14 +52,68 @@ const formContext = {
 provide('uForm', formContext)
 provide('uFormProps', props)
 
-const validate = (): Promise<boolean> => {
-  const tasks = items.map((item) => item.validate('submit'))
+const scrollToField = (prop: string, offsetTop?: number) => {
+  const item = items.find((it) => it.prop === prop)
+  if (item != null && typeof item.scrollIntoView === 'function') {
+    item.scrollIntoView(offsetTop != null ? offsetTop : props.scrollToErrorOffset)
+  }
+}
+
+const runValidate = (options?: { scrollToError?: boolean }): Promise<FormValidateResult> => {
+  const snapshot = items.slice()
+  const tasks = snapshot.map((item) => item.validate('submit', { silentToast: true }))
   return Promise.all(tasks).then((results: boolean[]) => {
-    const valid = results.every((ok) => ok)
-    emit('validate', valid)
-    if (valid) return true
-    return Promise.reject(false)
+    const errors: FormValidateError[] = []
+    let firstFailedItem: FormItemContext | null = null
+    for (let i = 0; i < snapshot.length; i++) {
+      if (!results[i]) {
+        const it = snapshot[i]
+        if (firstFailedItem == null) firstFailedItem = it
+        const msg = typeof it.getErrorMessage === 'function' ? it.getErrorMessage() : ''
+        errors.push({ prop: it.prop, message: msg })
+      }
+    }
+    const valid = errors.length === 0
+    const firstError = errors.length > 0 ? errors[0] : null
+    lastErrors.value = errors
+
+    if (!valid) {
+      if (props.errorType === 'toast' && firstError != null && firstError.message !== '') {
+        try { uni.showToast({ title: firstError.message, icon: 'none' }) } catch (e) {}
+      }
+      const shouldScroll = options != null && options.scrollToError != null
+        ? options.scrollToError
+        : props.scrollToError
+      if (shouldScroll && firstFailedItem != null && typeof firstFailedItem.scrollIntoView === 'function') {
+        firstFailedItem.scrollIntoView(props.scrollToErrorOffset)
+      }
+    }
+
+    emit('validate', valid, errors)
+    return { valid, errors, firstError }
   })
+}
+
+const validate = (callback?: (valid: boolean, errors?: FormValidateError[]) => void): Promise<boolean> => {
+  return runValidate().then((res: FormValidateResult) => {
+    if (typeof callback === 'function') {
+      try { callback(res.valid, res.errors) } catch (e) {}
+    }
+    if (res.valid) return true
+    return Promise.reject(res.errors.length > 0 ? res.errors : false)
+  })
+}
+
+const validateDetail = (options?: { scrollToError?: boolean }): Promise<FormValidateResult> => {
+  return runValidate(options)
+}
+
+const getFirstError = (): FormValidateError | null => {
+  return lastErrors.value.length > 0 ? lastErrors.value[0] : null
+}
+
+const getErrors = (): FormValidateError[] => {
+  return lastErrors.value.slice()
 }
 
 const validateField = (prop: string): Promise<boolean> => {
@@ -70,10 +127,16 @@ const clearValidate = (propsOrList?: string | string[]) => {
   items.forEach((item) => {
     if (list == null || list.indexOf(item.prop) >= 0) item.clearValidate()
   })
+  if (list == null) {
+    lastErrors.value = []
+  } else {
+    lastErrors.value = lastErrors.value.filter((err) => list.indexOf(err.prop) < 0)
+  }
 }
 
 const resetFields = () => {
   items.forEach((item) => item.resetField())
+  lastErrors.value = []
 }
 
 const setRules = (rules: any) => {
@@ -82,10 +145,14 @@ const setRules = (rules: any) => {
 
 defineExpose({
   validate,
+  validateDetail,
   validateField,
   clearValidate,
   resetFields,
-  setRules
+  setRules,
+  getFirstError,
+  getErrors,
+  scrollToField
 })
 </script>
 

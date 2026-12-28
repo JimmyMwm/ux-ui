@@ -135,7 +135,7 @@ onUnmounted(() => {
   height: 100%;
 }
 .u-lazy-load__tip {
-  color: var(--color-text-muted, #6B7383);
+  color: var(--color-text-muted, var(--ux-color-tips));
   font-size: 24rpx;
 }
 </style>

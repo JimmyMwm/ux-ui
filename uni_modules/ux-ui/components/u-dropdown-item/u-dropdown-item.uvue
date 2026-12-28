@@ -1,5 +1,12 @@
 <template>
-  <view class="u-dropdown-item" @click="onToggle">
+  <view
+    class="u-dropdown-item"
+    :style="itemStyle"
+    @click="onToggle"
+    @touchstart="onTouchStart"
+    @touchend="onTouchEnd"
+    @touchcancel="onTouchEnd"
+  >
     <text class="u-dropdown-item__title" :style="titleStyle">{{ display }}</text>
     <text class="u-dropdown-item__arrow" :style="arrowStyle">{{ iconGlyph(opened ? 'chevron-up' : 'chevron-down') }}</text>
   </view>
@@ -7,7 +14,7 @@
 
 <script setup lang="ts">
 import { iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
-import { theme } from '../../libs/theme'
+import { theme, themeTokens } from '../../libs/theme'
 
 const props = defineProps({
   name: { type: String, default: '' },
@@ -17,6 +24,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['update:modelValue', 'change'])
 const parent = inject<any>('uDropdown', null)
+const pressed = ref(false)
 const opened = computed(() => parent != null && typeof parent.isOpen === 'function' ? parent.isOpen(props.name) : false)
 const display = computed(() => {
   const opts = props.options as any[]
@@ -30,6 +38,9 @@ const display = computed(() => {
   }
   return props.title || '请选择'
 })
+const itemStyle = computed(() => ({
+  backgroundColor: pressed.value ? themeTokens['color-bg-subtle'] : 'transparent'
+}))
 const titleStyle = computed(() => ({
   color: opened.value ? theme.colorPrimary : theme.colorText,
   fontSize: '28rpx',
@@ -41,6 +52,8 @@ const arrowStyle = computed(() => ({
   marginLeft: '8rpx',
   fontFamily: ICON_FONT_FAMILY
 }))
+const onTouchStart = () => { pressed.value = true }
+const onTouchEnd = () => { pressed.value = false }
 const onToggle = () => {
   if (parent == null || typeof parent.open !== 'function') return
   parent.open(props.name, props.options, props.modelValue, (opt: any) => {

@@ -50,7 +50,7 @@ provide('uCollapse', {
 <style>
 .u-collapse {
   width: 100%;
-  background-color: var(--color-bg-surface, #ffffff);
+  background-color: var(--color-bg-surface, var(--ux-color-bg-white));
 }
 .u-collapse__line {
   width: 100%;

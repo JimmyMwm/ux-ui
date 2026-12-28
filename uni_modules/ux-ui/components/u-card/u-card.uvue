@@ -1,5 +1,5 @@
 <template>
-  <view class="u-card" :style="wrapStyle" @click="onRootClick">
+  <view class="u-card" :style="wrapStyle" @click="onRootClick" @touchstart="onCardTouchStart" @touchend="onCardTouchEnd" @touchcancel="onCardTouchEnd">
     <view v-if="headVisible" class="u-card__head" :style="headStyleMerged" @click.stop="onHeadClick">
       <slot name="head">
         <image v-if="thumb" class="u-card__thumb" :src="thumb" :style="thumbStyle" mode="aspectFill"></image>
@@ -46,12 +46,14 @@ const props = defineProps({
   showHead: { type: Boolean, default: true },
   showFoot: { type: Boolean, default: true },
   boxShadow: { type: String, default: 'none' },
-  shadow: { type: [String, Boolean], default: '' }
+  shadow: { type: [String, Boolean], default: '' },
+  clickable: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['click', 'headClick', 'bodyClick', 'footClick'])
 
 const slots = useSlots()
+const pressed = ref(false)
 
 const toRpx = (v: any, fallback: string): string => {
   if (v == null || v === '') return fallback
@@ -113,7 +115,8 @@ const wrapStyle = computed(() => {
     borderRadius: toRpx(props.borderRadius, '16rpx'),
     margin: marginValue.value,
     overflow: 'hidden',
-    boxShadow: shadowValue.value
+    boxShadow: shadowValue.value,
+    opacity: pressed.value ? '0.9' : '1'
   }
   if (props.border) {
     style.borderWidth = '1px'
@@ -202,6 +205,9 @@ const thumbStyle = computed(() => {
     backgroundColor: theme.colorDisabledBg
   }
 })
+
+const onCardTouchStart = () => { if (props.clickable) pressed.value = true }
+const onCardTouchEnd = () => { pressed.value = false }
 
 const onRootClick = () => {
   emit('click', props.index)

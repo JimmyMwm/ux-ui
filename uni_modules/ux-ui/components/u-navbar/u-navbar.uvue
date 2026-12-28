@@ -4,7 +4,14 @@
     <view class="u-navbar__wrap" :class="fixed ? 'u-navbar__wrap--fixed' : ''" :style="wrapStyle">
       <view class="u-navbar__status" :style="statusStyle"></view>
       <view class="u-navbar__bar" :style="barStyle">
-        <view class="u-navbar__side u-navbar__side--left" @click="onLeftClick">
+        <view
+          class="u-navbar__side u-navbar__side--left"
+          :style="leftSideStyle"
+          @click="onLeftClick"
+          @touchstart="onLeftPress"
+          @touchend="onSideRelease"
+          @touchcancel="onSideRelease"
+        >
           <slot name="left">
             <text v-if="leftIconName" class="u-navbar__arrow" :style="iconStyle">{{ leftIconGlyph }}</text>
             <text v-if="leftText" class="u-navbar__side-text" :style="sideTextStyle">{{ leftText }}</text>
@@ -15,7 +22,14 @@
             <text class="u-navbar__title-text title-class" :style="titleStyle">{{ title }}</text>
           </slot>
         </view>
-        <view class="u-navbar__side u-navbar__side--right" @click="onRightClick">
+        <view
+          class="u-navbar__side u-navbar__side--right"
+          :style="rightSideStyle"
+          @click="onRightClick"
+          @touchstart="onRightPress"
+          @touchend="onSideRelease"
+          @touchcancel="onSideRelease"
+        >
           <slot name="right">
             <text v-if="rightText" class="u-navbar__side-text" :style="sideTextStyle">{{ rightText }}</text>
             <text v-if="rightIcon" class="u-navbar__arrow" :style="iconStyle">{{ rightIconGlyph }}</text>
@@ -46,6 +60,8 @@ const props = defineProps({
   bgColor: { type: String, default: '' },
   titleColor: { type: String, default: '' },
   autoBack: { type: Boolean, default: false },
+  fallbackUrl: { type: String, default: '/pages/index/index' },
+  fallbackType: { type: String, default: 'reLaunch' },
   leftIcon: { type: String, default: '' },
   rightIcon: { type: String, default: '' },
   leftIconColor: { type: String, default: '' },
@@ -55,6 +71,8 @@ const props = defineProps({
 const emit = defineEmits(['leftClick', 'rightClick'])
 
 const statusBarHeight = ref(0)
+const pressedSide = ref('')
+
 const barHeight = computed(() => {
   const h = props.height
   if (typeof h === 'number') return h
@@ -105,6 +123,14 @@ const barStyle = computed(() => {
   return { height: barHeight.value + 'px' }
 })
 
+const leftSideStyle = computed(() => ({
+  opacity: pressedSide.value === 'left' ? '0.6' : '1'
+}))
+
+const rightSideStyle = computed(() => ({
+  opacity: pressedSide.value === 'right' ? '0.6' : '1'
+}))
+
 const titleStyle = computed(() => {
   return {
     color: props.titleColor || theme.colorText,
@@ -130,12 +156,45 @@ const sideTextStyle = computed(() => {
   }
 })
 
+const onLeftPress = () => {
+  if (leftIconName.value || props.leftText || props.autoBack) pressedSide.value = 'left'
+}
+
+const onRightPress = () => {
+  if (props.rightIcon || props.rightText) pressedSide.value = 'right'
+}
+
+const onSideRelease = () => {
+  pressedSide.value = ''
+}
+
+const navigateFallback = () => {
+  const url = props.fallbackUrl
+  if (!url) return
+  const ft = props.fallbackType
+  if (ft === 'switchTab') {
+    uni.switchTab({
+      url,
+      fail: () => { uni.reLaunch({ url }) }
+    })
+  } else if (ft === 'redirectTo') {
+    uni.redirectTo({
+      url,
+      fail: () => { uni.reLaunch({ url }) }
+    })
+  } else {
+    uni.reLaunch({ url })
+  }
+}
+
 const onLeftClick = () => {
   emit('leftClick')
   if (props.autoBack) {
     const pages = getCurrentPages()
     if (pages != null && pages.length > 1) {
       uni.navigateBack({ delta: 1 })
+    } else {
+      navigateFallback()
     }
   }
 }

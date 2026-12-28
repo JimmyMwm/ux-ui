@@ -6,8 +6,21 @@
         <text class="u-upload__file-icon" :style="fileIconStyle">{{ item.kind === 'video' ? iconGlyph('camera') : iconGlyph('link') }}</text>
         <text class="u-upload__file-name" :style="fileNameStyle">{{ item.name }}</text>
       </view>
-      <view v-if="deletable && !disabled" class="u-upload__del" @click="onDelete(index)">
-        <text class="u-upload__del-text" :style="delTextStyle">{{ iconGlyph('close') }}</text>
+      <view v-if="item.status === 'uploading'" class="u-upload__mask" @click.stop>
+        <text class="u-upload__mask-text">{{ item.progress >= 0 ? (item.progress + '%') : (item.message || '上传中') }}</text>
+        <view v-if="item.progress >= 0" class="u-upload__progress">
+          <view class="u-upload__progress-bar" :style="{ width: item.progress + '%' }"></view>
+        </view>
+      </view>
+      <view v-else-if="item.status === 'failed'" class="u-upload__mask u-upload__mask--failed" @click.stop="onRetry(index)">
+        <text class="u-upload__mask-icon" :style="retryIconStyle">{{ iconGlyph('refresh') }}</text>
+        <text class="u-upload__mask-text">{{ item.message || '上传失败' }}</text>
+        <text class="u-upload__mask-sub">点击重试</text>
+      </view>
+      <view v-if="deletable && !disabled" class="u-upload__del" @click.stop="onDelete(index)">
+        <view class="u-upload__del-badge">
+          <text class="u-upload__del-text" :style="delTextStyle">{{ iconGlyph('close') }}</text>
+        </view>
       </view>
     </view>
     <view v-if="showAdd" class="u-upload__add" :style="addStyle" @click="onChoose">
@@ -25,6 +38,8 @@ const props = defineProps({
   fileList: { type: Array, default: () => [] },
   maxCount: { type: Number, default: 9 },
   maxSize: { type: Number, default: 10 * 1024 * 1024 },
+  showOversizeToast: { type: Boolean, default: true },
+  oversizeText: { type: String, default: '' },
   deletable: { type: Boolean, default: true },
   disabled: { type: Boolean, default: false },
   preview: { type: Boolean, default: true },
@@ -37,17 +52,28 @@ const props = defineProps({
   previewFullImage: { type: Boolean, default: true },
   uploadText: { type: String, default: '' },
   uploadIcon: { type: String, default: 'camera' },
+  uploadIconColor: { type: String, default: '' },
   capture: { type: [String, Array], default: () => ['album', 'camera'] },
   /** 蒸汽模式不支持 Promise 版 beforeRead；为 true 时仅触发 beforeRead 事件，不自动写入 fileList，由页面自行决定是否 update */
   useBeforeRead: { type: Boolean, default: false }
 })
-const emit = defineEmits(['update:fileList', 'afterRead', 'beforeRead', 'delete', 'preview'])
+const emit = defineEmits(['update:fileList', 'afterRead', 'beforeRead', 'delete', 'preview', 'oversize', 'retry'])
 
-type FileItem = { url: string, name: string, kind: string, thumb: string, raw: any }
+type FileStatus = '' | 'uploading' | 'failed' | 'success'
+type FileItem = {
+  url: string
+  name: string
+  kind: string
+  thumb: string
+  status: FileStatus
+  progress: number
+  message: string
+  raw: any
+}
 
 const normalize = (it: any): FileItem => {
   if (typeof it === 'string') {
-    return { url: it, name: '图片', kind: 'image', thumb: it, raw: it }
+    return { url: it, name: '图片', kind: 'image', thumb: it, status: '', progress: -1, message: '', raw: it }
   }
   const url = String(it != null ? (it.url || it.path || it.tempFilePath || '') : '')
   const typ = String(it != null && it.type != null ? it.type : (it != null && it.kind != null ? it.kind : ''))
@@ -60,7 +86,12 @@ const normalize = (it: any): FileItem => {
   }
   const name = String(it != null && it.name != null ? it.name : (kind === 'video' ? '视频' : (kind === 'file' ? '文件' : '图片')))
   const thumb = String(it != null && it.thumb != null ? it.thumb : (kind === 'image' ? url : ''))
-  return { url, name, kind, thumb, raw: it }
+  const rawStatus = it != null && it.status != null ? String(it.status) : ''
+  const status: FileStatus = (rawStatus === 'uploading' || rawStatus === 'failed' || rawStatus === 'success') ? rawStatus : ''
+  const rawProgress = it != null && it.progress != null ? Number(it.progress) : -1
+  const progress = isNaN(rawProgress) ? -1 : (rawProgress < 0 ? -1 : Math.min(100, Math.round(rawProgress)))
+  const message = it != null && it.message != null ? String(it.message) : ''
+  return { url, name, kind, thumb, status, progress, message, raw: it }
 }
 
 const lists = computed(() => (props.fileList as any[]).map((it) => normalize(it)))
@@ -84,6 +115,7 @@ const addStyle = computed(() => ({
 const addTextStyle = computed(() => ({ color: props.uploadIconColor || theme.colorDisabled, fontSize: '52rpx', fontFamily: ICON_FONT_FAMILY }))
 const uploadTextStyle = computed(() => ({ color: theme.colorTips, fontSize: '22rpx', marginTop: '4rpx' }))
 const delTextStyle = computed(() => ({ color: '#ffffff', fontSize: '20rpx', fontFamily: ICON_FONT_FAMILY }))
+const retryIconStyle = computed(() => ({ color: '#ffffff', fontSize: '32rpx', fontFamily: ICON_FONT_FAMILY, marginBottom: '4rpx' }))
 const fileStyle = computed(() => ({
   width: boxW.value,
   height: boxH.value,
@@ -99,6 +131,60 @@ const fileNameStyle = computed(() => ({ color: theme.colorText, fontSize: '20rpx
 
 const emitList = (next: any[]) => {
   emit('update:fileList', next)
+}
+
+const formatMaxSize = (bytes: number): string => {
+  if (bytes >= 1024 * 1024) {
+    const mb = bytes / (1024 * 1024)
+    return (Math.round(mb * 10) / 10) + 'MB'
+  }
+  if (bytes >= 1024) {
+    return Math.round(bytes / 1024) + 'KB'
+  }
+  return bytes + 'B'
+}
+
+const resolveSourceType = (): ('album' | 'camera')[] => {
+  const cap = props.capture
+  const out: ('album' | 'camera')[] = []
+  if (Array.isArray(cap)) {
+    for (let i = 0; i < cap.length; i++) {
+      const s = String(cap[i])
+      if (s === 'album' || s === 'camera') out.push(s)
+    }
+  } else if (typeof cap === 'string' && (cap === 'album' || cap === 'camera')) {
+    out.push(cap)
+  }
+  return out.length > 0 ? out : ['album', 'camera']
+}
+
+const handleOversize = (oversizeItems: any[]) => {
+  if (oversizeItems.length === 0) return
+  emit('oversize', {
+    file: oversizeItems.length === 1 ? oversizeItems[0] : oversizeItems,
+    files: oversizeItems,
+    maxSize: props.maxSize
+  })
+  if (props.showOversizeToast) {
+    const title = props.oversizeText || ('文件大小不能超过 ' + formatMaxSize(props.maxSize))
+    try { uni.showToast({ title, icon: 'none' }) } catch (e) {}
+  }
+}
+
+const filterAndPush = (items: any[]) => {
+  const valid: any[] = []
+  const oversize: any[] = []
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i]
+    const size = it != null && it.size != null ? Number(it.size) : 0
+    if (props.maxSize > 0 && !isNaN(size) && size > props.maxSize) {
+      oversize.push(it)
+    } else {
+      valid.push(it)
+    }
+  }
+  if (oversize.length > 0) handleOversize(oversize)
+  if (valid.length > 0) pushFiles(valid)
 }
 
 const pushFiles = (items: any[]) => {
@@ -122,15 +208,22 @@ const onChoose = () => {
   const remain = props.maxCount - lists.value.length
   if (remain <= 0) return
   const accept = props.accept
+  const sourceType = resolveSourceType()
   if (accept === 'video') {
     try {
       uni.chooseVideo({
+        sourceType,
         success: (res: any) => {
           const path = res.tempFilePath != null ? String(res.tempFilePath) : ''
           if (path === '') return
           const size = res.size != null ? Number(res.size) : 0
-          if (props.maxSize > 0 && size > props.maxSize) return
-          pushFiles([{ url: path, type: 'video', name: '视频', thumb: res.thumbTempFilePath != null ? String(res.thumbTempFilePath) : '' }])
+          filterAndPush([{
+            url: path,
+            type: 'video',
+            name: '视频',
+            size,
+            thumb: res.thumbTempFilePath != null ? String(res.thumbTempFilePath) : ''
+          }])
         }
       })
     } catch (e) {}
@@ -150,7 +243,7 @@ const onChoose = () => {
               if (typeof f === 'string') items.push({ url: f, type: 'file', name: '文件' })
               else items.push({ url: f.path || f.tempFilePath || '', type: 'file', name: f.name || '文件', size: f.size })
             }
-            pushFiles(items)
+            filterAndPush(items)
           }
         })
       } catch (e) {}
@@ -159,11 +252,21 @@ const onChoose = () => {
   }
   uni.chooseImage({
     count: props.multiple ? remain : 1,
+    sourceType,
     success: (res: any) => {
+      const tempFiles = Array.isArray(res.tempFiles) ? res.tempFiles : []
       const paths = res.tempFilePaths != null ? res.tempFilePaths : []
       const items: any[] = []
-      for (let i = 0; i < paths.length; i++) items.push({ url: paths[i], type: 'image', name: '图片' })
-      pushFiles(items)
+      if (tempFiles.length > 0) {
+        for (let i = 0; i < tempFiles.length; i++) {
+          const f = tempFiles[i]
+          const url = f && (f.path || f.tempFilePath) ? String(f.path || f.tempFilePath) : (paths[i] ? String(paths[i]) : '')
+          items.push({ url, type: 'image', name: (f && f.name) ? String(f.name) : '图片', size: f && f.size != null ? Number(f.size) : 0 })
+        }
+      } else {
+        for (let i = 0; i < paths.length; i++) items.push({ url: paths[i], type: 'image', name: '图片' })
+      }
+      filterAndPush(items)
     }
   })
 }
@@ -175,8 +278,16 @@ const onDelete = (index: number) => {
   emit('delete', { index, file: removed[0], fileList: next })
 }
 
+const onRetry = (index: number) => {
+  if (props.disabled) return
+  const item = lists.value[index]
+  if (item == null) return
+  emit('retry', { index, file: item.raw, item })
+}
+
 const onPreview = (index: number) => {
   const item = lists.value[index]
+  if (item == null) return
   emit('preview', { index, file: item })
   if (!(props.preview || props.previewFullImage)) return
   if (item.kind === 'image' || item.kind === 'video') {
@@ -216,23 +327,68 @@ const onPreview = (index: number) => {
   align-items: center;
   justify-content: center;
 }
+.u-upload__mask {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.58);
+  align-items: center;
+  justify-content: center;
+  padding-left: 12rpx;
+  padding-right: 12rpx;
+  z-index: 2;
+}
+.u-upload__mask--failed {
+  background-color: rgba(0, 0, 0, 0.68);
+}
+.u-upload__mask-text {
+  color: #ffffff;
+  font-size: 22rpx;
+  text-align: center;
+}
+.u-upload__mask-sub {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 20rpx;
+  margin-top: 4rpx;
+  text-align: center;
+}
+.u-upload__progress {
+  width: 80%;
+  height: 6rpx;
+  border-radius: 999rpx;
+  background-color: rgba(255, 255, 255, 0.3);
+  margin-top: 10rpx;
+  overflow: hidden;
+}
+.u-upload__progress-bar {
+  height: 6rpx;
+  border-radius: 999rpx;
+  background-color: #ffffff;
+}
 .u-upload__del {
   position: absolute;
   right: 0;
   top: 0;
-  width: 14px;
-  height: 14px;
-  background-color: rgb(55, 55, 55);
-  border-bottom-left-radius: 100px;
+  width: 56rpx;
+  height: 56rpx;
+  align-items: flex-end;
+  justify-content: flex-start;
+  z-index: 3;
+}
+.u-upload__del-badge {
+  width: 34rpx;
+  height: 34rpx;
+  background-color: rgba(0, 0, 0, 0.65);
+  border-bottom-left-radius: 14rpx;
   align-items: center;
   justify-content: center;
-  z-index: 3;
 }
 .u-upload__del-text {
   color: #ffffff;
   font-size: 20rpx;
   font-family: ux-icons;
-  transform: scale(0.7);
 }
 .u-upload__add {
   align-items: center;

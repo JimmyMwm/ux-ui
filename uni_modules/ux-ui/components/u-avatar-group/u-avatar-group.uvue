@@ -75,16 +75,16 @@ const onClick = (index: number) => emit('click', index)
   border-radius: 999px;
   border-width: 2px;
   border-style: solid;
-  border-color: var(--color-bg-surface, #ffffff);
+  border-color: var(--color-bg-surface, var(--ux-color-bg-white));
   overflow: hidden;
 }
 .u-avatar-group__more {
   align-items: center;
   justify-content: center;
-  background-color: var(--color-bg-muted, #EEF2F7);
+  background-color: var(--color-bg-muted, var(--ux-color-disabled-bg));
 }
 .u-avatar-group__more-text {
-  color: var(--color-text-secondary, #505C6B);
+  color: var(--color-text-secondary, var(--ux-color-text-secondary));
   font-weight: 600;
 }
 </style>

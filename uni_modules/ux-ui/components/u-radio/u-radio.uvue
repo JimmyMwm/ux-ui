@@ -11,8 +11,10 @@
 <script setup lang="ts">
 import { theme, onFillText } from '../../libs/theme'
 import { cls, iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+import type { FormItemHook } from '../../libs/types'
 
 const props = defineProps({
+  modelValue: { type: [Boolean, String, Number], default: false },
   name: { type: [String, Number, Boolean], default: '' },
   label: { type: String, default: '' },
   disabled: { type: Boolean, default: false },
@@ -27,9 +29,10 @@ const props = defineProps({
   iconColor: { type: String, default: '' }
 })
 
-const emit = defineEmits(['change'])
+const emit = defineEmits(['update:modelValue', 'change'])
 
 const group = inject<any>('uRadioGroup', null)
+const formItem = inject<FormItemHook | null>('uFormItem', null)
 
 const isDisabled = computed(() => {
   if (props.disabled) return true
@@ -38,8 +41,10 @@ const isDisabled = computed(() => {
 })
 
 const checked = computed(() => {
-  if (group == null) return false
-  return group.isChecked(props.name)
+  if (group != null) return group.isChecked(props.name)
+  if (typeof props.modelValue === 'boolean') return props.modelValue === true
+  if (props.name !== '') return props.modelValue === props.name
+  return Boolean(props.modelValue)
 })
 
 const shape = computed(() => {
@@ -83,7 +88,7 @@ const groupLabelColor = computed(() => {
 
 const wrapStyle = computed(() => {
   return {
-    marginRight: '20rpx',
+    marginRight: '16rpx',
     opacity: isDisabled.value ? 0.5 : 1
   }
 })
@@ -125,8 +130,17 @@ const labelStyle = computed(() => {
 
 const toggle = () => {
   if (isDisabled.value) return
-  if (group != null) group.select(props.name)
-  emit('change', props.name)
+  if (group != null) {
+    group.select(props.name)
+    emit('change', props.name)
+    return
+  }
+  const next = typeof props.modelValue === 'boolean'
+    ? !checked.value
+    : (props.name !== '' ? props.name : !checked.value)
+  emit('update:modelValue', next)
+  emit('change', next)
+  if (formItem != null) formItem.onChange()
 }
 const onClick = () => toggle()
 const onLabelClick = () => {
@@ -139,7 +153,10 @@ const onLabelClick = () => {
 .u-radio {
   flex-direction: row;
   align-items: center;
-  min-height: 48rpx;
+  min-height: 72rpx;
+  padding-top: 8rpx;
+  padding-bottom: 8rpx;
+  padding-right: 12rpx;
 }
 .u-radio__box {
   width: 40rpx;
