@@ -1,0 +1,221 @@
+<template>
+  <view class="u-result" :class="fullscreen ? 'u-result--full' : 'u-result--card'" :style="wrapStyle">
+    <view class="u-result__icon-box">
+      <slot name="icon">
+        <view class="u-result__circle" :style="circleStyle">
+          <text class="u-result__icon" :style="iconStyle">{{ resolvedGlyph }}</text>
+        </view>
+      </slot>
+    </view>
+
+    <text class="u-result__title" :style="titleStyle">{{ resolvedTitle }}</text>
+    <text v-if="description !== ''" class="u-result__desc" :style="descStyle">{{ description }}</text>
+
+    <view v-if="hasExtraSlot" class="u-result__extra">
+      <slot name="extra"></slot>
+    </view>
+
+    <view v-if="hasDefaultSlot" class="u-result__body">
+      <slot></slot>
+    </view>
+
+    <view v-if="hasActionsSlot || primaryText !== '' || secondaryText !== ''" class="u-result__actions">
+      <slot name="actions">
+        <view v-if="primaryText !== ''" class="u-result__btn-wrap">
+          <u-button
+            :text="primaryText"
+            :type="primaryType"
+            :loading="primaryLoading"
+            :disabled="primaryDisabled"
+            :block="true"
+            shape="circle"
+            @click="onPrimary"
+          ></u-button>
+        </view>
+        <view v-if="secondaryText !== ''" class="u-result__btn-wrap u-result__btn-wrap--secondary">
+          <u-button
+            :text="secondaryText"
+            :type="secondaryType"
+            :plain="true"
+            :disabled="secondaryDisabled"
+            :block="true"
+            shape="circle"
+            @click="onSecondary"
+          ></u-button>
+        </view>
+      </slot>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme, themeTokens, typeColor, typeLightColor } from '../../libs/theme'
+import { iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+import UButton from '../u-button/u-button.uvue'
+
+export type ResultStatus = 'success' | 'error' | 'warning' | 'info' | 'network'
+
+const STATUS_META: Record<string, { icon: string; title: string; tone: string }> = {
+  success: { icon: 'check-circle', title: '操作成功', tone: 'success' },
+  error: { icon: 'close-circle', title: '操作失败', tone: 'error' },
+  warning: { icon: 'warning', title: '需要注意', tone: 'warning' },
+  info: { icon: 'info', title: '提示信息', tone: 'info' },
+  network: { icon: 'wifi-off', title: '网络连接异常', tone: 'network' }
+}
+
+const props = defineProps({
+  status: { type: String, default: 'info' },
+  title: { type: String, default: '' },
+  description: { type: String, default: '' },
+  icon: { type: String, default: '' },
+  iconColor: { type: String, default: '' },
+  iconSize: { type: [String, Number], default: 44 },
+  primaryText: { type: String, default: '' },
+  primaryType: { type: String, default: 'primary' },
+  primaryLoading: { type: Boolean, default: false },
+  primaryDisabled: { type: Boolean, default: false },
+  secondaryText: { type: String, default: '' },
+  secondaryType: { type: String, default: 'default' },
+  secondaryDisabled: { type: Boolean, default: false },
+  fullscreen: { type: Boolean, default: false },
+  bgColor: { type: String, default: '' }
+})
+
+const emit = defineEmits(['primary', 'secondary'])
+const slots = useSlots()
+
+const hasExtraSlot = computed(() => slots.extra != null)
+const hasDefaultSlot = computed(() => slots.default != null)
+const hasActionsSlot = computed(() => slots.actions != null)
+
+const meta = computed(() => {
+  return STATUS_META[props.status] || STATUS_META.info
+})
+
+const resolvedGlyph = computed(() => {
+  const name = props.icon !== '' ? props.icon : meta.value.icon
+  return iconGlyph(name)
+})
+
+const resolvedTitle = computed(() => {
+  return props.title !== '' ? props.title : meta.value.title
+})
+
+const wrapStyle = computed(() => {
+  const style: Record<string, string> = {
+    backgroundColor: props.bgColor !== '' ? props.bgColor : (props.fullscreen ? theme.colorBg : theme.colorBgWhite)
+  }
+  if (!props.fullscreen) {
+    style.borderWidth = '1px'
+    style.borderStyle = 'solid'
+    style.borderColor = theme.colorBorder
+  }
+  return style
+})
+
+const circleStyle = computed(() => {
+  const tone = meta.value.tone
+  const bg = tone === 'network'
+    ? (themeTokens['color-bg-muted'] || theme.colorBg)
+    : typeLightColor(tone)
+  return {
+    backgroundColor: bg
+  }
+})
+
+const iconStyle = computed(() => {
+  const tone = meta.value.tone
+  const color = props.iconColor !== ''
+    ? props.iconColor
+    : (tone === 'network' ? theme.colorTextSecondary : typeColor(tone))
+  const sizeStr = typeof props.iconSize === 'number' ? props.iconSize + 'px' : String(props.iconSize)
+  return {
+    fontFamily: ICON_FONT_FAMILY,
+    color,
+    fontSize: sizeStr
+  }
+})
+
+const titleStyle = computed(() => ({
+  color: theme.colorText
+}))
+
+const descStyle = computed(() => ({
+  color: theme.colorTextSecondary
+}))
+
+const onPrimary = () => {
+  if (props.primaryDisabled || props.primaryLoading) return
+  emit('primary')
+}
+
+const onSecondary = () => {
+  if (props.secondaryDisabled) return
+  emit('secondary')
+}
+</script>
+
+<style lang="scss">
+.u-result {
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.u-result--card {
+  padding: 48rpx 32rpx 40rpx;
+  border-radius: 20rpx;
+}
+.u-result--full {
+  padding: 96rpx 40rpx 64rpx;
+  min-height: 720rpx;
+}
+.u-result__icon-box {
+  margin-bottom: 24rpx;
+  align-items: center;
+  justify-content: center;
+}
+.u-result__circle {
+  width: 132rpx;
+  height: 132rpx;
+  border-radius: 999rpx;
+  align-items: center;
+  justify-content: center;
+}
+.u-result__icon {
+  line-height: 1;
+}
+.u-result__title {
+  font-size: 34rpx;
+  font-weight: 600;
+  line-height: 46rpx;
+  text-align: center;
+}
+.u-result__desc {
+  margin-top: 12rpx;
+  font-size: 26rpx;
+  line-height: 38rpx;
+  text-align: center;
+  padding: 0 16rpx;
+}
+.u-result__extra {
+  width: 100%;
+  margin-top: 28rpx;
+}
+.u-result__body {
+  width: 100%;
+  margin-top: 20rpx;
+}
+.u-result__actions {
+  width: 100%;
+  margin-top: 36rpx;
+  flex-direction: column;
+  align-items: center;
+}
+.u-result__btn-wrap {
+  width: 100%;
+}
+.u-result__btn-wrap--secondary {
+  margin-top: 16rpx;
+}
+</style>

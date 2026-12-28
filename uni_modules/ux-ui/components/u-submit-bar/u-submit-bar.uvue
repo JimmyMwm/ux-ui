@@ -1,0 +1,436 @@
+<template>
+  <view class="u-submit-bar">
+    <view v-if="fixed && placeholder" class="u-submit-bar__placeholder" :style="placeholderStyle"></view>
+    <view class="u-submit-bar__wrap" :class="fixed ? 'u-submit-bar__wrap--fixed' : ''" :style="wrapStyle">
+      <view v-if="hasTip" class="u-submit-bar__tip" :style="tipStyle">
+        <slot name="tip">
+          <text v-if="tipIcon !== ''" class="u-submit-bar__tip-icon" :style="tipIconStyle">{{ iconGlyph(tipIcon) }}</text>
+          <text class="u-submit-bar__tip-text" :style="tipTextStyle">{{ tip }}</text>
+        </slot>
+      </view>
+      <view class="u-submit-bar__bar">
+        <view v-if="hasLeftSlot" class="u-submit-bar__left-slot">
+          <slot name="left"></slot>
+        </view>
+        <view v-if="actionList.length > 0" class="u-submit-bar__actions">
+          <view
+            v-for="(act, idx) in actionList"
+            :key="act.key != null ? act.key : idx"
+            class="u-submit-bar__action"
+            :style="actionItemStyle(idx, act)"
+            @click="onActionClick(act, idx)"
+            @touchstart="onActionTouchStart(idx, act)"
+            @touchend="onActionTouchEnd"
+            @touchcancel="onActionTouchEnd"
+          >
+            <view class="u-submit-bar__action-icon-wrap">
+              <text class="u-submit-bar__action-icon" :style="actionIconStyle(act)">{{ iconGlyph(act.icon || 'star') }}</text>
+              <view v-if="act.dot === true" class="u-submit-bar__dot" :style="dotStyle"></view>
+              <view v-else-if="hasBadge(act.badge)" class="u-submit-bar__badge" :style="badgeStyle">
+                <text class="u-submit-bar__badge-text" :style="badgeTextStyle">{{ formatBadge(act.badge) }}</text>
+              </view>
+            </view>
+            <text v-if="act.text != null && act.text !== ''" class="u-submit-bar__action-text" :style="actionTextStyle(act)">{{ act.text }}</text>
+          </view>
+        </view>
+
+        <view v-if="showPriceBlock" class="u-submit-bar__price-wrap" :class="actionList.length === 0 ? 'u-submit-bar__price-wrap--start' : ''">
+          <slot name="price">
+            <text v-if="label !== ''" class="u-submit-bar__label" :style="labelStyle">{{ label }}</text>
+            <text class="u-submit-bar__currency" :style="priceTextStyle">{{ currency }}</text>
+            <text class="u-submit-bar__int" :style="priceTextStyle">{{ priceParts.intPart }}</text>
+            <text v-if="priceParts.decPart !== ''" class="u-submit-bar__dec" :style="priceTextStyle">.{{ priceParts.decPart }}</text>
+            <text v-if="suffixLabel !== ''" class="u-submit-bar__suffix" :style="labelStyle">{{ suffixLabel }}</text>
+          </slot>
+        </view>
+
+        <view v-else-if="actionList.length === 0 && !hasLeftSlot" class="u-submit-bar__default-slot">
+          <slot></slot>
+        </view>
+
+        <view class="u-submit-bar__btns" :class="expandButtons ? 'u-submit-bar__btns--full' : ''">
+          <view v-if="secondaryText !== ''" class="u-submit-bar__btn-item" :class="expandButtons ? 'u-submit-bar__btn-item--flex' : ''">
+            <u-button
+              :text="secondaryText"
+              :type="secondaryType"
+              :plain="secondaryPlain"
+              :shape="buttonShape"
+              :disabled="secondaryDisabled"
+              :block="expandButtons"
+              size="normal"
+              @click="onSecondaryClick"
+            ></u-button>
+          </view>
+          <view class="u-submit-bar__btn-item" :class="expandButtons ? 'u-submit-bar__btn-item--flex' : ''">
+            <u-button
+              :text="buttonText"
+              :type="buttonType"
+              :shape="buttonShape"
+              :loading="loading"
+              :disabled="disabled"
+              :block="expandButtons"
+              size="normal"
+              @click="onSubmit"
+            ></u-button>
+          </view>
+        </view>
+      </view>
+      <view v-if="safeAreaInsetBottom" class="u-submit-bar__safe" :style="safeStyle"></view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme, themeTokens, typeLightColor, typeTextColor, onFillText } from '../../libs/theme'
+import { iconGlyph, ICON_FONT_FAMILY, getSafeAreaBottom } from '../../libs/util'
+import UButton from '../u-button/u-button.uvue'
+
+export type SubmitBarAction = {
+  key?: string
+  icon: string
+  text?: string
+  badge?: number | string
+  dot?: boolean
+  color?: string
+  disabled?: boolean
+}
+
+const props = defineProps({
+  price: { type: [Number, String], default: '' },
+  priceUnit: { type: String, default: 'yuan' },
+  currency: { type: String, default: '¥' },
+  label: { type: String, default: '合计：' },
+  suffixLabel: { type: String, default: '' },
+  decimalLength: { type: Number, default: 2 },
+  showPrice: { type: Boolean, default: true },
+  actions: { type: Array, default: () => [] },
+  buttonText: { type: String, default: '提交订单' },
+  buttonType: { type: String, default: 'primary' },
+  buttonShape: { type: String, default: 'circle' },
+  loading: { type: Boolean, default: false },
+  disabled: { type: Boolean, default: false },
+  secondaryText: { type: String, default: '' },
+  secondaryType: { type: String, default: 'default' },
+  secondaryPlain: { type: Boolean, default: true },
+  secondaryDisabled: { type: Boolean, default: false },
+  tip: { type: String, default: '' },
+  tipIcon: { type: String, default: '' },
+  fixed: { type: Boolean, default: true },
+  placeholder: { type: Boolean, default: true },
+  safeAreaInsetBottom: { type: Boolean, default: true },
+  border: { type: Boolean, default: true },
+  zIndex: { type: Number, default: 100 },
+  bgColor: { type: String, default: '' },
+  priceColor: { type: String, default: '' }
+})
+
+const emit = defineEmits(['submit', 'secondaryClick', 'actionClick'])
+const slots = useSlots()
+
+const safeBottom = ref(0)
+const pressedIdx = ref(-1)
+
+const actionList = computed<SubmitBarAction[]>(() => {
+  return Array.isArray(props.actions) ? (props.actions as SubmitBarAction[]) : []
+})
+
+const hasTip = computed(() => {
+  return (props.tip != null && props.tip !== '') || slots.tip != null
+})
+
+const hasLeftSlot = computed(() => slots.left != null)
+
+const showPriceBlock = computed(() => {
+  if (!props.showPrice) return false
+  if (slots.price != null) return true
+  if (props.price === '' || props.price == null) return false
+  return true
+})
+
+const expandButtons = computed(() => {
+  return !showPriceBlock.value && actionList.value.length === 0 && !hasLeftSlot.value
+})
+
+const priceParts = computed(() => {
+  const raw = props.price
+  if (raw === '' || raw == null) return { intPart: '0', decPart: '' }
+  let num = Number(raw)
+  if (Number.isNaN(num)) num = 0
+  if (props.priceUnit === 'fen') num = num / 100
+  const len = Math.max(0, Math.min(4, Number(props.decimalLength) || 0))
+  const fixedStr = num.toFixed(len)
+  const parts = fixedStr.split('.')
+  return {
+    intPart: parts[0] || '0',
+    decPart: parts.length > 1 ? parts[1] : ''
+  }
+})
+
+const barHeightPx = computed(() => (hasTip.value ? 90 : 56))
+const totalHeightPx = computed(() => barHeightPx.value + (props.safeAreaInsetBottom ? safeBottom.value : 0))
+
+const placeholderStyle = computed(() => ({
+  height: totalHeightPx.value + 'px'
+}))
+
+const safeStyle = computed(() => ({
+  height: safeBottom.value + 'px'
+}))
+
+const wrapStyle = computed(() => {
+  const style: Record<string, string> = {
+    backgroundColor: props.bgColor !== '' ? props.bgColor : theme.colorBgWhite,
+    zIndex: String(props.zIndex)
+  }
+  if (props.border) {
+    style.borderTopWidth = '1px'
+    style.borderTopStyle = 'solid'
+    style.borderTopColor = theme.colorBorder
+  }
+  return style
+})
+
+const tipStyle = computed(() => ({
+  backgroundColor: typeLightColor('warning'),
+  borderBottomWidth: '1px',
+  borderBottomStyle: 'solid',
+  borderBottomColor: themeTokens['color-border-light'] || theme.colorBorder
+}))
+
+const tipIconStyle = computed(() => ({
+  fontFamily: ICON_FONT_FAMILY,
+  color: typeTextColor('warning')
+}))
+
+const tipTextStyle = computed(() => ({
+  color: typeTextColor('warning')
+}))
+
+const labelStyle = computed(() => ({
+  color: theme.colorTextSecondary
+}))
+
+const priceTextStyle = computed(() => ({
+  color: props.priceColor !== '' ? props.priceColor : theme.colorError
+}))
+
+const dotStyle = computed(() => ({
+  backgroundColor: theme.colorError
+}))
+
+const badgeStyle = computed(() => ({
+  backgroundColor: theme.colorError
+}))
+
+const badgeTextStyle = computed(() => ({
+  color: onFillText(theme.colorError)
+}))
+
+const hasBadge = (b: number | string | undefined): boolean => {
+  if (b == null || b === '') return false
+  if (typeof b === 'number') return b > 0
+  return String(b) !== '0'
+}
+
+const formatBadge = (b: number | string | undefined): string => {
+  if (typeof b === 'number' && b > 99) return '99+'
+  return String(b ?? '')
+}
+
+const actionItemStyle = (idx: number, act: SubmitBarAction) => {
+  const style: Record<string, string> = {}
+  if (act.disabled === true) {
+    style.opacity = '0.45'
+  } else if (pressedIdx.value === idx) {
+    style.backgroundColor = themeTokens['color-bg-subtle'] || theme.colorBg
+  }
+  return style
+}
+
+const actionIconStyle = (act: SubmitBarAction) => ({
+  fontFamily: ICON_FONT_FAMILY,
+  color: act.color != null && act.color !== '' ? act.color : theme.colorText
+})
+
+const actionTextStyle = (act: SubmitBarAction) => ({
+  color: act.color != null && act.color !== '' ? act.color : theme.colorTextSecondary
+})
+
+const onActionTouchStart = (idx: number, act: SubmitBarAction) => {
+  if (act.disabled === true) return
+  pressedIdx.value = idx
+}
+
+const onActionTouchEnd = () => {
+  pressedIdx.value = -1
+}
+
+const onActionClick = (act: SubmitBarAction, index: number) => {
+  if (act.disabled === true) return
+  emit('actionClick', { action: act, index })
+}
+
+const onSubmit = () => {
+  if (props.disabled || props.loading) return
+  emit('submit')
+}
+
+const onSecondaryClick = () => {
+  if (props.secondaryDisabled) return
+  emit('secondaryClick')
+}
+
+onMounted(() => {
+  safeBottom.value = getSafeAreaBottom()
+})
+</script>
+
+<style lang="scss">
+.u-submit-bar {
+  width: 100%;
+}
+.u-submit-bar__wrap {
+  width: 100%;
+  flex-direction: column;
+}
+.u-submit-bar__wrap--fixed {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+.u-submit-bar__tip {
+  flex-direction: row;
+  align-items: center;
+  padding: 12rpx 24rpx;
+}
+.u-submit-bar__tip-icon {
+  font-size: 28rpx;
+  margin-right: 10rpx;
+  line-height: 1;
+}
+.u-submit-bar__tip-text {
+  font-size: 24rpx;
+  line-height: 34rpx;
+  flex: 1;
+}
+.u-submit-bar__bar {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 108rpx;
+  padding: 14rpx 24rpx;
+}
+.u-submit-bar__left-slot {
+  flex-direction: row;
+  align-items: center;
+  margin-right: 16rpx;
+}
+.u-submit-bar__actions {
+  flex-direction: row;
+  align-items: center;
+  margin-right: 12rpx;
+}
+.u-submit-bar__action {
+  min-width: 84rpx;
+  height: 80rpx;
+  padding: 6rpx 10rpx;
+  border-radius: 12rpx;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.u-submit-bar__action-icon-wrap {
+  position: relative;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+.u-submit-bar__action-icon {
+  font-size: 38rpx;
+  line-height: 1;
+}
+.u-submit-bar__action-text {
+  font-size: 20rpx;
+  line-height: 26rpx;
+  margin-top: 4rpx;
+}
+.u-submit-bar__dot {
+  position: absolute;
+  top: -4rpx;
+  right: -8rpx;
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 999rpx;
+}
+.u-submit-bar__badge {
+  position: absolute;
+  top: -10rpx;
+  right: -18rpx;
+  min-width: 28rpx;
+  height: 28rpx;
+  padding: 0 8rpx;
+  border-radius: 999rpx;
+  align-items: center;
+  justify-content: center;
+}
+.u-submit-bar__badge-text {
+  font-size: 18rpx;
+  font-weight: 600;
+  line-height: 24rpx;
+}
+.u-submit-bar__price-wrap {
+  flex: 1;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: flex-end;
+  margin-right: 20rpx;
+  flex-wrap: nowrap;
+}
+.u-submit-bar__price-wrap--start {
+  justify-content: flex-start;
+}
+.u-submit-bar__label {
+  font-size: 24rpx;
+  margin-right: 4rpx;
+}
+.u-submit-bar__suffix {
+  font-size: 22rpx;
+  margin-left: 6rpx;
+}
+.u-submit-bar__currency {
+  font-size: 24rpx;
+  font-weight: 600;
+}
+.u-submit-bar__int {
+  font-size: 38rpx;
+  font-weight: 700;
+  line-height: 44rpx;
+}
+.u-submit-bar__dec {
+  font-size: 24rpx;
+  font-weight: 600;
+}
+.u-submit-bar__default-slot {
+  flex-direction: row;
+  align-items: center;
+}
+.u-submit-bar__btns {
+  flex-direction: row;
+  align-items: center;
+  gap: 14rpx;
+}
+.u-submit-bar__btns--full {
+  flex: 1;
+}
+.u-submit-bar__btn-item {
+  flex-direction: row;
+  align-items: center;
+}
+.u-submit-bar__btn-item--flex {
+  flex: 1;
+}
+.u-submit-bar__safe {
+  width: 100%;
+}
+</style>

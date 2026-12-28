@@ -675,7 +675,7 @@
         </view>
       </view>
 
-      <view v-else-if="docId === 'form' || docId === 'example-profile' || docId === 'example-form' || docId === 'example-address' || docId === 'example-feedback'" class="block form-basic">
+      <view v-else-if="docId === 'form' || docId === 'example-profile' || docId === 'example-form' || docId === 'example-feedback'" class="block form-basic">
         <text class="btn-sec form-basic-title">基础使用</text>
         <view class="form-sheet">
           <u-form ref="formRef" :model="formModel" :rules="formRules" label-width="80" label-align="left">
@@ -2749,6 +2749,366 @@
         </view>
       </view>
 
+
+      <view v-else-if="docId === 'submit-bar'" class="block block--flush b3-demo">
+        <text class="btn-sec b3-sec">电商结算栏（含顶部提示条与金额）</text>
+        <u-submit-bar
+          :fixed="false"
+          :safe-area-inset-bottom="false"
+          :price="submitBarPrice"
+          label="合计："
+          suffix-label="免运费"
+          tip="满 299 元已自动减免 20 元优惠"
+          tip-icon="info"
+          button-text="立即结算"
+          :loading="submitBarLoading"
+          @submit="onDemoSubmitBar"
+        ></u-submit-bar>
+
+        <text class="btn-sec b3-sec">商品详情页底部操作栏（快捷动作 + 双按钮）</text>
+        <u-submit-bar
+          :fixed="false"
+          :safe-area-inset-bottom="false"
+          :show-price="false"
+          :actions="submitBarActions"
+          secondary-text="加入购物车"
+          secondary-type="primary"
+          button-text="立即购买"
+          @action-click="onDemoSubmitAction"
+          @secondary-click="onDemoAddCart"
+          @submit="onDemoBuyNow"
+        ></u-submit-bar>
+
+        <text class="btn-sec b3-sec">表单底部提交栏（隐藏金额，按钮撑满）</text>
+        <u-submit-bar
+          :fixed="false"
+          :safe-area-inset-bottom="false"
+          :show-price="false"
+          secondary-text="暂存草稿"
+          button-text="确认提交"
+          :loading="submitBarLoading"
+          @secondary-click="ping('已暂存草稿')"
+          @submit="onDemoSubmitBar"
+        ></u-submit-bar>
+      </view>
+
+      <view v-else-if="docId === 'filter-bar'" class="block block--flush b3-demo">
+        <u-filter-bar
+          v-model="filterDemoState"
+          :items="filterDemoItems"
+          :show-filter="true"
+          :filter-count="filterDemoCount"
+          @change="onFilterDemoChange"
+          @filter-click="filterDemoPopup = true"
+        ></u-filter-bar>
+
+        <view class="b3-list-pad">
+          <text class="b3-summary">当前状态：{{ filterDemoSummary }}</text>
+          <view
+            v-for="item in filterDemoSortedGoods"
+            :key="item.id"
+            class="b3-goods-card"
+            :style="b3CardStyle"
+          >
+            <view class="b3-goods-main">
+              <text class="b3-goods-title" :style="b3TextStyle">{{ item.title }}</text>
+              <text class="b3-goods-meta" :style="b3SubTextStyle">{{ item.cate }} · 月销 {{ item.sales }}</text>
+            </view>
+            <text class="b3-goods-price" :style="b3ErrorTextStyle">¥{{ item.price }}</text>
+          </view>
+        </view>
+
+        <u-popup v-model:show="filterDemoPopup" mode="bottom" :round="true">
+          <view class="b3-filter-sheet" :style="b3SurfaceStyle">
+            <text class="b3-sheet-title" :style="b3TextStyle">快捷筛选条件</text>
+            <view class="b3-chip-row">
+              <u-tag
+                v-for="tag in filterDemoTags"
+                :key="tag"
+                :text="tag"
+                :type="filterDemoSelectedTags.indexOf(tag) >= 0 ? 'primary' : 'info'"
+                :plain="filterDemoSelectedTags.indexOf(tag) < 0"
+                @click="toggleFilterDemoTag(tag)"
+              ></u-tag>
+            </view>
+            <view class="b3-sheet-foot">
+              <view class="b3-sheet-btn">
+                <u-button text="重置" :plain="true" :block="true" shape="circle" @click="resetFilterDemoTags"></u-button>
+              </view>
+              <view class="b3-sheet-btn">
+                <u-button text="确认筛选" type="primary" :block="true" shape="circle" @click="filterDemoPopup = false"></u-button>
+              </view>
+            </view>
+          </view>
+        </u-popup>
+      </view>
+
+      <view v-else-if="docId === 'result'" class="block b3-demo">
+        <u-subsection :list="resultDemoTabs" v-model:current="resultDemoTab" mode="button"></u-subsection>
+        <u-gap height="16"></u-gap>
+        <u-result
+          :status="resultDemoCurrent.status"
+          :title="resultDemoCurrent.title"
+          :description="resultDemoCurrent.desc"
+          :primary-text="resultDemoCurrent.primaryText"
+          :primary-loading="resultDemoRetrying"
+          :secondary-text="resultDemoCurrent.secondaryText"
+          @primary="onResultDemoPrimary"
+          @secondary="ping('已返回上一页')"
+        >
+          <template #extra>
+            <view v-if="resultDemoCurrent.status === 'success'" class="b3-kv-card" :style="b3SubtleCardStyle">
+              <view class="b3-kv-row">
+                <text class="b3-kv-k" :style="b3SubTextStyle">交易单号</text>
+                <text class="b3-kv-v" :style="b3TextStyle">UX2026122800941</text>
+              </view>
+              <view class="b3-kv-row">
+                <text class="b3-kv-k" :style="b3SubTextStyle">支付金额</text>
+                <text class="b3-kv-v" :style="b3ErrorTextStyle">¥399.00</text>
+              </view>
+            </view>
+          </template>
+        </u-result>
+      </view>
+
+      <view v-else-if="docId === 'example-mine'" class="block block--flush b3-scene">
+        <view class="b3-mine-header" :style="b3SurfaceStyle">
+          <view class="b3-mine-user">
+            <u-avatar text="林" :size="56"></u-avatar>
+            <view class="b3-mine-info">
+              <view class="b3-mine-name-row">
+                <text class="b3-mine-name" :style="b3TextStyle">林知行</text>
+                <u-tag text="Pro 会员" type="primary" size="mini"></u-tag>
+              </view>
+              <text class="b3-mine-sub" :style="b3SubTextStyle">ID: 1008642 · 杭州</text>
+            </view>
+          </view>
+          <view class="b3-mine-stats" :style="b3BorderTopStyle">
+            <view
+              v-for="(st, si) in mineStats"
+              :key="si"
+              class="b3-mine-stat-item"
+              @click="ping('查看' + st.label)"
+            >
+              <text class="b3-mine-stat-num" :style="b3TextStyle">{{ st.value }}</text>
+              <text class="b3-mine-stat-lbl" :style="b3SubTextStyle">{{ st.label }}</text>
+            </view>
+          </view>
+        </view>
+
+        <u-gap height="12"></u-gap>
+
+        <u-cell-group title="常用服务">
+          <u-cell title="我的订单" value="全部订单" icon="order" :arrow="true" @click="ping('进入我的订单')"></u-cell>
+          <u-cell title="收货地址" value="2 个地址" icon="location" :arrow="true" @click="ping('进入收货地址管理')"></u-cell>
+          <u-cell title="账号与安全" value="已绑定手机" icon="shield-check" :arrow="true" @click="ping('进入账号安全')"></u-cell>
+        </u-cell-group>
+
+        <u-gap height="12"></u-gap>
+
+        <u-cell-group title="偏好设置">
+          <u-cell title="消息通知" label="订单物流与系统提醒" icon="bell" :arrow="false">
+            <u-switch v-model="mineNotifyOn" @change="onMineNotifyChange"></u-switch>
+          </u-cell>
+          <u-cell title="深色模式" label="实时切换全库语义主题" icon="moon" :arrow="false">
+            <u-switch v-model="mineDarkOn" @change="onMineDarkChange"></u-switch>
+          </u-cell>
+          <u-cell title="清除缓存" :value="mineCacheText" icon="trash" :arrow="true" @click="onMineClearCache"></u-cell>
+        </u-cell-group>
+
+        <view class="b3-mine-logout">
+          <u-button text="退出登录" type="error" :plain="true" :block="true" shape="circle" @click="mineLogoutShow = true"></u-button>
+        </view>
+
+        <u-modal
+          v-model:show="mineLogoutShow"
+          title="退出登录"
+          content="退出后将清除本地登录凭证，下次使用需重新验证，确定继续吗？"
+          confirm-text="确认退出"
+          :show-cancel-button="true"
+          @confirm="onMineLogoutConfirm"
+        ></u-modal>
+      </view>
+
+      <view v-else-if="docId === 'example-address'" class="block block--flush b3-scene">
+        <view v-if="!addrEditing" class="b3-addr-page">
+          <view class="b3-addr-list">
+            <view
+              v-for="(item, idx) in addrList"
+              :key="item.id"
+              class="b3-addr-card"
+              :style="b3CardStyle"
+            >
+              <view class="b3-addr-top">
+                <view class="b3-addr-person">
+                  <text class="b3-addr-name" :style="b3TextStyle">{{ item.name }}</text>
+                  <text class="b3-addr-phone" :style="b3SubTextStyle">{{ item.phone }}</text>
+                  <u-tag v-if="item.isDefault" text="默认" type="primary" size="mini"></u-tag>
+                </view>
+              </view>
+              <text class="b3-addr-detail" :style="b3SubTextStyle">{{ item.regionText }} {{ item.detail }}</text>
+              <view class="b3-addr-ops" :style="b3BorderTopStyle">
+                <view class="b3-addr-op-left" @click="setAddrDefault(idx)">
+                  <u-tag :text="item.isDefault ? '已设为默认' : '设为默认'" :type="item.isDefault ? 'success' : 'info'" :plain="!item.isDefault" size="mini"></u-tag>
+                </view>
+                <view class="b3-addr-op-right">
+                  <u-button text="编辑" size="mini" :plain="true" @click="openAddrForm(idx)"></u-button>
+                  <u-button text="删除" type="error" size="mini" :plain="true" @click="askDeleteAddr(idx)"></u-button>
+                </view>
+              </view>
+            </view>
+            <u-empty v-if="addrList.length === 0" mode="address" text="暂无收货地址"></u-empty>
+          </view>
+
+          <view class="b3-addr-foot">
+            <u-submit-bar
+              :fixed="false"
+              :safe-area-inset-bottom="false"
+              :show-price="false"
+              button-text="新增收货地址"
+              @submit="openAddrForm(-1)"
+            ></u-submit-bar>
+          </view>
+        </view>
+
+        <view v-else class="b3-addr-form-wrap">
+          <view class="b3-addr-form-head" :style="b3SurfaceStyle">
+            <text class="b3-addr-form-title" :style="b3TextStyle">{{ addrEditIndex >= 0 ? '编辑收货地址' : '新建收货地址' }}</text>
+            <u-button text="返回列表" size="mini" :plain="true" @click="addrEditing = false"></u-button>
+          </view>
+          <view class="b3-addr-form-card" :style="b3SurfaceStyle">
+            <u-form
+              ref="addrFormRef"
+              :model="addrForm"
+              :rules="addrFormRules"
+              label-width="160"
+              :scroll-to-error="true"
+            >
+              <u-form-item label="收货人" prop="name" :required="true">
+                <u-input v-model="addrForm.name" placeholder="请输入收货人姓名" :border="false" :clearable="true"></u-input>
+              </u-form-item>
+              <u-form-item label="手机号" prop="phone" :required="true">
+                <u-input v-model="addrForm.phone" type="number" placeholder="请输入 11 位手机号" :border="false" :maxlength="11" :clearable="true"></u-input>
+              </u-form-item>
+              <u-form-item label="所在地区" prop="regionText" :required="true">
+                <u-input
+                  v-model="addrForm.regionText"
+                  placeholder="点击选择省市区"
+                  :border="false"
+                  :readonly="true"
+                  suffix-icon="chevron-right"
+                  @click="addrRegionShow = true"
+                ></u-input>
+              </u-form-item>
+              <u-form-item label="详细地址" prop="detail" :required="true">
+                <u-textarea v-model="addrForm.detail" placeholder="街道、楼栋、门牌号" :maxlength="100" :count="true" :clearable="true"></u-textarea>
+              </u-form-item>
+              <u-form-item label="设为默认" prop="isDefault" :border-bottom="false">
+                <u-switch v-model="addrForm.isDefault"></u-switch>
+              </u-form-item>
+            </u-form>
+          </view>
+
+          <view class="b3-addr-foot">
+            <u-submit-bar
+              :fixed="false"
+              :safe-area-inset-bottom="false"
+              :show-price="false"
+              secondary-text="取消"
+              button-text="保存地址"
+              @secondary-click="addrEditing = false"
+              @submit="saveAddrForm"
+            ></u-submit-bar>
+          </view>
+        </view>
+
+        <u-region-picker
+          v-model:show="addrRegionShow"
+          v-model="addrForm.regionCodes"
+          title="选择所在地区"
+          @confirm="onAddrRegionConfirm"
+        ></u-region-picker>
+
+        <u-modal
+          v-model:show="addrDeleteShow"
+          title="删除收货地址"
+          content="确定删除这条收货地址吗？删除后无法恢复。"
+          confirm-text="删除"
+          :show-cancel-button="true"
+          @confirm="confirmDeleteAddr"
+        ></u-modal>
+      </view>
+
+      <view v-else-if="docId === 'example-result'" class="block b3-demo">
+        <u-subsection :list="sceneResultTabs" v-model:current="sceneResultTab" mode="button" @change="onSceneResultTabChange"></u-subsection>
+        <u-gap height="16"></u-gap>
+
+        <u-result
+          v-if="sceneResultTab === 0"
+          status="success"
+          title="支付成功"
+          description="商家已接单并安排配货，物流更新将第一时间通知你"
+          primary-text="查看订单详情"
+          secondary-text="继续逛逛"
+          @primary="ping('跳转订单详情')"
+          @secondary="ping('返回商城首页')"
+        >
+          <template #extra>
+            <view class="b3-kv-card" :style="b3SubtleCardStyle">
+              <view class="b3-kv-row">
+                <text class="b3-kv-k" :style="b3SubTextStyle">实付金额</text>
+                <text class="b3-kv-v" :style="b3ErrorTextStyle">¥299.00</text>
+              </view>
+              <view class="b3-kv-row">
+                <text class="b3-kv-k" :style="b3SubTextStyle">支付方式</text>
+                <text class="b3-kv-v" :style="b3TextStyle">微信支付</text>
+              </view>
+              <view class="b3-kv-row">
+                <text class="b3-kv-k" :style="b3SubTextStyle">订单编号</text>
+                <text class="b3-kv-v" :style="b3TextStyle">20261228884102</text>
+              </view>
+            </view>
+          </template>
+        </u-result>
+
+        <u-result
+          v-else-if="sceneResultTab === 1"
+          status="info"
+          icon="clock"
+          title="资料已提交，审核中"
+          description="预计在 1–2 个工作日内完成人工审核，结果将以短信与站内消息通知"
+          primary-text="查看审核进度"
+          secondary-text="返回工作台"
+          @primary="ping('当前进度：初审排队中')"
+          @secondary="ping('返回工作台')"
+        >
+          <template #extra>
+            <view class="b3-kv-card" :style="b3SubtleCardStyle">
+              <view class="b3-kv-row">
+                <text class="b3-kv-k" :style="b3SubTextStyle">申请类型</text>
+                <text class="b3-kv-v" :style="b3TextStyle">企业实名认证</text>
+              </view>
+              <view class="b3-kv-row">
+                <text class="b3-kv-k" :style="b3SubTextStyle">提交时间</text>
+                <text class="b3-kv-v" :style="b3TextStyle">2026-12-28 12:15</text>
+              </view>
+            </view>
+          </template>
+        </u-result>
+
+        <u-result
+          v-else
+          :status="sceneNetRecovered ? 'success' : 'network'"
+          :title="sceneNetRecovered ? '网络已恢复' : '网络连接异常'"
+          :description="sceneNetRecovered ? '数据已重新同步完成，可继续当前操作' : '当前信号较弱或请求超时，请检查网络后点击重试'"
+          :primary-text="sceneNetRecovered ? '重新演示弱网态' : (sceneNetLoading ? '正在重连...' : '点击重试')"
+          :primary-loading="sceneNetLoading"
+          secondary-text="切换离线缓存"
+          @primary="onSceneNetRetry"
+          @secondary="ping('已加载最近一次缓存数据')"
+        ></u-result>
+      </view>
+
       <view v-else-if="isGaugeDoc" class="block block-chart">
         <text class="chart-label">基础仪表盘</text>
         <u-charts
@@ -3104,7 +3464,7 @@
 
 <script setup lang="ts">
 import { showToast, hideToast, showTopTips, showLoadingPopup, hideLoadingPopup, showNotify } from '@/uni_modules/ux-ui/index.ts'
-import { theme } from '@/uni_modules/ux-ui/libs/theme.ts'
+import { theme, themeState, themeTokens, setThemeMode } from '@/uni_modules/ux-ui/libs/theme.ts'
 import { ICON_MAP, ICON_GROUPS, iconClassName } from '@/uni_modules/ux-ui/libs/util.ts'
 import {
   shopGoods,
@@ -4993,6 +5353,321 @@ const onLoadmore = () => {
     loadmoreStatus.value = 'nomore'
   }, 800)
 }
+
+// ==================== Batch 3: SubmitBar / FilterBar / Result & 实战模板 ====================
+const b3SurfaceStyle = computed(() => ({
+  backgroundColor: theme.colorBgWhite
+}))
+const b3CardStyle = computed(() => ({
+  backgroundColor: theme.colorBgWhite,
+  borderWidth: '1px',
+  borderStyle: 'solid',
+  borderColor: theme.colorBorder
+}))
+const b3SubtleCardStyle = computed(() => ({
+  backgroundColor: themeTokens['color-bg-subtle'] || theme.colorBg,
+  borderWidth: '1px',
+  borderStyle: 'solid',
+  borderColor: themeTokens['color-border-light'] || theme.colorBorder
+}))
+const b3BorderTopStyle = computed(() => ({
+  borderTopWidth: '1px',
+  borderTopStyle: 'solid',
+  borderTopColor: themeTokens['color-border-light'] || theme.colorBorder
+}))
+const b3TextStyle = computed(() => ({
+  color: theme.colorText
+}))
+const b3SubTextStyle = computed(() => ({
+  color: theme.colorTextSecondary
+}))
+const b3ErrorTextStyle = computed(() => ({
+  color: theme.colorError
+}))
+
+// SubmitBar demo
+const submitBarPrice = ref(299.5)
+const submitBarLoading = ref(false)
+const submitBarFav = ref(false)
+const submitBarCartBadge = ref(3)
+const submitBarActions = computed(() => [
+  { key: 'service', icon: 'message-circle', text: '客服', dot: true },
+  { key: 'fav', icon: submitBarFav.value ? 'heart-fill' : 'heart', text: submitBarFav.value ? '已收藏' : '收藏', color: submitBarFav.value ? theme.colorError : '' },
+  { key: 'cart', icon: 'cart', text: '购物车', badge: submitBarCartBadge.value }
+])
+const onDemoSubmitBar = () => {
+  if (submitBarLoading.value) return
+  submitBarLoading.value = true
+  setTimeout(() => {
+    submitBarLoading.value = false
+    showToast({ title: '提交成功', type: 'success' })
+  }, 800)
+}
+const onDemoSubmitAction = (e: any) => {
+  const key = e && e.action ? e.action.key : ''
+  if (key === 'fav') {
+    submitBarFav.value = !submitBarFav.value
+    showToast({ title: submitBarFav.value ? '已加入收藏' : '已取消收藏', type: 'info' })
+  } else if (key === 'cart') {
+    ping('打开购物车（' + submitBarCartBadge.value + '件）')
+  } else {
+    ping('联系在线客服')
+  }
+}
+const onDemoAddCart = () => {
+  submitBarCartBadge.value += 1
+  showToast({ title: '已加入购物车', type: 'success' })
+}
+const onDemoBuyNow = () => {
+  showToast({ title: '跳转确认下单', type: 'info' })
+}
+
+// FilterBar demo
+const filterDemoItems = [
+  { key: 'all', label: '综合', type: 'tab' },
+  { key: 'sales', label: '销量', type: 'sort' },
+  { key: 'price', label: '价格', type: 'sort' },
+  {
+    key: 'cate',
+    label: '全部分类',
+    type: 'dropdown',
+    options: [
+      { label: '全部分类', value: 'all' },
+      { label: '数码配件', value: '数码' },
+      { label: '居家生活', value: '生活' },
+      { label: '出行户外', value: '出行' }
+    ]
+  }
+]
+const filterDemoState = ref<any>({
+  activeKey: 'all',
+  sortKey: '',
+  sortOrder: '',
+  values: { cate: 'all' }
+})
+const filterDemoPopup = ref(false)
+const filterDemoTags = ['官方自营', '次日达', '包邮', '七天无理由']
+const filterDemoSelectedTags = ref<string[]>(['官方自营'])
+const filterDemoCount = computed(() => filterDemoSelectedTags.value.length)
+const filterDemoRawGoods = [
+  { id: 1, title: '磁吸无线充电宝 10000mAh', cate: '数码', sales: 1840, price: 159 },
+  { id: 2, title: '便携双层保温咖啡杯', cate: '生活', sales: 920, price: 89 },
+  { id: 3, title: '轻量折叠晴雨伞', cate: '出行', sales: 2430, price: 69 },
+  { id: 4, title: '氮化镓 65W 多口快充头', cate: '数码', sales: 3120, price: 129 }
+]
+const filterDemoSortedGoods = computed(() => {
+  const st = filterDemoState.value || {}
+  const cateVal = st.values && st.values.cate ? st.values.cate : 'all'
+  let list = filterDemoRawGoods.filter((g) => cateVal === 'all' || g.cate === cateVal)
+  if (st.sortKey === 'sales' && st.sortOrder) {
+    list = list.slice().sort((a, b) => st.sortOrder === 'asc' ? a.sales - b.sales : b.sales - a.sales)
+  } else if (st.sortKey === 'price' && st.sortOrder) {
+    list = list.slice().sort((a, b) => st.sortOrder === 'asc' ? a.price - b.price : b.price - a.price)
+  }
+  return list
+})
+const filterDemoSummary = computed(() => {
+  const st = filterDemoState.value || {}
+  const cate = st.values && st.values.cate && st.values.cate !== 'all' ? st.values.cate : '全部'
+  const sort = st.sortKey ? (st.sortKey === 'price' ? '价格' : '销量') + (st.sortOrder === 'asc' ? '升序' : '降序') : '综合推荐'
+  return cate + ' · ' + sort
+})
+const onFilterDemoChange = () => {}
+const toggleFilterDemoTag = (tag: string) => {
+  const idx = filterDemoSelectedTags.value.indexOf(tag)
+  if (idx >= 0) filterDemoSelectedTags.value.splice(idx, 1)
+  else filterDemoSelectedTags.value.push(tag)
+}
+const resetFilterDemoTags = () => {
+  filterDemoSelectedTags.value = []
+}
+
+// Result demo
+const resultDemoTabs = ['成功', '失败', '警告', '提示', '弱网']
+const resultDemoTab = ref(0)
+const resultDemoRetrying = ref(false)
+const resultDemoConfigs = [
+  { status: 'success', title: '支付成功', desc: '订单已进入备货流程，预计今日发出', primaryText: '查看订单', secondaryText: '返回首页' },
+  { status: 'error', title: '提交失败', desc: '表单签名已过期，请刷新页面后重试', primaryText: '重新提交', secondaryText: '联系客服' },
+  { status: 'warning', title: '账号存在风险', desc: '检测到异地设备登录，建议尽快修改密码', primaryText: '立即修改', secondaryText: '忽略提醒' },
+  { status: 'info', title: '等待人工审核', desc: '资料已收到，预计 24 小时内反馈审核结果', primaryText: '我知道了', secondaryText: '' },
+  { status: 'network', title: '网络连接异常', desc: '当前网络不稳定，请检查后重试', primaryText: '重新加载', secondaryText: '查看帮助' }
+]
+const resultDemoCurrent = computed(() => resultDemoConfigs[resultDemoTab.value] || resultDemoConfigs[0])
+const onResultDemoPrimary = () => {
+  if (resultDemoCurrent.value.status === 'network') {
+    resultDemoRetrying.value = true
+    setTimeout(() => {
+      resultDemoRetrying.value = false
+      showToast({ title: '重试成功，已刷新数据', type: 'success' })
+    }, 900)
+    return
+  }
+  ping('点击主操作：' + resultDemoCurrent.value.primaryText)
+}
+
+// Example: 个人中心 / 设置页
+const mineStats = [
+  { label: '待付款', value: '2' },
+  { label: '待收货', value: '1' },
+  { label: '优惠券', value: '6' },
+  { label: '收藏', value: '18' }
+]
+const mineNotifyOn = ref(true)
+const mineDarkOn = ref(themeState.mode === 'dark')
+const mineCacheText = ref('18.4 MB')
+const mineLogoutShow = ref(false)
+const onMineNotifyChange = (val: any) => {
+  const on = parseBoolEvent(val)
+  showToast({ title: on ? '已开启消息通知' : '已关闭消息通知', type: 'info' })
+}
+const onMineDarkChange = (val: any) => {
+  const on = parseBoolEvent(val)
+  mineDarkOn.value = on
+  setThemeMode(on ? 'dark' : 'light')
+  showToast({ title: on ? '已切换深色模式' : '已切换浅色模式', type: 'success' })
+}
+const onMineClearCache = () => {
+  if (mineCacheText.value === '0 B') {
+    showToast({ title: '当前无缓存可清理', type: 'info' })
+    return
+  }
+  mineCacheText.value = '0 B'
+  showToast({ title: '缓存已清理', type: 'success' })
+}
+const onMineLogoutConfirm = () => {
+  mineLogoutShow.value = false
+  showToast({ title: '已安全退出登录', type: 'success' })
+}
+
+// Example: 收货地址管理
+const addrList = ref([
+  { id: 1, name: '林知行', phone: '13800138000', regionCodes: ['330000', '330100', '330106'], regionText: '浙江省 杭州市 西湖区', detail: '文三路 259 号昌地火炬大厦 1208 室', isDefault: true },
+  { id: 2, name: '林知行（家）', phone: '13912345678', regionCodes: ['310000', '310100', '310115'], regionText: '上海市 上海市 浦东新区', detail: '张江高科技园区科苑路 88 号 3 栋', isDefault: false }
+])
+const addrEditing = ref(false)
+const addrEditIndex = ref(-1)
+const addrRegionShow = ref(false)
+const addrDeleteShow = ref(false)
+const addrDeleteIndex = ref(-1)
+const addrFormRef = ref<any>(null)
+const addrForm = reactive({
+  name: '',
+  phone: '',
+  regionCodes: [] as string[],
+  regionText: '',
+  detail: '',
+  isDefault: false
+})
+const addrFormRules = {
+  name: [{ required: true, message: '请输入收货人姓名' }],
+  phone: [
+    { required: true, message: '请输入手机号' },
+    { pattern: /^1\d{10}$/, message: '请输入正确的 11 位手机号' }
+  ],
+  regionText: [{ required: true, message: '请选择所在省市区' }],
+  detail: [{ required: true, message: '请输入详细街道门牌号' }]
+}
+const openAddrForm = (idx: number) => {
+  addrEditIndex.value = idx
+  if (idx >= 0 && addrList.value[idx] != null) {
+    const it = addrList.value[idx]
+    addrForm.name = it.name
+    addrForm.phone = it.phone
+    addrForm.regionCodes = it.regionCodes.slice()
+    addrForm.regionText = it.regionText
+    addrForm.detail = it.detail
+    addrForm.isDefault = it.isDefault
+  } else {
+    addrForm.name = ''
+    addrForm.phone = ''
+    addrForm.regionCodes = []
+    addrForm.regionText = ''
+    addrForm.detail = ''
+    addrForm.isDefault = addrList.value.length === 0
+  }
+  addrEditing.value = true
+}
+const onAddrRegionConfirm = (e: any) => {
+  if (e != null) {
+    if (Array.isArray(e.codes)) addrForm.regionCodes = e.codes.slice()
+    if (Array.isArray(e.names)) addrForm.regionText = e.names.join(' ')
+    else if (e.label != null) addrForm.regionText = String(e.label)
+  }
+  addrRegionShow.value = false
+}
+const setAddrDefault = (idx: number) => {
+  addrList.value.forEach((it, i) => {
+    it.isDefault = i === idx
+  })
+  showToast({ title: '已设为默认收货地址', type: 'success' })
+}
+const askDeleteAddr = (idx: number) => {
+  addrDeleteIndex.value = idx
+  addrDeleteShow.value = true
+}
+const confirmDeleteAddr = () => {
+  const idx = addrDeleteIndex.value
+  if (idx >= 0 && idx < addrList.value.length) {
+    const wasDefault = addrList.value[idx].isDefault
+    addrList.value.splice(idx, 1)
+    if (wasDefault && addrList.value.length > 0) addrList.value[0].isDefault = true
+    showToast({ title: '地址已删除', type: 'success' })
+  }
+  addrDeleteShow.value = false
+}
+const saveAddrForm = async () => {
+  if (addrFormRef.value != null && typeof addrFormRef.value.validate === 'function') {
+    const ok = await addrFormRef.value.validate()
+    if (!ok) {
+      showToast({ title: '请完善标红的必填项', type: 'error' })
+      return
+    }
+  }
+  if (addrForm.isDefault) {
+    addrList.value.forEach((it) => { it.isDefault = false })
+  }
+  const payload = {
+    id: addrEditIndex.value >= 0 ? addrList.value[addrEditIndex.value].id : Date.now(),
+    name: addrForm.name.trim(),
+    phone: addrForm.phone.trim(),
+    regionCodes: addrForm.regionCodes.slice(),
+    regionText: addrForm.regionText,
+    detail: addrForm.detail.trim(),
+    isDefault: addrForm.isDefault
+  }
+  if (addrEditIndex.value >= 0) {
+    addrList.value[addrEditIndex.value] = payload
+  } else {
+    addrList.value.unshift(payload)
+  }
+  addrEditing.value = false
+  showToast({ title: '收货地址已保存', type: 'success' })
+}
+
+// Example: 状态结果与弱网重试
+const sceneResultTabs = ['支付成功', '提交审核中', '网络异常']
+const sceneResultTab = ref(0)
+const sceneNetLoading = ref(false)
+const sceneNetRecovered = ref(false)
+const onSceneResultTabChange = () => {
+  sceneNetLoading.value = false
+  sceneNetRecovered.value = false
+}
+const onSceneNetRetry = () => {
+  if (sceneNetRecovered.value) {
+    sceneNetRecovered.value = false
+    return
+  }
+  if (sceneNetLoading.value) return
+  sceneNetLoading.value = true
+  setTimeout(() => {
+    sceneNetLoading.value = false
+    sceneNetRecovered.value = true
+    showToast({ title: '重连成功，数据已同步', type: 'success' })
+  }, 1100)
+}
+
 </script>
 
 <style>
@@ -6349,4 +7024,189 @@ const onLoadmore = () => {
   border-style: solid;
   border-color: #eef0f4;
 }
+
+/* Batch 3 demos & templates */
+.b3-demo {
+  padding-bottom: 32rpx;
+}
+.b3-sec {
+  padding-left: 24rpx;
+  padding-right: 24rpx;
+  margin-top: 24rpx;
+  margin-bottom: 12rpx;
+}
+.b3-list-pad {
+  padding: 20rpx 24rpx;
+}
+.b3-summary {
+  font-size: 24rpx;
+  color: var(--color-text-muted);
+  margin-bottom: 16rpx;
+}
+.b3-goods-card {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22rpx 24rpx;
+  border-radius: 16rpx;
+  margin-bottom: 16rpx;
+}
+.b3-goods-main {
+  flex: 1;
+  margin-right: 16rpx;
+}
+.b3-goods-title {
+  font-size: 28rpx;
+  font-weight: 500;
+}
+.b3-goods-meta {
+  font-size: 22rpx;
+  margin-top: 6rpx;
+}
+.b3-goods-price {
+  font-size: 30rpx;
+  font-weight: 700;
+}
+.b3-filter-sheet {
+  padding: 32rpx 28rpx 36rpx;
+}
+.b3-sheet-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  margin-bottom: 24rpx;
+}
+.b3-chip-row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 16rpx;
+  margin-bottom: 32rpx;
+}
+.b3-sheet-foot {
+  flex-direction: row;
+  gap: 16rpx;
+}
+.b3-sheet-btn {
+  flex: 1;
+}
+.b3-kv-card {
+  border-radius: 14rpx;
+  padding: 20rpx 24rpx;
+}
+.b3-kv-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8rpx 0;
+}
+.b3-kv-k {
+  font-size: 24rpx;
+}
+.b3-kv-v {
+  font-size: 26rpx;
+  font-weight: 500;
+}
+.b3-scene {
+  padding-bottom: 32rpx;
+}
+.b3-mine-header {
+  padding: 28rpx 24rpx 16rpx;
+}
+.b3-mine-user {
+  flex-direction: row;
+  align-items: center;
+  margin-bottom: 24rpx;
+}
+.b3-mine-info {
+  margin-left: 20rpx;
+  flex: 1;
+}
+.b3-mine-name-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 12rpx;
+}
+.b3-mine-name {
+  font-size: 34rpx;
+  font-weight: 600;
+}
+.b3-mine-sub {
+  font-size: 24rpx;
+  margin-top: 6rpx;
+}
+.b3-mine-stats {
+  flex-direction: row;
+  padding-top: 20rpx;
+}
+.b3-mine-stat-item {
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+}
+.b3-mine-stat-num {
+  font-size: 32rpx;
+  font-weight: 700;
+}
+.b3-mine-stat-lbl {
+  font-size: 22rpx;
+  margin-top: 6rpx;
+}
+.b3-mine-logout {
+  padding: 32rpx 24rpx 16rpx;
+}
+.b3-addr-list {
+  padding: 20rpx 24rpx 12rpx;
+}
+.b3-addr-card {
+  border-radius: 16rpx;
+  padding: 22rpx 24rpx 16rpx;
+  margin-bottom: 18rpx;
+}
+.b3-addr-person {
+  flex-direction: row;
+  align-items: center;
+  gap: 12rpx;
+}
+.b3-addr-name {
+  font-size: 30rpx;
+  font-weight: 600;
+}
+.b3-addr-phone {
+  font-size: 26rpx;
+}
+.b3-addr-detail {
+  font-size: 25rpx;
+  line-height: 36rpx;
+  margin-top: 12rpx;
+}
+.b3-addr-ops {
+  margin-top: 18rpx;
+  padding-top: 16rpx;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.b3-addr-op-right {
+  flex-direction: row;
+  align-items: center;
+  gap: 12rpx;
+}
+.b3-addr-foot {
+  margin-top: 12rpx;
+}
+.b3-addr-form-head {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 24rpx;
+}
+.b3-addr-form-title {
+  font-size: 30rpx;
+  font-weight: 600;
+}
+.b3-addr-form-card {
+  margin: 16rpx 24rpx 20rpx;
+  border-radius: 16rpx;
+  padding: 0 20rpx;
+}
+
 </style>

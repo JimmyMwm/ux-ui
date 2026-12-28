@@ -1,0 +1,540 @@
+<template>
+  <view class="u-filter-bar" :class="sticky ? 'u-filter-bar--sticky' : ''" :style="rootStyle">
+    <view class="u-filter-bar__bar" :style="barStyle">
+      <view
+        v-for="(item, index) in itemList"
+        :key="item.key"
+        class="u-filter-bar__item"
+        :style="itemStyle(index, item)"
+        @click="onItemClick(item)"
+        @touchstart="onItemTouchStart(index, item)"
+        @touchend="onItemTouchEnd"
+        @touchcancel="onItemTouchEnd"
+      >
+        <text class="u-filter-bar__label" :style="itemLabelStyle(item)">{{ displayLabel(item) }}</text>
+        <view v-if="item.type === 'sort'" class="u-filter-bar__sort-icons">
+          <text class="u-filter-bar__caret u-filter-bar__caret--up" :style="caretStyle(item, 'asc')">{{ iconGlyph('caret-up') }}</text>
+          <text class="u-filter-bar__caret u-filter-bar__caret--down" :style="caretStyle(item, 'desc')">{{ iconGlyph('caret-down') }}</text>
+        </view>
+        <text
+          v-else-if="item.type === 'dropdown'"
+          class="u-filter-bar__arrow"
+          :style="arrowStyle(item)"
+        >{{ iconGlyph(openDropdownKey === item.key ? 'chevron-up' : 'chevron-down') }}</text>
+      </view>
+
+      <view v-if="showFilter" class="u-filter-bar__divider" :style="dividerStyle"></view>
+      <view
+        v-if="showFilter"
+        class="u-filter-bar__filter-btn"
+        :style="filterBtnStyle"
+        @click="onFilterClick"
+        @touchstart="onFilterTouchStart"
+        @touchend="onFilterTouchEnd"
+        @touchcancel="onFilterTouchEnd"
+      >
+        <text class="u-filter-bar__filter-text" :style="filterTextStyle">{{ filterText }}</text>
+        <text class="u-filter-bar__filter-icon" :style="filterIconStyle">{{ iconGlyph('filter') }}</text>
+        <view v-if="filterCount > 0" class="u-filter-bar__filter-badge" :style="filterBadgeStyle">
+          <text class="u-filter-bar__filter-badge-text" :style="filterBadgeTextStyle">{{ filterCount > 99 ? '99+' : filterCount }}</text>
+        </view>
+      </view>
+    </view>
+
+    <view
+      v-if="openDropdownKey !== ''"
+      class="u-filter-bar__mask"
+      :style="maskStyle"
+      @click="close"
+      @touchmove.stop.prevent="onMaskTouchMove"
+    ></view>
+
+    <view v-if="openDropdownKey !== ''" class="u-filter-bar__panel" :style="panelStyle">
+      <scroll-view class="u-filter-bar__scroll" scroll-y="true" direction="vertical" :style="scrollStyle">
+        <view
+          v-for="(opt, idx) in activeDropdownOptions"
+          :key="idx"
+          class="u-filter-bar__option"
+          :style="optionStyle(idx)"
+          @click="onOptionPick(opt)"
+          @touchstart="onOptTouchStart(idx)"
+          @touchend="onOptTouchEnd"
+          @touchcancel="onOptTouchEnd"
+        >
+          <text class="u-filter-bar__option-text" :style="optionTextStyle(opt)">{{ opt.label }}</text>
+          <text v-if="isOptionSelected(opt)" class="u-filter-bar__check" :style="checkStyle">{{ iconGlyph('check') }}</text>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { theme, themeTokens, overlayColor, onFillText } from '../../libs/theme'
+import { iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+
+export type FilterBarOption = {
+  label: string
+  value: string | number
+}
+
+export type FilterBarItem = {
+  key: string
+  label: string
+  type?: 'tab' | 'sort' | 'dropdown'
+  options?: FilterBarOption[]
+  disabled?: boolean
+}
+
+export type FilterBarState = {
+  activeKey: string
+  sortKey: string
+  sortOrder: 'asc' | 'desc' | ''
+  values: Record<string, any>
+}
+
+const props = defineProps({
+  items: { type: Array, default: () => [] },
+  modelValue: { type: Object, default: null },
+  showFilter: { type: Boolean, default: false },
+  filterText: { type: String, default: '筛选' },
+  filterCount: { type: Number, default: 0 },
+  sticky: { type: Boolean, default: false },
+  stickyTop: { type: [String, Number], default: 0 },
+  maxHeight: { type: [String, Number], default: '560rpx' },
+  activeColor: { type: String, default: '' },
+  bgColor: { type: String, default: '' },
+  border: { type: Boolean, default: true },
+  zIndex: { type: Number, default: 90 }
+})
+
+const emit = defineEmits([
+  'update:modelValue',
+  'change',
+  'sortChange',
+  'dropdownSelect',
+  'filterClick',
+  'open',
+  'close'
+])
+
+const itemList = computed<FilterBarItem[]>(() => {
+  return Array.isArray(props.items) ? (props.items as FilterBarItem[]) : []
+})
+
+const innerState = reactive<FilterBarState>({
+  activeKey: '',
+  sortKey: '',
+  sortOrder: '',
+  values: {}
+})
+
+const syncFromModel = (val: any) => {
+  if (val != null && typeof val === 'object') {
+    if (val.activeKey != null) innerState.activeKey = String(val.activeKey)
+    if (val.sortKey != null) innerState.sortKey = String(val.sortKey)
+    if (val.sortOrder != null) innerState.sortOrder = val.sortOrder
+    if (val.values != null && typeof val.values === 'object') {
+      innerState.values = Object.assign({}, val.values)
+    }
+  } else if (innerState.activeKey === '' && itemList.value.length > 0) {
+    innerState.activeKey = itemList.value[0].key
+  }
+}
+
+syncFromModel(props.modelValue)
+watch(() => props.modelValue, (v) => syncFromModel(v), { deep: true })
+
+const openDropdownKey = ref('')
+const pressedItemIdx = ref(-1)
+const pressedFilter = ref(false)
+const pressedOptIdx = ref(-1)
+
+const resolvedActiveColor = computed(() => {
+  return props.activeColor !== '' ? props.activeColor : theme.colorPrimary
+})
+
+const activeDropdownItem = computed<FilterBarItem | null>(() => {
+  if (openDropdownKey.value === '') return null
+  for (let i = 0; i < itemList.value.length; i++) {
+    if (itemList.value[i].key === openDropdownKey.value) return itemList.value[i]
+  }
+  return null
+})
+
+const activeDropdownOptions = computed<FilterBarOption[]>(() => {
+  const item = activeDropdownItem.value
+  if (item == null || !Array.isArray(item.options)) return []
+  return item.options
+})
+
+const maxHeightCss = computed(() => {
+  const v = props.maxHeight
+  if (typeof v === 'number') return v + 'rpx'
+  const s = String(v || '').trim()
+  if (s === '') return '560rpx'
+  if (/^\d+(\.\d+)?$/.test(s)) return s + 'rpx'
+  return s
+})
+
+const stickyTopCss = computed(() => {
+  const v = props.stickyTop
+  if (typeof v === 'number') return v + 'px'
+  const s = String(v || '0').trim()
+  if (/^\d+(\.\d+)?$/.test(s)) return s + 'px'
+  return s
+})
+
+const rootStyle = computed(() => {
+  const style: Record<string, string> = {
+    zIndex: String(props.zIndex)
+  }
+  if (props.sticky) {
+    style.top = stickyTopCss.value
+  }
+  return style
+})
+
+const barStyle = computed(() => {
+  const style: Record<string, string> = {
+    backgroundColor: props.bgColor !== '' ? props.bgColor : theme.colorBgWhite
+  }
+  if (props.border) {
+    style.borderBottomWidth = '1px'
+    style.borderBottomStyle = 'solid'
+    style.borderBottomColor = theme.colorBorder
+  }
+  return style
+})
+
+const dividerStyle = computed(() => ({
+  backgroundColor: theme.colorBorder
+}))
+
+const maskStyle = computed(() => ({
+  backgroundColor: overlayColor(0.45)
+}))
+
+const panelStyle = computed(() => ({
+  backgroundColor: theme.colorBgWhite,
+  borderBottomWidth: '1px',
+  borderBottomStyle: 'solid',
+  borderBottomColor: theme.colorBorder
+}))
+
+const scrollStyle = computed(() => ({
+  maxHeight: maxHeightCss.value
+}))
+
+const checkStyle = computed(() => ({
+  fontFamily: ICON_FONT_FAMILY,
+  color: resolvedActiveColor.value
+}))
+
+const isItemActive = (item: FilterBarItem): boolean => {
+  if (item.type === 'dropdown') {
+    if (openDropdownKey.value === item.key) return true
+    const v = innerState.values[item.key]
+    return v != null && v !== '' && innerState.activeKey === item.key
+  }
+  if (item.type === 'sort') {
+    return innerState.sortKey === item.key && innerState.sortOrder !== ''
+  }
+  return innerState.activeKey === item.key
+}
+
+const displayLabel = (item: FilterBarItem): string => {
+  if (item.type === 'dropdown' && Array.isArray(item.options)) {
+    const curVal = innerState.values[item.key]
+    if (curVal != null && curVal !== '') {
+      for (let i = 0; i < item.options.length; i++) {
+        if (item.options[i].value === curVal) return item.options[i].label
+      }
+    }
+  }
+  return item.label
+}
+
+const itemStyle = (idx: number, item: FilterBarItem) => {
+  const style: Record<string, string> = {}
+  if (item.disabled === true) {
+    style.opacity = '0.45'
+  } else if (pressedItemIdx.value === idx) {
+    style.backgroundColor = themeTokens['color-bg-subtle'] || theme.colorBg
+  }
+  return style
+}
+
+const itemLabelStyle = (item: FilterBarItem) => ({
+  color: isItemActive(item) ? resolvedActiveColor.value : theme.colorText,
+  fontWeight: isItemActive(item) ? '600' : '400'
+})
+
+const caretStyle = (item: FilterBarItem, dir: 'asc' | 'desc') => {
+  const active = innerState.sortKey === item.key && innerState.sortOrder === dir
+  return {
+    fontFamily: ICON_FONT_FAMILY,
+    color: active ? resolvedActiveColor.value : theme.colorPlaceholder
+  }
+}
+
+const arrowStyle = (item: FilterBarItem) => ({
+  fontFamily: ICON_FONT_FAMILY,
+  color: isItemActive(item) ? resolvedActiveColor.value : theme.colorTextSecondary
+})
+
+const filterBtnStyle = computed(() => ({
+  backgroundColor: pressedFilter.value ? (themeTokens['color-bg-subtle'] || theme.colorBg) : 'transparent'
+}))
+
+const filterTextStyle = computed(() => ({
+  color: props.filterCount > 0 ? resolvedActiveColor.value : theme.colorText,
+  fontWeight: props.filterCount > 0 ? '600' : '400'
+}))
+
+const filterIconStyle = computed(() => ({
+  fontFamily: ICON_FONT_FAMILY,
+  color: props.filterCount > 0 ? resolvedActiveColor.value : theme.colorTextSecondary
+}))
+
+const filterBadgeStyle = computed(() => ({
+  backgroundColor: resolvedActiveColor.value
+}))
+
+const filterBadgeTextStyle = computed(() => ({
+  color: onFillText(resolvedActiveColor.value)
+}))
+
+const optionStyle = (idx: number) => ({
+  backgroundColor: pressedOptIdx.value === idx ? (themeTokens['color-bg-subtle'] || theme.colorBg) : theme.colorBgWhite,
+  borderBottomWidth: '1px',
+  borderBottomStyle: 'solid',
+  borderBottomColor: themeTokens['color-border-light'] || theme.colorBorder
+})
+
+const isOptionSelected = (opt: FilterBarOption): boolean => {
+  const k = openDropdownKey.value
+  if (k === '') return false
+  return innerState.values[k] === opt.value
+}
+
+const optionTextStyle = (opt: FilterBarOption) => ({
+  color: isOptionSelected(opt) ? resolvedActiveColor.value : theme.colorText,
+  fontWeight: isOptionSelected(opt) ? '600' : '400'
+})
+
+const snapshotState = (): FilterBarState => ({
+  activeKey: innerState.activeKey,
+  sortKey: innerState.sortKey,
+  sortOrder: innerState.sortOrder,
+  values: Object.assign({}, innerState.values)
+})
+
+const emitModel = () => {
+  emit('update:modelValue', snapshotState())
+}
+
+const close = () => {
+  if (openDropdownKey.value !== '') {
+    openDropdownKey.value = ''
+    emit('close')
+  }
+}
+
+const onMaskTouchMove = () => {}
+
+const onItemTouchStart = (idx: number, item: FilterBarItem) => {
+  if (item.disabled === true) return
+  pressedItemIdx.value = idx
+}
+
+const onItemTouchEnd = () => {
+  pressedItemIdx.value = -1
+}
+
+const onFilterTouchStart = () => {
+  pressedFilter.value = true
+}
+
+const onFilterTouchEnd = () => {
+  pressedFilter.value = false
+}
+
+const onOptTouchStart = (idx: number) => {
+  pressedOptIdx.value = idx
+}
+
+const onOptTouchEnd = () => {
+  pressedOptIdx.value = -1
+}
+
+const onItemClick = (item: FilterBarItem) => {
+  if (item.disabled === true) return
+  const t = item.type || 'tab'
+  if (t === 'dropdown') {
+    if (openDropdownKey.value === item.key) {
+      close()
+    } else {
+      openDropdownKey.value = item.key
+      emit('open', item.key)
+    }
+    return
+  }
+
+  close()
+
+  if (t === 'sort') {
+    let nextOrder: 'asc' | 'desc' = 'asc'
+    if (innerState.sortKey === item.key) {
+      nextOrder = innerState.sortOrder === 'asc' ? 'desc' : 'asc'
+    }
+    innerState.activeKey = item.key
+    innerState.sortKey = item.key
+    innerState.sortOrder = nextOrder
+    emitModel()
+    emit('sortChange', { key: item.key, order: nextOrder })
+    emit('change', { key: item.key, type: 'sort', value: nextOrder, sortOrder: nextOrder, state: snapshotState() })
+    return
+  }
+
+  innerState.activeKey = item.key
+  innerState.sortKey = ''
+  innerState.sortOrder = ''
+  emitModel()
+  emit('change', { key: item.key, type: 'tab', value: item.key, sortOrder: '', state: snapshotState() })
+}
+
+const onOptionPick = (opt: FilterBarOption) => {
+  const k = openDropdownKey.value
+  if (k === '') return
+  innerState.activeKey = k
+  innerState.values[k] = opt.value
+  emitModel()
+  emit('dropdownSelect', { key: k, option: opt, value: opt.value })
+  emit('change', { key: k, type: 'dropdown', value: opt.value, sortOrder: innerState.sortOrder, state: snapshotState() })
+  close()
+}
+
+const onFilterClick = () => {
+  close()
+  emit('filterClick')
+}
+
+defineExpose({ close })
+</script>
+
+<style lang="scss">
+.u-filter-bar {
+  width: 100%;
+  position: relative;
+}
+.u-filter-bar--sticky {
+  position: sticky;
+}
+.u-filter-bar__bar {
+  width: 100%;
+  height: 88rpx;
+  flex-direction: row;
+  align-items: center;
+}
+.u-filter-bar__item {
+  flex: 1;
+  height: 88rpx;
+  padding: 0 12rpx;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+.u-filter-bar__label {
+  font-size: 26rpx;
+  line-height: 36rpx;
+  lines: 1;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.u-filter-bar__sort-icons {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-left: 6rpx;
+}
+.u-filter-bar__caret {
+  font-size: 16rpx;
+  line-height: 14rpx;
+}
+.u-filter-bar__caret--up {
+  margin-bottom: 2rpx;
+}
+.u-filter-bar__arrow {
+  font-size: 22rpx;
+  margin-left: 6rpx;
+  line-height: 1;
+}
+.u-filter-bar__divider {
+  width: 1px;
+  height: 34rpx;
+}
+.u-filter-bar__filter-btn {
+  height: 88rpx;
+  padding: 0 22rpx;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+.u-filter-bar__filter-text {
+  font-size: 26rpx;
+  line-height: 36rpx;
+}
+.u-filter-bar__filter-icon {
+  font-size: 26rpx;
+  margin-left: 6rpx;
+  line-height: 1;
+}
+.u-filter-bar__filter-badge {
+  min-width: 30rpx;
+  height: 30rpx;
+  padding: 0 8rpx;
+  border-radius: 999rpx;
+  margin-left: 6rpx;
+  align-items: center;
+  justify-content: center;
+}
+.u-filter-bar__filter-badge-text {
+  font-size: 18rpx;
+  font-weight: 600;
+  line-height: 24rpx;
+}
+.u-filter-bar__mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 88;
+}
+.u-filter-bar__panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 88rpx;
+  z-index: 89;
+  overflow: hidden;
+}
+.u-filter-bar__scroll {
+  width: 100%;
+}
+.u-filter-bar__option {
+  height: 88rpx;
+  padding: 0 32rpx;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.u-filter-bar__option-text {
+  font-size: 28rpx;
+}
+.u-filter-bar__check {
+  font-size: 28rpx;
+  line-height: 1;
+}
+</style>

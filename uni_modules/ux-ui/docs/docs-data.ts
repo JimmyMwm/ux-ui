@@ -2389,6 +2389,48 @@ export const DOC_GROUPS: DocGroup[] = [
             ]
           }
         ]
+      },
+      {
+        id: "result",
+        name: "Result 状态结果",
+        group: "数据",
+        title: "Result 状态结果",
+        desc: "用于反馈操作结果或异常状态（支付成功、提交审核、无权限、网络异常重试），内置 5 种语义状态与图标，支持信息摘要插槽、主次操作按钮以及卡片/全屏两种布局。",
+        usage: "<u-result\n  status=\"success\"\n  title=\"支付成功\"\n  description=\"订单已进入备货流程，预计今日发出\"\n  primary-text=\"查看订单\"\n  secondary-text=\"返回首页\"\n  @primary=\"onViewOrder\"\n  @secondary=\"onBackHome\"\n></u-result>",
+        notes: "status 支持 success / error / warning / info / network 五种语义状态，自动适配 4 套主题预设与暗色模式。网络异常重试场景可配合 primary-loading 实现请求中防连点。",
+        sections: [
+          {
+            title: "Result",
+            props: [
+              { name: "status", type: "'success' | 'error' | 'warning' | 'info' | 'network'", defaultValue: "'info'", desc: "语义状态类型，自动匹配内置图标与主题色" },
+              { name: "title", type: "string", defaultValue: "''", desc: "主标题，为空时按 status 使用默认文案" },
+              { name: "description", type: "string", defaultValue: "''", desc: "副说明文案" },
+              { name: "icon", type: "string", defaultValue: "''", desc: "自定义图标名（覆盖 status 默认图标）" },
+              { name: "iconColor", type: "string", defaultValue: "''", desc: "自定义图标颜色" },
+              { name: "iconSize", type: "string | number", defaultValue: "44", desc: "图标字号，数字默认 px" },
+              { name: "primaryText", type: "string", defaultValue: "''", desc: "主操作按钮文案，为空时不渲染" },
+              { name: "primaryType", type: "string", defaultValue: "'primary'", desc: "主按钮类型" },
+              { name: "primaryLoading", type: "boolean", defaultValue: "false", desc: "主按钮加载态（适合弱网重试）" },
+              { name: "primaryDisabled", type: "boolean", defaultValue: "false", desc: "是否禁用主按钮" },
+              { name: "secondaryText", type: "string", defaultValue: "''", desc: "次操作按钮文案，为空时不渲染" },
+              { name: "secondaryType", type: "string", defaultValue: "'default'", desc: "次按钮类型" },
+              { name: "fullscreen", type: "boolean", defaultValue: "false", desc: "是否全屏居中布局，false 为卡片布局" },
+              { name: "bgColor", type: "string", defaultValue: "''", desc: "自定义背景色" }
+            ],
+            events: [
+              { name: "primary", desc: "点击主操作按钮时触发" },
+              { name: "secondary", desc: "点击次操作按钮时触发" }
+            ],
+            slots: [
+              { name: "icon", desc: "自定义顶部图标区域" },
+              { name: "extra", desc: "中间信息摘要区域（如订单金额、流水号卡片）" },
+              { name: "default", desc: "默认插槽，位于摘要区下方" },
+              { name: "actions", desc: "自定义底部操作按钮区域" }
+            ],
+            externalClasses: [
+            ]
+          }
+        ]
       }
     ]
   },
@@ -3224,6 +3266,93 @@ export const DOC_GROUPS: DocGroup[] = [
             ]
           }
         ]
+      },
+      {
+        id: "submit-bar",
+        name: "SubmitBar 提交栏",
+        group: "导航",
+        title: "SubmitBar 底部提交栏",
+        desc: "通用底部吸底操作/提交栏，覆盖电商结算、商品详情页底部操作（客服/收藏/加购/立即购买）、表单底部固定提交等高频场景，自动适配底部安全区与暗色模式。",
+        usage: "<u-submit-bar\n  :price=\"299.5\"\n  label=\"合计：\"\n  tip=\"满 299 元已享免运费优惠\"\n  tip-icon=\"info\"\n  button-text=\"立即结算\"\n  @submit=\"onSubmit\"\n></u-submit-bar>",
+        notes: "传空 price 或 :show-price=\"false\" 时自动隐藏价格区，按钮撑满形成表单底部提交栏；传入 actions 可作为商品详情页底部操作栏使用。",
+        sections: [
+          {
+            title: "SubmitBar",
+            props: [
+              { name: "price", type: "number | string", defaultValue: "''", desc: "金额，为空时隐藏价格区域" },
+              { name: "priceUnit", type: "'yuan' | 'fen'", defaultValue: "'yuan'", desc: "金额单位，传 fen 时自动除以 100" },
+              { name: "currency", type: "string", defaultValue: "'¥'", desc: "货币符号" },
+              { name: "label", type: "string", defaultValue: "'合计：'", desc: "价格左侧说明文案" },
+              { name: "suffixLabel", type: "string", defaultValue: "''", desc: "价格右侧补充文案（如 免运费）" },
+              { name: "decimalLength", type: "number", defaultValue: "2", desc: "小数位数" },
+              { name: "showPrice", type: "boolean", defaultValue: "true", desc: "是否显示价格区域" },
+              { name: "actions", type: "SubmitBarAction[]", defaultValue: "[]", desc: "左侧快捷图标动作列表（icon / text / badge / dot / color / disabled）" },
+              { name: "buttonText", type: "string", defaultValue: "'提交订单'", desc: "主按钮文案" },
+              { name: "buttonType", type: "string", defaultValue: "'primary'", desc: "主按钮语义类型" },
+              { name: "loading", type: "boolean", defaultValue: "false", desc: "主按钮加载中状态" },
+              { name: "disabled", type: "boolean", defaultValue: "false", desc: "是否禁用主按钮" },
+              { name: "secondaryText", type: "string", defaultValue: "''", desc: "可选次按钮文案（如 加入购物车）" },
+              { name: "secondaryType", type: "string", defaultValue: "'default'", desc: "次按钮语义类型" },
+              { name: "tip", type: "string", defaultValue: "''", desc: "顶部提示条文案" },
+              { name: "tipIcon", type: "string", defaultValue: "''", desc: "顶部提示条左侧图标名" },
+              { name: "fixed", type: "boolean", defaultValue: "true", desc: "是否固定在页面底部" },
+              { name: "placeholder", type: "boolean", defaultValue: "true", desc: "固定定位时是否生成等高占位" },
+              { name: "safeAreaInsetBottom", type: "boolean", defaultValue: "true", desc: "是否自动适配底部安全区" }
+            ],
+            events: [
+              { name: "submit", desc: "点击主提交按钮时触发" },
+              { name: "secondaryClick", desc: "点击次操作按钮时触发" },
+              { name: "actionClick", desc: "点击左侧快捷图标动作时触发，回调 { action, index }" }
+            ],
+            slots: [
+              { name: "tip", desc: "自定义顶部提示条内容" },
+              { name: "left", desc: "左侧扩展区（如全选复选框）" },
+              { name: "price", desc: "自定义价格显示区域" },
+              { name: "default", desc: "无价格无动作时的默认扩展区" }
+            ],
+            externalClasses: [
+            ]
+          }
+        ]
+      },
+      {
+        id: "filter-bar",
+        name: "FilterBar 筛选排序条",
+        group: "导航",
+        title: "FilterBar 筛选与排序条",
+        desc: "通用列表筛选与排序条，支持普通切换项（tab）、升降序排序项（sort）、下拉单选面板（dropdown，限高可滚动且遮罩防穿透）以及右侧筛选入口按钮（带已选数量徽标）。",
+        usage: "<u-filter-bar\n  v-model=\"filterState\"\n  :items=\"filterItems\"\n  :show-filter=\"true\"\n  :filter-count=\"2\"\n  @change=\"onFilterChange\"\n  @filter-click=\"openDrawer\"\n></u-filter-bar>",
+        notes: "支持 sticky 吸顶配置；所有点击项与下拉选项均带即时按压态并全量适配暗色模式。可通过 ref.close() 主动关闭展开的下拉面板。",
+        sections: [
+          {
+            title: "FilterBar",
+            props: [
+              { name: "items", type: "FilterBarItem[]", defaultValue: "[]", desc: "筛选项配置：key / label / type('tab'|'sort'|'dropdown') / options / disabled" },
+              { name: "modelValue", type: "FilterBarState", defaultValue: "null", desc: "v-model 绑定状态：{ activeKey, sortKey, sortOrder, values }" },
+              { name: "showFilter", type: "boolean", defaultValue: "false", desc: "是否显示右侧「筛选」按钮" },
+              { name: "filterText", type: "string", defaultValue: "'筛选'", desc: "右侧筛选按钮文案" },
+              { name: "filterCount", type: "number", defaultValue: "0", desc: "已选筛选条件数量，大于 0 显示徽标" },
+              { name: "sticky", type: "boolean", defaultValue: "false", desc: "是否吸顶" },
+              { name: "stickyTop", type: "string | number", defaultValue: "0", desc: "吸顶距离，数字默认 px" },
+              { name: "maxHeight", type: "string | number", defaultValue: "'560rpx'", desc: "下拉面板最大滚动高度" },
+              { name: "activeColor", type: "string", defaultValue: "''", desc: "选中态高亮色，默认取主题主色" },
+              { name: "border", type: "boolean", defaultValue: "true", desc: "是否显示底部边框" }
+            ],
+            events: [
+              { name: "update:modelValue", desc: "v-model 状态同步" },
+              { name: "change", desc: "任意筛选或排序变化时触发，回调 { key, type, value, sortOrder, state }" },
+              { name: "sortChange", desc: "排序项切换升降序时触发，回调 { key, order }" },
+              { name: "dropdownSelect", desc: "下拉项选中选项时触发，回调 { key, option, value }" },
+              { name: "filterClick", desc: "点击右侧「筛选」按钮时触发" },
+              { name: "open", desc: "下拉面板展开时触发" },
+              { name: "close", desc: "下拉面板关闭时触发" }
+            ],
+            slots: [
+            ],
+            externalClasses: [
+            ]
+          }
+        ]
       }
     ]
   },
@@ -4007,9 +4136,9 @@ export const DOC_GROUPS: DocGroup[] = [
       },
       {
         id: "example-address",
-        name: "地址管理",
+        name: "收货地址管理",
         group: "示例界面",
-        title: "实战：收货地址",
+        title: "实战：收货地址管理",
         desc: "地址列表、默认地址标记、新增与编辑地址表单，含省市区选择与详细地址。",
         usage: "<template>\n  <view class=\"page\">\n    <u-cell-group>\n      <u-cell v-for=\"(item, index) in list\" :key=\"index\" :title=\"item.name + ' ' + item.phone\" :label=\"item.detail\" :is-link=\"true\" @click=\"onEdit(index)\">\n        <u-tag v-if=\"item.isDefault\" text=\"默认\" type=\"primary\" size=\"mini\"></u-tag>\n      </u-cell>\n    </u-cell-group>\n    <u-button text=\"新增地址\" type=\"primary\" :block=\"true\" @click=\"onAdd\"></u-button>\n    <u-popup :show=\"show\" mode=\"bottom\" round @close=\"show = false\">\n      <u-form ref=\"formRef\" :model=\"model\" :rules=\"rules\" label-width=\"160\">\n        <u-form-item label=\"收货人\" prop=\"name\" :required=\"true\">\n          <u-input v-model=\"model.name\" placeholder=\"请输入收货人\" :border=\"false\"></u-input>\n        </u-form-item>\n        <u-form-item label=\"手机号\" prop=\"phone\" :required=\"true\">\n          <u-input v-model=\"model.phone\" type=\"number\" placeholder=\"请输入手机号\" :border=\"false\" :maxlength=\"11\"></u-input>\n        </u-form-item>\n        <u-form-item label=\"详细地址\" prop=\"detail\" :required=\"true\" :border-bottom=\"false\">\n          <u-textarea v-model=\"model.detail\" placeholder=\"街道、门牌号\" :maxlength=\"100\"></u-textarea>\n        </u-form-item>\n      </u-form>\n      <u-button text=\"保存\" type=\"primary\" :block=\"true\" @click=\"onSave\"></u-button>\n    </u-popup>\n    <u-feedback></u-feedback>\n  </view>\n</template>",
         notes: "新增和编辑复用同一个弹层表单，用编辑索引区分。默认地址建议在数据层保证唯一，切换时把其他项的 isDefault 置 false。",
@@ -4024,6 +4153,28 @@ export const DOC_GROUPS: DocGroup[] = [
         desc: "问题类型选择、反馈内容、联系方式与图片上传的完整反馈表单，带字数统计与提交校验。",
         usage: "<template>\n  <view class=\"page\">\n    <u-form ref=\"formRef\" :model=\"model\" :rules=\"rules\" label-width=\"180\">\n      <u-form-item label=\"问题类型\" prop=\"type\" :required=\"true\">\n        <u-radio-group v-model=\"model.type\" placement=\"row\">\n          <u-radio name=\"bug\" label=\"功能异常\"></u-radio>\n          <u-radio name=\"advice\" label=\"改进建议\"></u-radio>\n          <u-radio name=\"other\" label=\"其他\"></u-radio>\n        </u-radio-group>\n      </u-form-item>\n      <u-form-item label=\"问题描述\" prop=\"content\" :required=\"true\">\n        <u-textarea v-model=\"model.content\" placeholder=\"请描述遇到的问题，越详细越好\" :count=\"true\" :maxlength=\"300\"></u-textarea>\n      </u-form-item>\n      <u-form-item label=\"上传截图\" prop=\"files\">\n        <u-upload :file-list=\"model.files\" :max-count=\"3\" @after-read=\"onRead\"></u-upload>\n      </u-form-item>\n      <u-form-item label=\"联系方式\" prop=\"contact\" :border-bottom=\"false\">\n        <u-input v-model=\"model.contact\" placeholder=\"手机号或邮箱，方便我们回复你\"></u-input>\n      </u-form-item>\n    </u-form>\n    <u-button text=\"提交反馈\" type=\"primary\" :block=\"true\" @click=\"onSubmit\"></u-button>\n    <u-feedback></u-feedback>\n  </view>\n</template>",
         notes: "图片先上传拿到链接再写入 file-list，避免提交时还在上传中。联系方式设为选填，降低用户填写成本。",
+        sections: [
+        ]
+      },
+      {
+        id: "example-mine",
+        name: "个人中心 / 设置",
+        group: "示例界面",
+        title: "实战：个人中心与设置页",
+        desc: "用户信息卡、数据统计入口、分组设置 Cell（即时按压态）、通知/深色模式 Switch，以及退出登录 u-modal 二次确认的完整移动端模板。",
+        usage: "<template>\n  <view class=\"page\">\n    <view class=\"profile-card\">\n      <u-avatar text=\"林\" :size=\"52\"></u-avatar>\n      <text>林知行</text>\n      <u-tag text=\"Pro 会员\" type=\"primary\" size=\"mini\"></u-tag>\n    </view>\n    <u-cell-group title=\"偏好设置\">\n      <u-cell title=\"消息通知\" :arrow=\"false\"><u-switch v-model=\"notifyOn\"></u-switch></u-cell>\n      <u-cell title=\"深色模式\" :arrow=\"false\"><u-switch v-model=\"darkOn\" @change=\"onDarkToggle\"></u-switch></u-cell>\n    </u-cell-group>\n    <u-button text=\"退出登录\" type=\"error\" :plain=\"true\" :block=\"true\" @click=\"logoutShow = true\"></u-button>\n    <u-modal v-model:show=\"logoutShow\" title=\"退出登录\" content=\"退出后需重新验证手机号，确定继续吗？\" :show-cancel-button=\"true\" @confirm=\"onLogout\"></u-modal>\n  </view>\n</template>",
+        notes: "结合第 2 批改造的 u-cell 即时按压态与全库暗色模式，页面内切换深色开关即可实时预览全套语义色变化。",
+        sections: [
+        ]
+      },
+      {
+        id: "example-result",
+        name: "状态结果 / 弱网重试",
+        group: "示例界面",
+        title: "实战：状态结果与弱网重试",
+        desc: "基于 u-result 一键切换「支付成功（含订单摘要卡）」「提交审核中」「网络异常（点击重试带 loading 自动恢复）」三种高频业务状态页。",
+        usage: "<template>\n  <view class=\"page\">\n    <u-subsection :list=\"['支付成功', '提交审核中', '网络异常']\" v-model:current=\"tab\"></u-subsection>\n    <u-result\n      :status=\"status\"\n      :title=\"title\"\n      :description=\"desc\"\n      :primary-text=\"primaryText\"\n      :primary-loading=\"retrying\"\n      :secondary-text=\"secondaryText\"\n      @primary=\"onPrimary\"\n    >\n      <template #extra>...</template>\n    </u-result>\n  </view>\n</template>",
+        notes: "弱网/接口失败页建议在点击重试时开启 primary-loading，请求恢复后切回正常数据视图或成功态，避免用户重复点击。",
         sections: [
         ]
       }

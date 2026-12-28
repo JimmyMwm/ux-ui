@@ -1,3 +1,23 @@
+## 精细化优化（第 1–3 批）
+
+### 第 3 批：高频通用业务组合组件与实战场景模板
+- 新增 **3 个高频业务组合组件** 并导出到 `uni_modules/ux-ui/index.ts`：
+  - `u-submit-bar`：通用底部吸底操作/提交栏（金额/小数拆分、左侧快捷图标动作与红点/数字徽标、主次按钮、顶部提示条、自动底部安全区与暗色适配，支持隐藏价格作为表单底部提交栏）
+  - `u-filter-bar`：通用筛选与排序条（支持 `tab` / `sort` 升降序指示 / `dropdown` 限高可滚动面板与遮罩防穿透、右侧筛选按钮与已选数量徽标、`sticky` 吸顶、即时按压态）
+  - `u-result`：状态结果与弱网异常重试组件（内置 `success` / `error` / `warning` / `info` / `network` 5 种语义状态、`extra` 摘要插槽、主次操作按钮含 `primaryLoading`、卡片/全屏双模式）
+- 文档与实战场景补齐：在 `docs-data.ts` 与 `preview-pane.uvue` 新增 3 个组件完整文档与交互预览；在「实战」分组新增 **个人中心 / 设置页**、升级独立 **收货地址管理**（含 `u-form` `scrollToError` + `u-input` 只读触发 `u-region-picker` + 底部 `u-submit-bar` + 删除 `u-modal` 确认）、新增 **状态结果与弱网重试** 实战模板
+
+### 第 2 批：弹层、列表与移动端手感 / 暗色主题贯通
+- 弹层与选择器：`u-popup` 补关闭过渡与遮罩防穿透；`u-modal` 修复 `asyncClose` 失败后按钮锁死；`u-action-sheet` 补按压态与加载态；`u-dropdown` 下拉选项限高可滚动；`u-select` 多列/级联回显 label
+- 触控与安全区：`u-cell` 等高频可点组件统一即时按压态；补齐 `u-navbar` 单页栈返回兜底、`u-status-bar` 与 `u-toast` 底部安全区适配
+- 列表与暗色主题：`u-loadmore` 补失败重试；`u-list` 补下拉刷新；`u-swipe-action-item` 区分横纵滑动；系统清理 32 个组件中的硬编码色值，贯通 4 套主题预设与暗色模式
+
+### 第 1 批：高频表单与基础组件修坑
+- `u-form`：`validate` 失败返回首个出错字段并支持 `scrollToError` 滚动定位；`toast` 模式仅提示首条错误
+- `u-input` / `u-textarea`：区分 `readonly` 与 `disabled` 外观及交互；`u-textarea` 补齐 `readonly`、清空按钮与默认 `cursorSpacing`；修复 `autoBlur` / `disableDefaultPadding`
+- `u-upload`：放大删除热区、超 `maxSize` 明确提示与回调、透传 `capture`、补齐上传中/失败/进度状态
+- `u-button` / `u-checkbox` / `u-radio` / `u-search` / `u-code` / `u-code-input` / `u-image`：防连点与热区优化、修复独立 `u-radio` 事件同步、`u-code-input` 禁用锁输入、`u-code` 发码失败不误倒计时、`u-image` 失败点按重试
+
 ## 1.6.48
 
 ### 购物车改规格 + 抽出 shop-cart 逻辑模块（Batch 42）
