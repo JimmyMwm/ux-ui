@@ -89,7 +89,7 @@ const shadowStyleComputed = computed(() => {
   }
   // Official closed-state fade over content
   return {
-    backgroundImage: 'linear-gradient(-180deg, rgba(255, 255, 255, 0) 0%, var(--color-bg-surface, #ffffff) 80%)',
+    backgroundImage: 'linear-gradient(-180deg, transparent 0%, ' + theme.colorBgWhite + ' 80%)',
     paddingTop: '200rpx',
     marginTop: '-100px',
     alignItems: 'center',

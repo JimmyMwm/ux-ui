@@ -76,7 +76,7 @@ const onToggle = () => {
 @import '../../libs/icon-font.css';
 .u-collapse-item {
   width: 100%;
-  background-color: var(--color-bg-surface, #ffffff);
+  background-color: var(--color-bg-surface, var(--ux-color-bg-white));
 }
 .u-collapse-item--disabled {
   opacity: 0.6;

@@ -1,19 +1,50 @@
 <template>
-  <view class="u-list-item" :id="anchorId">
+  <view
+    class="u-list-item"
+    :id="anchorId"
+    :style="itemStyle"
+    @click="onClick"
+    @touchstart="onTouchStart"
+    @touchend="onTouchEnd"
+    @touchcancel="onTouchEnd"
+  >
     <slot></slot>
   </view>
 </template>
 
 <script setup lang="ts">
+import { themeTokens } from '../../libs/theme'
+
 const props = defineProps({
   /** 用于 u-list 的 scroll-into-view / 锚点滚动 */
-  anchor: { type: [String, Number], default: '' }
+  anchor: { type: [String, Number], default: '' },
+  clickable: { type: Boolean, default: false }
 })
+const emit = defineEmits(['click'])
+const pressed = ref(false)
 
 const anchorId = computed(() => {
   if (props.anchor === '' || props.anchor == null) return ''
   return 'u-list-item-' + String(props.anchor)
 })
+
+const itemStyle = computed(() => {
+  if (!props.clickable || !pressed.value) return {}
+  return {
+    backgroundColor: themeTokens['color-bg-subtle']
+  }
+})
+
+const onTouchStart = () => {
+  if (!props.clickable) return
+  pressed.value = true
+}
+const onTouchEnd = () => {
+  pressed.value = false
+}
+const onClick = () => {
+  if (props.clickable) emit('click', props.anchor)
+}
 </script>
 
 <style>

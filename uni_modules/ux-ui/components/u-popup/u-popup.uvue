@@ -1,6 +1,12 @@
 <template>
-  <view v-if="show" class="u-popup" :style="rootStyle">
-    <view v-if="overlay" class="u-popup__overlay" :style="overlayStyle" @click="onOverlayClick"></view>
+  <view v-if="mounted" class="u-popup" :style="rootStyle">
+    <view
+      v-if="overlay"
+      class="u-popup__overlay"
+      :style="overlayStyle"
+      @click="onOverlayClick"
+      @touchmove.stop.prevent="onOverlayTouchMove"
+    ></view>
     <view class="u-popup__content content-class" :class="contentClass" :style="contentStyle" @click="onContentClick">
       <slot></slot>
       <view v-if="closeable" class="u-popup__close" :class="'u-popup__close--' + closeIconPos" @click="close">
@@ -12,7 +18,7 @@
 
 <script setup lang="ts">
 import { theme, themeTokens } from '../../libs/theme'
-import { cls, getSafeAreaBottom, iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+import { cls, getSafeAreaBottom, getStatusBarHeight, iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
 import { lockUxPopupLayer, unlockUxPopupLayer, uxPopupContainAbsolute } from '../../libs/popup-layer'
 
 defineOptions({
@@ -40,14 +46,25 @@ const props = defineProps({
 
 const emit = defineEmits(['update:show', 'open', 'close'])
 
+const mounted = ref(props.show === true)
+const entered = ref(props.show === true)
 const safeBottom = ref(0)
+const safeTop = ref(0)
+let openTimer: any = null
+let closeTimer: any = null
+
+const durationMs = computed(() => {
+  const n = Number(props.duration)
+  return isNaN(n) || n < 0 ? 300 : n
+})
+
 const closeIconStyle = computed(() => ({
   color: theme.colorTips,
   fontSize: '32rpx',
   lineHeight: '72rpx',
   textAlign: 'center',
-    fontFamily: ICON_FONT_FAMILY
-  }))
+  fontFamily: ICON_FONT_FAMILY
+}))
 
 const realPosition = computed(() => props.mode || props.position || 'bottom')
 
@@ -63,26 +80,55 @@ const radiusValue = computed(() => {
 const contentStyle = computed(() => {
   const pos = realPosition.value
   const r = radiusValue.value
+  const dur = durationMs.value
   const style: Record<string, string> = {
     backgroundColor: props.bgColor || theme.colorBgWhite,
     borderWidth: '0',
     borderStyle: 'solid',
-    borderColor: 'transparent'
+    borderColor: 'transparent',
+    transition: dur > 0 ? ('transform ' + dur + 'ms ease, opacity ' + dur + 'ms ease') : 'none'
   }
   if (pos === 'center') {
     style.borderRadius = r
     style.boxShadow = themeTokens['shadow-lg']
+    style.opacity = entered.value ? '1' : '0'
+    if (props.zoom) {
+      style.transform = entered.value ? 'translate(-50%, -50%) scale(1)' : 'translate(-50%, -50%) scale(0.92)'
+    } else {
+      style.transform = 'translate(-50%, -50%)'
+    }
   } else if (pos === 'top') {
     style.borderBottomLeftRadius = r
     style.borderBottomRightRadius = r
+    if (props.safeAreaInsetTop) {
+      style.paddingTop = safeTop.value + 'px'
+    }
+    style.transform = entered.value ? 'translateY(0)' : 'translateY(-100%)'
   } else if (pos === 'bottom') {
     style.borderTopLeftRadius = r
     style.borderTopRightRadius = r
     if (props.safeAreaInsetBottom) {
       style.paddingBottom = safeBottom.value + 'px'
     }
-  } else if (pos === 'left' || pos === 'right') {
+    style.transform = entered.value ? 'translateY(0)' : 'translateY(100%)'
+  } else if (pos === 'left') {
     style.borderRadius = '0'
+    if (props.safeAreaInsetTop) {
+      style.paddingTop = safeTop.value + 'px'
+    }
+    if (props.safeAreaInsetBottom) {
+      style.paddingBottom = safeBottom.value + 'px'
+    }
+    style.transform = entered.value ? 'translateX(0)' : 'translateX(-100%)'
+  } else if (pos === 'right') {
+    style.borderRadius = '0'
+    if (props.safeAreaInsetTop) {
+      style.paddingTop = safeTop.value + 'px'
+    }
+    if (props.safeAreaInsetBottom) {
+      style.paddingBottom = safeBottom.value + 'px'
+    }
+    style.transform = entered.value ? 'translateX(0)' : 'translateX(100%)'
   } else if (pos === 'full' || pos === 'fullscreen') {
     style.borderRadius = '0'
     style.top = '0'
@@ -91,6 +137,13 @@ const contentStyle = computed(() => {
     style.bottom = '0'
     style.width = '100%'
     style.height = '100%'
+    if (props.safeAreaInsetTop) {
+      style.paddingTop = safeTop.value + 'px'
+    }
+    if (props.safeAreaInsetBottom) {
+      style.paddingBottom = safeBottom.value + 'px'
+    }
+    style.opacity = entered.value ? '1' : '0'
   }
   // 遮罩与内容是兄弟节点：遮罩必须低于内容，否则会盖住弹层
   style.zIndex = '1'
@@ -111,9 +164,12 @@ const rootStyle = computed(() => {
 const overlayStyle = computed(() => {
   const op = Number(props.overlayOpacity)
   const alpha = isNaN(op) ? 0.5 : op
+  const dur = durationMs.value
   const custom = props.overlayStyle as Record<string, any>
   const style: Record<string, string> = {
     backgroundColor: 'rgba(0, 0, 0, ' + alpha + ')',
+    opacity: entered.value ? '1' : '0',
+    transition: dur > 0 ? ('opacity ' + dur + 'ms ease') : 'none',
     zIndex: '0'
   }
   if (custom != null) {
@@ -123,6 +179,17 @@ const overlayStyle = computed(() => {
   return style
 })
 
+const clearTimers = () => {
+  if (openTimer != null) {
+    clearTimeout(openTimer)
+    openTimer = null
+  }
+  if (closeTimer != null) {
+    clearTimeout(closeTimer)
+    closeTimer = null
+  }
+}
+
 const close = () => {
   emit('update:show', false)
   emit('close')
@@ -131,6 +198,8 @@ const close = () => {
 const onOverlayClick = () => {
   if (props.closeOnClickOverlay) close()
 }
+
+const onOverlayTouchMove = () => {}
 
 const onContentClick = () => {}
 
@@ -146,19 +215,47 @@ const syncLayer = (val: boolean) => {
 }
 
 watch(() => props.show, (val) => {
+  clearTimers()
   syncLayer(val === true)
   if (val) {
     safeBottom.value = getSafeAreaBottom()
+    safeTop.value = getStatusBarHeight()
+    mounted.value = true
     emit('open')
+    if (durationMs.value <= 0) {
+      entered.value = true
+    } else {
+      entered.value = false
+      openTimer = setTimeout(() => {
+        openTimer = null
+        entered.value = true
+      }, 16)
+    }
+  } else {
+    entered.value = false
+    if (durationMs.value <= 0) {
+      mounted.value = false
+    } else {
+      closeTimer = setTimeout(() => {
+        closeTimer = null
+        mounted.value = false
+      }, durationMs.value)
+    }
   }
 })
 
 onMounted(() => {
   safeBottom.value = getSafeAreaBottom()
+  safeTop.value = getStatusBarHeight()
   syncLayer(props.show === true)
+  if (props.show) {
+    mounted.value = true
+    entered.value = true
+  }
 })
 
 onBeforeUnmount(() => {
+  clearTimers()
   if (layerHeld.value) {
     unlockUxPopupLayer()
     layerHeld.value = false

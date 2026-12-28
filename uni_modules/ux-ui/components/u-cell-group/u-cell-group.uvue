@@ -54,13 +54,13 @@ const bodyStyle = computed(() => {
   padding-right: 30rpx;
   padding-top: 24rpx;
   padding-bottom: 12rpx;
-  color: var(--color-text-muted, #6B7383);
+  color: var(--color-text-muted, var(--ux-color-tips));
   font-size: 26rpx;
   line-height: 36rpx;
   background-color: transparent;
 }
 .u-cell-group__body {
   width: 100%;
-  background-color: var(--color-bg-surface, #ffffff);
+  background-color: var(--color-bg-surface, var(--ux-color-bg-white));
 }
 </style>

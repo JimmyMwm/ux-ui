@@ -1,7 +1,7 @@
 <template>
-  <u-popup :show="show" position="bottom" :round="true" bg-color="#E3E8EE" :close-on-click-overlay="closeOnClickOverlay" :safe-area-inset-bottom="true" @update:show="onUpdate">
+  <u-popup :show="show" position="bottom" :round="true" :bg-color="themeTokens['color-bg-muted']" :close-on-click-overlay="closeOnClickOverlay" :safe-area-inset-bottom="true" @update:show="onUpdate">
     <view class="u-keyboard">
-      <view v-if="tooltip" class="u-keyboard__tool">
+      <view v-if="tooltip" class="u-keyboard__tool" :style="toolStyle">
         <text class="u-keyboard__cancel" :style="tipStyle" @click="onCancel">{{ cancelText }}</text>
         <text class="u-keyboard__title" :style="titleStyle">{{ displayTitle }}</text>
         <text class="u-keyboard__ok" :style="okStyle" @click="onConfirm">{{ confirmText }}</text>
@@ -53,7 +53,7 @@
 
 <script setup lang="ts">
 import UPopup from '../u-popup/u-popup.uvue'
-import { theme } from '../../libs/theme'
+import { theme, themeTokens } from '../../libs/theme'
 import { iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
 
 /** 省份顺序，4 行：10/10/10/6 */
@@ -146,19 +146,20 @@ const tipStyle = computed(() => ({ color: theme.colorTips, fontSize: '30rpx', te
 const titleStyle = computed(() => ({ color: theme.colorTips, fontSize: '30rpx', textAlign: 'center' }))
 const okStyle = computed(() => ({ color: theme.colorPrimary, fontSize: '30rpx', textAlign: 'right' }))
 
+const toolStyle = computed(() => ({ backgroundColor: theme.colorBgWhite }))
 const carKeyStyle = computed(() => ({
-  backgroundColor: '#ffffff',
+  backgroundColor: theme.colorBgWhite,
   width: '64rpx',
   height: '80rpx',
   borderRadius: '8rpx',
-  boxShadow: '0 2rpx 0 #9AA6B5'
+  boxShadow: '0 2rpx 0 ' + themeTokens['color-border-strong']
 }))
 const carSideStyle = computed(() => ({
-  backgroundColor: '#CBD4E0',
+  backgroundColor: themeTokens['color-border'],
   width: '134rpx',
   height: '80rpx',
   borderRadius: '8rpx',
-  boxShadow: '0 2rpx 0 #9AA6B5',
+  boxShadow: '0 2rpx 0 ' + themeTokens['color-border-strong'],
   flexDirection: 'row',
   alignItems: 'center',
   justifyContent: 'center'
@@ -191,11 +192,11 @@ const langStyle = (eng: boolean) => {
 const keyWrapStyle = (key: string) => {
   const gray = key === 'del' || key === 'X'
   const style: Record<string, string> = {
-    backgroundColor: gray ? '#CBD4E0' : '#ffffff',
+    backgroundColor: gray ? themeTokens['color-border'] : theme.colorBgWhite,
     width: '31%',
     height: '90rpx',
     borderRadius: '8rpx',
-    boxShadow: '0 4rpx 0 #9AA6B5'
+    boxShadow: '0 4rpx 0 ' + themeTokens['color-border-strong']
   }
   if (key === '') {
     style.backgroundColor = 'transparent'
@@ -269,7 +270,7 @@ const onCancel = () => {
   padding-bottom: 28rpx;
   padding-left: 24rpx;
   padding-right: 24rpx;
-  background-color: #ffffff;
+  background-color: var(--color-bg-surface, transparent);
 }
 .u-keyboard__cancel,
 .u-keyboard__ok {

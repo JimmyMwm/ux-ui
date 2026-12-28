@@ -135,7 +135,7 @@ const clearDotStyle = computed(() => ({
 }))
 
 const clearIconStyle = computed(() => ({
-  color: '#ffffff',
+  color: theme.colorBgWhite,
   fontSize: '20rpx',
   fontFamily: ICON_FONT_FAMILY,
   lineHeight: '32rpx',

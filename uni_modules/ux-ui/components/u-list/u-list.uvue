@@ -10,9 +10,17 @@
     :scroll-into-view="intoView"
     :scroll-with-animation="scrollWithAnimation"
     :enable-back-to-top="enableBackToTop"
+    :refresher-enabled="refresherEnabled"
+    :refresher-triggered="refresherTriggered"
+    :refresher-threshold="Number(refresherThreshold)"
+    :refresher-default-style="refresherDefaultStyle"
+    :refresher-background="refresherBackground"
     @scroll="onScroll"
     @scrolltolower="onLower"
     @scrolltoupper="onUpper"
+    @refresherrefresh="onRefresh"
+    @refresherrestore="onRefresherRestore"
+    @refresherabort="onRefresherAbort"
   >
     <slot></slot>
   </scroll-view>
@@ -34,6 +42,11 @@ const props = defineProps({
   enableBackToTop: { type: Boolean, default: false },
   height: { type: [String, Number], default: 0 },
   width: { type: [String, Number], default: 0 },
+  refresherEnabled: { type: Boolean, default: false },
+  refresherTriggered: { type: Boolean, default: false },
+  refresherThreshold: { type: [String, Number], default: 45 },
+  refresherDefaultStyle: { type: String, default: 'black' },
+  refresherBackground: { type: String, default: 'transparent' },
   /** 官方有；蒸汽无原生预渲染屏数，保留兼容但不生效 */
   preLoadScreen: { type: [String, Number], default: 1 },
   offsetAccuracy: { type: [String, Number], default: 10 },
@@ -41,7 +54,7 @@ const props = defineProps({
   pagingEnabled: { type: Boolean, default: false }
 })
 
-const emit = defineEmits(['scroll', 'scrolltolower', 'scrolltoupper'])
+const emit = defineEmits(['scroll', 'scrolltolower', 'scrolltoupper', 'refresh', 'refresherrestore', 'refresherabort'])
 
 const toCssSize = (v: any, fallback: string) => {
   if (v == null || v === '' || v === 0 || v === '0') return fallback
@@ -89,6 +102,9 @@ const onScroll = (e: any) => {
 }
 const onLower = () => emit('scrolltolower')
 const onUpper = () => emit('scrolltoupper')
+const onRefresh = () => emit('refresh')
+const onRefresherRestore = () => emit('refresherrestore')
+const onRefresherAbort = () => emit('refresherabort')
 
 const scrollTo = (top: number) => {
   innerScrollTop.value = top

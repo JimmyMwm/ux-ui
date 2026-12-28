@@ -3,12 +3,28 @@
     <view class="u-dropdown__bar" :style="barStyle">
       <slot></slot>
     </view>
-    <view v-if="activeName !== ''" class="u-dropdown__mask" @click="close"></view>
+    <view
+      v-if="activeName !== ''"
+      class="u-dropdown__mask"
+      @click="close"
+      @touchmove.stop.prevent="onMaskTouchMove"
+    ></view>
     <view v-if="activeName !== ''" class="u-dropdown__panel" :style="panelStyle">
-      <view v-for="(opt, index) in activeOptions" :key="index" class="u-dropdown__option" :style="optLine" @click="onPick(opt, index)">
-        <text class="u-dropdown__option-text" :style="optText(opt)">{{ labelOf(opt) }}</text>
-        <text v-if="isActive(opt)" class="u-dropdown__check" :style="checkStyle">{{ iconGlyph('check') }}</text>
-      </view>
+      <scroll-view class="u-dropdown__scroll" scroll-y="true" direction="vertical" :style="scrollStyle">
+        <view
+          v-for="(opt, index) in activeOptions"
+          :key="index"
+          class="u-dropdown__option"
+          :style="optStyle(index)"
+          @click="onPick(opt, index)"
+          @touchstart="onOptTouchStart(index)"
+          @touchend="onOptTouchEnd"
+          @touchcancel="onOptTouchEnd"
+        >
+          <text class="u-dropdown__option-text" :style="optText(opt)">{{ labelOf(opt) }}</text>
+          <text v-if="isActive(opt)" class="u-dropdown__check" :style="checkStyle">{{ iconGlyph('check') }}</text>
+        </view>
+      </scroll-view>
     </view>
   </view>
 </template>
@@ -17,11 +33,25 @@
 import { iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
 import { theme, themeTokens } from '../../libs/theme'
 
+const props = defineProps({
+  maxHeight: { type: [String, Number], default: '560rpx' }
+})
+
 const emit = defineEmits(['open', 'close', 'select'])
 const activeName = ref('')
 const activeOptions = ref<any[]>([])
 const activeValue = ref<any>('')
+const pressedIndex = ref(-1)
 let pickHandler: any = null
+
+const maxHeightCss = computed(() => {
+  const v = props.maxHeight
+  if (typeof v === 'number') return v + 'rpx'
+  const s = String(v || '').trim()
+  if (s === '') return '560rpx'
+  if (/^d+(.d+)?$/.test(s)) return s + 'rpx'
+  return s
+})
 
 const barStyle = computed(() => ({
   backgroundColor: theme.colorBgWhite,
@@ -34,11 +64,15 @@ const panelStyle = computed(() => ({
   boxShadow: themeTokens['shadow-lg'],
   zIndex: '1'
 }))
-const optLine = computed(() => ({
+const scrollStyle = computed(() => ({
+  maxHeight: maxHeightCss.value
+}))
+const optStyle = (index: number) => ({
   borderBottomWidth: '1px',
   borderBottomStyle: 'solid',
-  borderBottomColor: theme.colorBorder
-}))
+  borderBottomColor: theme.colorBorder,
+  backgroundColor: pressedIndex.value === index ? themeTokens['color-bg-subtle'] : 'transparent'
+})
 const checkStyle = computed(() => ({ color: theme.colorPrimary, fontSize: '28rpx', fontFamily: ICON_FONT_FAMILY }))
 const labelOf = (opt: any) => {
   if (opt == null) return ''
@@ -56,9 +90,14 @@ const optText = (opt: any) => ({
   fontSize: '30rpx',
   flex: '1'
 })
+const onMaskTouchMove = () => {}
+const onOptTouchStart = (index: number) => { pressedIndex.value = index }
+const onOptTouchEnd = () => { pressedIndex.value = -1 }
+
 const close = () => {
   activeName.value = ''
   activeOptions.value = []
+  pressedIndex.value = -1
   pickHandler = null
   emit('close')
 }
@@ -70,6 +109,7 @@ const open = (name: string, options: any[], value: any, handler: any) => {
   activeName.value = name
   activeOptions.value = options
   activeValue.value = value
+  pressedIndex.value = -1
   pickHandler = handler
   emit('open', name)
 }
@@ -80,6 +120,7 @@ const onPick = (opt: any, index: number) => {
 }
 const isOpen = (name: string) => activeName.value === name
 provide('uDropdown', { open, close, isOpen })
+defineExpose({ close })
 </script>
 
 <style lang="scss">
@@ -101,7 +142,7 @@ provide('uDropdown', { open, close, isOpen })
   left: 0;
   right: 0;
   top: 80rpx;
-  height: 2000rpx;
+  height: 100vh;
   background-color: var(--color-overlay, #{$ux-color-overlay-medium});
   z-index: 0;
 }
@@ -110,7 +151,11 @@ provide('uDropdown', { open, close, isOpen })
   left: 0;
   right: 0;
   top: 80rpx;
+  overflow: hidden;
   z-index: 1;
+}
+.u-dropdown__scroll {
+  width: 100%;
 }
 .u-dropdown__option {
   flex-direction: row;

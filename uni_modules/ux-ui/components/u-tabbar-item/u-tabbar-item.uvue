@@ -1,5 +1,12 @@
 <template>
-  <view class="u-tabbar-item" @click="onClick">
+  <view
+    class="u-tabbar-item"
+    :style="itemStyle"
+    @click="onClick"
+    @touchstart="onTouchStart"
+    @touchend="onTouchEnd"
+    @touchcancel="onTouchEnd"
+  >
     <view class="u-tabbar-item__icon-wrap">
       <text v-if="icon" class="u-tabbar-item__icon" :style="iconStyle">{{ iconGlyph(icon) }}</text>
       <view v-if="badge || dot" class="u-tabbar-item__badge-wrap">
@@ -26,6 +33,7 @@ const props = defineProps({
 const emit = defineEmits(['click'])
 
 const tabbar = inject<any>('uTabbar', null)
+const pressed = ref(false)
 
 const computedName = computed(() => props.name)
 
@@ -46,6 +54,10 @@ const inactiveColor = computed(() => {
 
 const currentColor = computed(() => active.value ? activeColor.value : inactiveColor.value)
 
+const itemStyle = computed(() => ({
+  opacity: pressed.value ? '0.7' : '1'
+}))
+
 const iconStyle = computed(() => {
   return {
     color: currentColor.value,
@@ -63,6 +75,9 @@ const textStyle = computed(() => {
     fontWeight: '400'
   }
 })
+
+const onTouchStart = () => { pressed.value = true }
+const onTouchEnd = () => { pressed.value = false }
 
 const onClick = () => {
   if (tabbar != null) tabbar.select(computedName.value)

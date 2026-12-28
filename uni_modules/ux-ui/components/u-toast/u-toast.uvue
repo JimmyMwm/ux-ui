@@ -1,6 +1,6 @@
 <template>
   <view v-if="visible" class="u-toast" :class="rootClass" :style="rootStyle">
-    <view v-if="current.overlay" class="u-toast__overlay"></view>
+    <view v-if="current.overlay" class="u-toast__overlay" @touchmove.stop.prevent="onOverlayTouchMove"></view>
     <view class="u-toast__box" :style="boxStyle">
       <view class="u-toast__body" :style="bodyStyle">
         <view v-if="isLoading" class="u-toast__spinner" :style="spinnerStyle"></view>
@@ -12,8 +12,8 @@
 </template>
 
 <script setup lang="ts">
-import { typeColor, typeLightColor, typeBorderColor, theme, themeTokens } from '../../libs/theme'
-import { cls, iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
+import { typeColor, typeLightColor, typeBorderColor, theme, themeTokens, themeState } from '../../libs/theme'
+import { cls, getSafeAreaBottom, rpxToPx, iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
 import { registerToast, unregisterToast } from '../../libs/toast'
 import type { ToastInstance, ToastOptions, ToastType } from '../../libs/types'
 
@@ -22,6 +22,7 @@ const props = defineProps({
 })
 
 const visible = ref(false)
+const safeBottom = ref(0)
 const current = ref<ToastOptions>({
   title: '',
   type: 'default',
@@ -51,8 +52,16 @@ const isTyped = computed(() => {
   return t === 'primary' || t === 'success' || t === 'error' || t === 'warning' || t === 'info' || t === 'danger'
 })
 
+const defaultToastFg = computed(() => {
+  return themeState.mode === 'dark' ? themeTokens['color-text'] : themeTokens['color-text-inverse']
+})
+
+const defaultToastBg = computed(() => {
+  return themeState.mode === 'dark' ? themeTokens['color-bg-muted'] : themeTokens['color-text']
+})
+
 const accentColor = computed(() => {
-  if (!isTyped.value) return '#ffffff'
+  if (!isTyped.value) return defaultToastFg.value
   return typeColor(toastType.value, theme.colorPrimary)
 })
 
@@ -68,7 +77,16 @@ const rootClass = computed(() => cls(
 ))
 
 const rootStyle = computed(() => {
-  return { zIndex: String(props.zIndex) }
+  const style: Record<string, string> = { zIndex: String(props.zIndex) }
+  if (position.value === 'bottom') {
+    const bottomOffset = (rpxToPx(160) + safeBottom.value) + 'px'
+    if (current.value.overlay) {
+      style.paddingBottom = bottomOffset
+    } else {
+      style.bottom = bottomOffset
+    }
+  }
+  return style
 })
 
 /** 默认深色浮层；typed = 浅色底 + 边框（强调色走语义 token）。 */
@@ -87,8 +105,14 @@ const boxStyle = computed(() => {
     style.borderStyle = 'solid'
     style.borderColor = typeBorderColor(toastType.value)
   } else {
-    style.backgroundColor = '#131820'
-    style.borderWidth = '0'
+    style.backgroundColor = defaultToastBg.value
+    if (themeState.mode === 'dark') {
+      style.borderWidth = '1px'
+      style.borderStyle = 'solid'
+      style.borderColor = themeTokens['color-border-strong']
+    } else {
+      style.borderWidth = '0'
+    }
   }
   return style
 })
@@ -135,7 +159,7 @@ const spinnerStyle = computed(() => {
     borderWidth: '4rpx',
     borderStyle: 'solid',
     borderColor: 'rgba(255,255,255,0.35)',
-    borderTopColor: '#ffffff',
+    borderTopColor: defaultToastFg.value,
     borderRadius: '999rpx',
     marginRight: '0',
     marginBottom: current.value.title ? '16rpx' : '0',
@@ -145,13 +169,15 @@ const spinnerStyle = computed(() => {
 
 const titleStyle = computed(() => {
   return {
-    color: isTyped.value ? accentColor.value : '#ffffff',
+    color: isTyped.value ? accentColor.value : defaultToastFg.value,
     fontSize: '30rpx',
     textAlign: 'center',
     lineHeight: '30rpx',
     fontWeight: '400'
   }
 })
+
+const onOverlayTouchMove = () => {}
 
 const stopSpin = () => {
   if (spinTimer != null) {
@@ -178,6 +204,7 @@ const hide = () => {
 }
 
 const show = (options: ToastOptions) => {
+  safeBottom.value = getSafeAreaBottom()
   current.value = {
     title: options.title != null ? options.title : '',
     type: (options.type || 'default') as ToastType,
@@ -200,6 +227,7 @@ const show = (options: ToastOptions) => {
 const instance: ToastInstance = { show, hide }
 
 onMounted(() => {
+  safeBottom.value = getSafeAreaBottom()
   registerToast(instance)
 })
 

@@ -440,6 +440,7 @@ export const DOC_GROUPS: DocGroup[] = [
               { name: "shape", type: "string", defaultValue: "'square'", desc: "形状：square / circle" },
               { name: "closable", type: "boolean", defaultValue: "false", desc: "是否显示关闭图标" },
               { name: "disabled", type: "boolean", defaultValue: "false", desc: "是否禁用" },
+              { name: "clickable", type: "boolean", defaultValue: "false", desc: "是否开启标签按下态反馈" },
               { name: "bgColor", type: "string", defaultValue: "''", desc: "自定义背景色" },
               { name: "color", type: "string", defaultValue: "''", desc: "自定义文字颜色" },
               { name: "borderColor", type: "string", defaultValue: "''", desc: "自定义边框颜色" },
@@ -1649,12 +1650,20 @@ export const DOC_GROUPS: DocGroup[] = [
               { name: "showScrollbar", type: "boolean", defaultValue: "false", desc: "是否显示滚动条（端差异）" },
               { name: "scrollable", type: "boolean", defaultValue: "true", desc: "是否允许滚动" },
               { name: "enableBackToTop", type: "boolean", defaultValue: "false", desc: "点击状态栏回顶（端差异）" },
+              { name: "refresherEnabled", type: "boolean", defaultValue: "false", desc: "是否开启下拉刷新" },
+              { name: "refresherTriggered", type: "boolean", defaultValue: "false", desc: "当前下拉刷新状态（true 触发中，false 收起）" },
+              { name: "refresherThreshold", type: "number | string", defaultValue: "45", desc: "下拉刷新阈值（px）" },
+              { name: "refresherDefaultStyle", type: "string", defaultValue: "'black'", desc: "下拉刷新默认样式：black / white / none" },
+              { name: "refresherBackground", type: "string", defaultValue: "'transparent'", desc: "下拉刷新区域背景色" },
               { name: "preLoadScreen", type: "string | number", defaultValue: "1", desc: "兼容字段；蒸汽下不生效" }
             ],
             events: [
               { name: "scroll", desc: "滚动，回调 scrollTop" },
               { name: "scrolltolower", desc: "触底" },
-              { name: "scrolltoupper", desc: "触顶" }
+              { name: "scrolltoupper", desc: "触顶" },
+              { name: "refresh", desc: "下拉刷新被触发时回调" },
+              { name: "refresherrestore", desc: "下拉刷新复位时回调" },
+              { name: "refresherabort", desc: "下拉刷新被中止时回调" }
             ],
             slots: [
               { name: "default", desc: "列表项，放置 u-list-item" }
@@ -1664,7 +1673,8 @@ export const DOC_GROUPS: DocGroup[] = [
           {
             title: "u-list-item Props",
             props: [
-              { name: "anchor", type: "string | number", defaultValue: "''", desc: "锚点，配合 scrollIntoView" }
+              { name: "anchor", type: "string | number", defaultValue: "''", desc: "锚点，配合 scrollIntoView" },
+              { name: "clickable", type: "boolean", defaultValue: "false", desc: "是否开启列表项按下态反馈并触发 click 事件" }
             ],
             events: [],
             slots: [
@@ -1786,7 +1796,10 @@ export const DOC_GROUPS: DocGroup[] = [
               { name: "zIndex", type: "number", defaultValue: "10075", desc: "层级" },
               { name: "bgColor", type: "string", defaultValue: "''", desc: "背景色" },
               { name: "closeable", type: "boolean", defaultValue: "false", desc: "是否显示关闭图标" },
-              { name: "closeIconPos", type: "string", defaultValue: "'top-right'", desc: "关闭图标位置：top-right / top-left / bottom-left / bottom-right" }
+              { name: "closeIconPos", type: "string", defaultValue: "'top-right'", desc: "关闭图标位置：top-right / top-left / bottom-left / bottom-right" },
+              { name: "duration", type: "number | string", defaultValue: "300", desc: "开关过渡时长（ms）" },
+              { name: "zoom", type: "boolean", defaultValue: "true", desc: "position=center 时是否启用缩放过渡" },
+              { name: "safeAreaInsetTop", type: "boolean", defaultValue: "false", desc: "是否预留顶部状态栏安全区" }
             ],
             events: [
               { name: "update:show", desc: "用于 v-model:show 同步显隐" },
@@ -1825,6 +1838,7 @@ export const DOC_GROUPS: DocGroup[] = [
               { name: "cancelColor", type: "string", defaultValue: "''", desc: "取消文字颜色，默认次要文字色 #606266" },
               { name: "closeOnClickOverlay", type: "boolean", defaultValue: "false", desc: "点击遮罩是否关闭" },
               { name: "asyncClose", type: "boolean", defaultValue: "false", desc: "点击确定后不自动关闭，按钮进入加载态，需自行把 show 设为 false" },
+              { name: "loading", type: "boolean", defaultValue: "false", desc: "外部受控加载态；配合 asyncClose 可用 ref.clearLoading() / ref.resetLoading() 在失败时解除按钮锁定" },
               { name: "buttonReverse", type: "boolean", defaultValue: "false", desc: "是否对调取消和确定的位置" },
               { name: "confirmButtonShape", type: "string", defaultValue: "''", desc: "确定按钮形状，circle 或 square。设置后隐藏取消按钮，改为底部实心按钮" },
               { name: "width", type: "[string,number]", defaultValue: "''", desc: "对话框宽度，默认 80%。可传 650rpx 等，数字按 rpx" },
@@ -2468,7 +2482,8 @@ export const DOC_GROUPS: DocGroup[] = [
               { name: "showHead", type: "boolean", defaultValue: "true", desc: "是否显示头部" },
               { name: "showFoot", type: "boolean", defaultValue: "true", desc: "是否显示底部（需提供 foot 插槽）" },
               { name: "boxShadow", type: "string", defaultValue: "'none'", desc: "外围阴影" },
-              { name: "shadow", type: "boolean | string", defaultValue: "''", desc: "true 使用内置浅影，或传入阴影 CSS" }
+              { name: "shadow", type: "boolean | string", defaultValue: "''", desc: "true 使用内置浅影，或传入阴影 CSS" },
+              { name: "clickable", type: "boolean", defaultValue: "false", desc: "是否开启卡片按下态反馈" }
             ],
             events: [
               { name: "click", desc: "卡片任意位置被点击，回调 index" },
@@ -2513,7 +2528,8 @@ export const DOC_GROUPS: DocGroup[] = [
           {
             title: "u-grid-item Props",
             props: [
-              { name: "name", type: "[string,number]", defaultValue: "''", desc: "标识名称" }
+              { name: "name", type: "[string,number]", defaultValue: "''", desc: "标识名称" },
+              { name: "clickable", type: "boolean", defaultValue: "true", desc: "是否开启宫格项按下态反馈" }
             ],
             events: [
               { name: "click", desc: "点击时触发" }
@@ -2845,6 +2861,8 @@ export const DOC_GROUPS: DocGroup[] = [
               { name: "bgColor", type: "string", defaultValue: "''", desc: "背景色" },
               { name: "titleColor", type: "string", defaultValue: "''", desc: "标题颜色" },
               { name: "autoBack", type: "boolean", defaultValue: "false", desc: "点击左侧是否自动返回" },
+              { name: "fallbackUrl", type: "string", defaultValue: "'/pages/index/index'", desc: "autoBack 且页面栈仅剩 1 页时的兜底跳转地址" },
+              { name: "fallbackType", type: "string", defaultValue: "'reLaunch'", desc: "兜底跳转方式：reLaunch / switchTab / redirectTo" },
               { name: "leftIcon", type: "string", defaultValue: "''", desc: "左侧图标名。设置 leftArrow 时默认 arrow-left" },
               { name: "rightIcon", type: "string", defaultValue: "''", desc: "右侧图标名，取值同 u-icon" },
               { name: "leftIconColor", type: "string", defaultValue: "''", desc: "左侧图标和左右文字颜色" },
@@ -2927,6 +2945,7 @@ export const DOC_GROUPS: DocGroup[] = [
           {
             title: "u-dropdown Props",
             props: [
+              { name: "maxHeight", type: "string | number", defaultValue: "'560rpx'", desc: "下拉面板最大高度，超出时内部 scroll-view 可滚动" },
             ],
             events: [
               { name: "open", desc: "打开时触发" },
@@ -3256,10 +3275,12 @@ export const DOC_GROUPS: DocGroup[] = [
               { name: "status", type: "string", defaultValue: "'loadmore'", desc: "状态，如 loadmore / loading / nomore" },
               { name: "loadingText", type: "string", defaultValue: "'正在加载...'", desc: "加载中文案" },
               { name: "loadmoreText", type: "string", defaultValue: "'加载更多'", desc: "加载更多文案" },
-              { name: "nomoreText", type: "string", defaultValue: "'没有更多了'", desc: "没有更多文案" }
+              { name: "nomoreText", type: "string", defaultValue: "'没有更多了'", desc: "没有更多文案" },
+              { name: "errorText", type: "string", defaultValue: "'加载失败，点击重试'", desc: "status=error 时的失败提示文案" }
             ],
             events: [
-              { name: "loadmore", desc: "点击加载更多时触发" }
+              { name: "loadmore", desc: "点击加载更多时触发" },
+              { name: "retry", desc: "status=error 时点击重试触发（同时也会触发 loadmore）" }
             ],
             slots: [
             ],

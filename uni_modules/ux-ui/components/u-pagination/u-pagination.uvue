@@ -39,7 +39,7 @@
 </template>
 
 <script setup lang="ts">
-import { theme } from '../../libs/theme'
+import { theme, onFillText } from '../../libs/theme'
 import { iconGlyph, ICON_FONT_FAMILY } from '../../libs/util'
 
 const props = defineProps({
@@ -117,7 +117,7 @@ const numStyle = (p: number | string) => {
 const numTextStyle = (p: number | string) => {
   const isActive = typeof p === 'number' && p === props.current
   return {
-    color: isActive ? '#ffffff' : theme.colorTextSecondary,
+    color: isActive ? onFillText('primary') : theme.colorTextSecondary,
     fontSize: '28rpx'
   }
 }

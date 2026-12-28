@@ -25,7 +25,7 @@
 </template>
 
 <script setup lang="ts">
-import { theme } from '../../libs/theme'
+import { theme, onFillText } from '../../libs/theme'
 
 const props = defineProps({
   show: { type: Boolean, default: false },
@@ -42,7 +42,9 @@ const parent = inject<any>('uSwipeAction', null)
 const offset = ref(0)
 const dragging = ref(false)
 let startX = 0
+let startY = 0
 let startOff = 0
+let lockDir = ''
 
 const btnWidth = 72
 const panelW = computed(() => Math.max(1, (props.options as any[]).length * btnWidth))
@@ -68,7 +70,7 @@ const btnStyle = (opt: any) => {
 const btnTextStyle = (opt: any) => {
   const st = opt != null && opt.style != null ? opt.style : {}
   return {
-    color: st.color ? st.color : '#ffffff',
+    color: st.color ? st.color : onFillText('danger'),
     fontSize: (st.fontSize ? st.fontSize : '15px'),
     textAlign: 'center'
   }
@@ -76,10 +78,12 @@ const btnTextStyle = (opt: any) => {
 
 const close = () => {
   dragging.value = false
+  lockDir = ''
   offset.value = 0
 }
 const open = () => {
   dragging.value = false
+  lockDir = ''
   offset.value = -panelW.value
 }
 const isOpen = () => offset.value < 0
@@ -93,17 +97,30 @@ const onStart = (e: any) => {
   if (props.disabled) return
   const t = e.touches && e.touches[0] ? e.touches[0] : null
   startX = t != null ? t.clientX : 0
+  startY = t != null ? t.clientY : 0
   startOff = offset.value
-  dragging.value = true
+  lockDir = ''
+  dragging.value = false
 }
 const onMove = (e: any) => {
   if (props.disabled) return
   const t = e.touches && e.touches[0] ? e.touches[0] : null
   if (t == null) return
+  const dx = t.clientX - startX
+  const dy = t.clientY - startY
+  if (lockDir === '') {
+    if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return
+    if (Math.abs(dy) > Math.abs(dx)) {
+      lockDir = 'vertical'
+      return
+    }
+    lockDir = 'horizontal'
+    dragging.value = true
+  }
+  if (lockDir !== 'horizontal') return
   if (typeof e.preventDefault === 'function') {
     try { e.preventDefault() } catch (err) {}
   }
-  const dx = t.clientX - startX
   let next = startOff + dx
   if (next > 0) next = 0
   if (next < -panelW.value) next = -panelW.value
@@ -111,7 +128,10 @@ const onMove = (e: any) => {
 }
 const onEnd = () => {
   if (props.disabled) return
+  const wasHorizontal = lockDir === 'horizontal'
+  lockDir = ''
   dragging.value = false
+  if (!wasHorizontal) return
   if (offset.value < -props.threshold) {
     if (parent != null && typeof parent.closeOthers === 'function') {
       if (props.autoClose || (parent.autoClose && parent.autoClose())) parent.closeOthers(api)

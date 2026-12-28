@@ -2,14 +2,14 @@
   <view v-if="visible" class="u-loading-popup" :style="rootStyle">
     <view class="u-loading-popup__mask" :style="maskStyle"></view>
     <view class="u-loading-popup__box" :style="boxStyle">
-      <u-loading :show="true" :text="title" :vertical="true" color="#ffffff" :size="60"></u-loading>
+      <u-loading :show="true" :text="title" :vertical="true" :color="loadingFg" :size="60"></u-loading>
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
 import ULoading from '../u-loading/u-loading.uvue'
-import { theme } from '../../libs/theme'
+import { theme, themeTokens, themeState } from '../../libs/theme'
 import { registerLoadingPopup, unregisterLoadingPopup } from '../../libs/loading-popup'
 
 const props = defineProps({
@@ -26,8 +26,12 @@ const maskStyle = computed(() => ({
   backgroundColor: theme.colorOverlay,
   zIndex: '0'
 }))
+const loadingFg = computed(() => themeState.mode === 'dark' ? themeTokens['color-text'] : themeTokens['color-text-inverse'])
 const boxStyle = computed(() => ({
-  backgroundColor: '#131820',
+  backgroundColor: themeState.mode === 'dark' ? themeTokens['color-bg-muted'] : themeTokens['color-text'],
+  borderWidth: themeState.mode === 'dark' ? '1px' : '0',
+  borderStyle: 'solid',
+  borderColor: themeTokens['color-border-strong'],
   borderRadius: '16rpx',
   paddingTop: '40rpx',
   paddingBottom: '40rpx',

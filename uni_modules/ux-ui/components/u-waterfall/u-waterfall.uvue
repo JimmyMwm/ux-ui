@@ -54,7 +54,7 @@
 </template>
 
 <script setup lang="ts">
-import { theme } from '../../libs/theme'
+import { theme, themeTokens } from '../../libs/theme'
 
 const props = defineProps({
   modelValue: { type: Array, default: () => [] },
@@ -154,12 +154,12 @@ const descStyle = computed(() => ({
   lineHeight: '34rpx',
   marginTop: '6rpx'
 }))
-const PH_COLORS = ['#F2F6FD', '#E7F8FD', '#EEF2F7', '#EFFAF3', '#FFF8EC', '#FEF4F3']
+const PH_COLORS = computed(() => [themeTokens['color-primary-light'], themeTokens['color-info-light'], themeTokens['color-bg-muted'], themeTokens['color-success-light'], themeTokens['color-warning-light'], themeTokens['color-danger-light']])
 const PH_HEIGHTS = [160, 220, 180, 200, 240, 170]
 const phStyle = (index: number) => {
   const i = index >= 0 ? index : 0
   return {
-    backgroundColor: PH_COLORS[i % PH_COLORS.length],
+    backgroundColor: PH_COLORS.value[i % PH_COLORS.value.length],
     height: PH_HEIGHTS[i % PH_HEIGHTS.length] + 'rpx'
   }
 }
