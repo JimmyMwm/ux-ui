@@ -309,7 +309,7 @@ export const DOC_GROUPS: DocGroup[] = [
               { name: "iconColor", type: "string", defaultValue: "''", desc: "图标颜色" },
               { name: "color", type: "string", defaultValue: "''", desc: "自定义颜色，可覆盖主题" },
               { name: "hover", type: "boolean", defaultValue: "true", desc: "是否开启按压态" },
-              { name: "throttleTime", type: "string | number", defaultValue: "0", desc: "点击节流，单位 ms" },
+              { name: "throttleTime", type: "string | number", defaultValue: "300", desc: "防连点节流，单位 ms；显式传 0 可关闭" },
               { name: "customStyle", type: "object", defaultValue: "{}", desc: "合并到根节点的自定义样式对象" }
             ],
             events: [
@@ -375,12 +375,15 @@ export const DOC_GROUPS: DocGroup[] = [
               { name: "height", type: "[string,number]", defaultValue: "200", desc: "高度" },
               { name: "radius", type: "[string,number]", defaultValue: "0", desc: "圆角" },
               { name: "lazyLoad", type: "boolean", defaultValue: "true", desc: "是否懒加载" },
-              { name: "errorText", type: "string", defaultValue: "''", desc: "加载失败时的占位文字" }
+              { name: "errorText", type: "string", defaultValue: "''", desc: "加载失败时的占位文字（优先于 retryText）" },
+              { name: "retryOnError", type: "boolean", defaultValue: "true", desc: "加载失败时点击错误态是否自动重试加载" },
+              { name: "retryText", type: "string", defaultValue: "'加载失败，点击重试'", desc: "开启 retryOnError 时的失败提示文案" }
             ],
             events: [
-              { name: "click", desc: "点击时触发" },
+              { name: "click", desc: "点击时触发（失败重试态点击仅触发 retry）" },
               { name: "error", desc: "加载失败时触发" },
-              { name: "load", desc: "加载成功时触发" }
+              { name: "load", desc: "加载成功时触发" },
+              { name: "retry", desc: "点击失败态重试加载时触发，参数 { src, count }" }
             ],
             slots: [
             ],
@@ -616,7 +619,7 @@ export const DOC_GROUPS: DocGroup[] = [
               { name: "modelValue / value", type: "string | number", defaultValue: "''", desc: "输入值（v-model）" },
               { name: "type", type: "string", defaultValue: "'text'", desc: "text / number / idcard / digit / password" },
               { name: "disabled", type: "boolean", defaultValue: "false", desc: "是否禁用" },
-              { name: "readonly", type: "boolean", defaultValue: "false", desc: "只读（不置灰，不可改）" },
+              { name: "readonly", type: "boolean", defaultValue: "false", desc: "只读（保持正常视觉、不可编辑，可响应外层点击用于选择器表单项）" },
               { name: "disabledColor", type: "string", defaultValue: "''", desc: "禁用背景色" },
               { name: "clearable", type: "boolean", defaultValue: "false", desc: "是否显示清除按钮" },
               { name: "password", type: "boolean", defaultValue: "false", desc: "是否密码框" },
@@ -632,6 +635,9 @@ export const DOC_GROUPS: DocGroup[] = [
               { name: "border", type: "boolean | string", defaultValue: "'surround'", desc: "surround / bottom / none" },
               { name: "shape", type: "string", defaultValue: "'square'", desc: "square / circle" },
               { name: "customStyle", type: "object", defaultValue: "{}", desc: "根节点自定义样式" },
+              { name: "cursorSpacing", type: "number | string", defaultValue: "30", desc: "指定光标与键盘的距离，单位 px" },
+              { name: "adjustPosition / confirmHold / holdKeyboard", type: "boolean", defaultValue: "true / false / false", desc: "键盘弹起上推页面 / 点击完成不收起键盘 / focus 时保持键盘" },
+              { name: "autoBlur", type: "boolean", defaultValue: "false", desc: "达到 maxlength 或点击键盘完成时自动收起键盘" },
               { name: "error", type: "boolean", defaultValue: "false", desc: "强制错误态边框" }
             ],
             events: [
@@ -641,7 +647,8 @@ export const DOC_GROUPS: DocGroup[] = [
               { name: "focus", desc: "聚焦时触发" },
               { name: "blur", desc: "失焦时触发" },
               { name: "confirm", desc: "点击键盘完成时触发" },
-              { name: "clear", desc: "点击清除时触发" }
+              { name: "clear", desc: "点击清除时触发" },
+              { name: "click", desc: "点击输入框容器时触发（只读模式下也可正常响应）" }
             ],
             slots: [
 
@@ -669,12 +676,16 @@ export const DOC_GROUPS: DocGroup[] = [
               { name: "maxlength", type: "number", defaultValue: "140", desc: "最大长度，-1 不限制" },
               { name: "count / countShow", type: "boolean", defaultValue: "false", desc: "字数统计" },
               { name: "disabled", type: "boolean", defaultValue: "false", desc: "禁用" },
+              { name: "readonly", type: "boolean", defaultValue: "false", desc: "只读（不置灰，不可编辑，可响应外层点击）" },
+              { name: "clearable", type: "boolean", defaultValue: "false", desc: "是否显示清空按钮" },
               { name: "disabledColor", type: "string", defaultValue: "''", desc: "禁用背景" },
               { name: "autoHeight", type: "boolean", defaultValue: "false", desc: "高度自适应" },
               { name: "height", type: "string | number", defaultValue: "70", desc: "高度 rpx" },
               { name: "border", type: "boolean | string", defaultValue: "true", desc: "边框" },
               { name: "confirmType", type: "string", defaultValue: "'done'", desc: "键盘完成按钮" },
               { name: "focus", type: "boolean", defaultValue: "false", desc: "自动聚焦" },
+              { name: "cursorSpacing", type: "number", defaultValue: "30", desc: "指定光标与键盘的距离，单位 px（与 u-input 对齐）" },
+              { name: "disableDefaultPadding", type: "boolean", defaultValue: "false", desc: "是否去掉 iOS 下的默认内边距" },
               { name: "error", type: "boolean", defaultValue: "false", desc: "错误态" }
             ],
             events: [
@@ -683,7 +694,9 @@ export const DOC_GROUPS: DocGroup[] = [
               { name: "change", desc: "值变化时触发" },
               { name: "focus", desc: "聚焦时触发" },
               { name: "blur", desc: "失焦时触发" },
-              { name: "confirm", desc: "点击键盘完成时触发" }
+              { name: "confirm", desc: "点击键盘完成时触发" },
+              { name: "clear", desc: "点击清空按钮时触发" },
+              { name: "click", desc: "点击文本域容器时触发（只读模式下也可正常响应）" }
             ],
             slots: [
 
@@ -708,14 +721,16 @@ export const DOC_GROUPS: DocGroup[] = [
             props: [
               { name: "model", type: "object", defaultValue: "{}", desc: "表单数据对象" },
               { name: "rules", type: "object", defaultValue: "{}", desc: "校验规则；小程序复杂规则可用 setRules" },
-              { name: "errorType", type: "string", defaultValue: "'message'", desc: "错误提示方式" },
+              { name: "errorType", type: "string", defaultValue: "'message'", desc: "错误提示方式：message / border-bottom / toast（单次校验仅弹首条错误）/ none" },
               { name: "borderBottom", type: "boolean", defaultValue: "true", desc: "是否显示表单项下边框（与 item 同名参数配合）" },
               { name: "labelPosition", type: "string", defaultValue: "'left'", desc: "left / top" },
               { name: "labelWidth", type: "string | number", defaultValue: "80", desc: "标签宽度，单位 rpx" },
-              { name: "labelAlign", type: "string", defaultValue: "'left'", desc: "标签对齐（预留）" }
+              { name: "labelAlign", type: "string", defaultValue: "'left'", desc: "标签对齐：left / center / right" },
+              { name: "scrollToError", type: "boolean", defaultValue: "false", desc: "校验失败时是否自动滚动到首个报错表单项" },
+              { name: "scrollToErrorOffset", type: "number", defaultValue: "20", desc: "滚动到报错项时的顶部预留偏移，单位 px" }
             ],
             events: [
-              { name: "validate", desc: "校验结束时触发" }
+              { name: "validate", desc: "校验结束时触发，参数 (valid, errors)；另暴露 validateDetail / getFirstError / getErrors / scrollToField 方法" }
             ],
             slots: [
               { name: "default", desc: "默认插槽，自定义内容" }
@@ -810,7 +825,9 @@ export const DOC_GROUPS: DocGroup[] = [
               { name: "inputAlign", type: "string", defaultValue: "'left'", desc: "对齐" },
               { name: "searchIcon / searchIconSize / searchIconColor", type: "string | number", defaultValue: "'search' / 15", desc: "左侧搜索图标" },
               { name: "maxlength / height", type: "number | string", defaultValue: "-1 / 36", desc: "长度与高度(px)" },
-              { name: "confirmType", type: "string", defaultValue: "'search'", desc: "键盘搜索按钮" }
+              { name: "confirmType", type: "string", defaultValue: "'search'", desc: "键盘右下角按钮文字" },
+              { name: "cursorSpacing", type: "number | string", defaultValue: "30", desc: "指定光标与键盘的距离，单位 px" },
+              { name: "adjustPosition / confirmHold / holdKeyboard", type: "boolean", defaultValue: "true / false / false", desc: "键盘弹起上推页面 / 点击完成不收起键盘 / focus 时保持键盘" }
             ],
             events: [
               { name: "update:modelValue", desc: "用于 v-model 同步值" },
@@ -1053,6 +1070,7 @@ export const DOC_GROUPS: DocGroup[] = [
           {
             title: "u-radio Props",
             props: [
+              { name: "modelValue", type: "boolean | string | number", defaultValue: "false", desc: "单独使用时的绑定值（v-model）" },
               { name: "name", type: "string | number | boolean", defaultValue: "''", desc: "选项值" },
               { name: "label", type: "string", defaultValue: "''", desc: "文案" },
               { name: "shape", type: "string", defaultValue: "''", desc: "circle / square" },
@@ -1061,6 +1079,7 @@ export const DOC_GROUPS: DocGroup[] = [
               { name: "activeColor / inactiveColor / labelColor / iconColor", type: "string", defaultValue: "''", desc: "颜色" }
             ],
             events: [
+              { name: "update:modelValue", desc: "单独使用时用于 v-model 同步值" },
               { name: "change", desc: "值变化时触发" }
             ],
             slots: [
@@ -1084,15 +1103,16 @@ export const DOC_GROUPS: DocGroup[] = [
           {
             title: "Props",
             props: [
-              { name: "fileList", type: "array", defaultValue: "[]", desc: "文件列表 v-model:fileList" },
+              { name: "fileList", type: "array", defaultValue: "[]", desc: "文件列表 v-model:fileList；每项支持 status('uploading'|'failed'|'success')、progress(0-100)、message" },
               { name: "accept", type: "string", defaultValue: "'image'", desc: "image / video / file" },
-              { name: "maxCount / maxSize", type: "number", defaultValue: "9 / 10MB", desc: "数量与大小限制" },
+              { name: "maxCount / maxSize", type: "number", defaultValue: "9 / 10MB", desc: "数量与大小限制；超限时触发 oversize 事件" },
+              { name: "showOversizeToast / oversizeText", type: "boolean / string", defaultValue: "true / ''", desc: "超限时是否自动弹 toast 及自定义提示文案" },
               { name: "multiple", type: "boolean", defaultValue: "true", desc: "是否多选" },
               { name: "deletable / disabled / showUpload", type: "boolean", defaultValue: "true/false/true", desc: "删除 / 禁用 / 显示添加" },
               { name: "preview / previewFullImage", type: "boolean", defaultValue: "true", desc: "点击预览" },
               { name: "width / height", type: "string | number", defaultValue: "80", desc: "预览格尺寸，单位 px" },
               { name: "uploadIcon / uploadText", type: "string", defaultValue: "'plus' / ''", desc: "添加按钮图标与文案" },
-              { name: "name / capture", type: "string / array", defaultValue: "'file'", desc: "字段名 / 选取来源（能力依赖端）" },
+              { name: "name / capture", type: "string / array", defaultValue: "'file' / ['album','camera']", desc: "字段名 / 选取来源，透传为选图/选视频 sourceType" },
               { name: "useBeforeRead", type: "boolean", defaultValue: "false", desc: "为 true 时不自动入列，仅触发 beforeRead（蒸汽安全替代 Promise beforeRead）" }
             ],
             events: [
@@ -1100,7 +1120,9 @@ export const DOC_GROUPS: DocGroup[] = [
               { name: "beforeRead", desc: "选择后、入列前触发（useBeforeRead 时不自动入列）" },
               { name: "afterRead", desc: "选择完成并入列时触发" },
               { name: "delete", desc: "删除文件时触发" },
-              { name: "preview", desc: "点击预览时触发" }
+              { name: "preview", desc: "点击预览时触发" },
+              { name: "oversize", desc: "文件超出 maxSize 时触发，参数 { file, files, maxSize }" },
+              { name: "retry", desc: "点击失败态文件项重试时触发，参数 { index, file, item }" }
             ],
             slots: [
 
@@ -1128,7 +1150,8 @@ export const DOC_GROUPS: DocGroup[] = [
               { name: "changeText", type: "string", defaultValue: "'X秒后重试'", desc: "倒计时中的文字，X 为剩余秒数" },
               { name: "endText", type: "string", defaultValue: "'重新获取'", desc: "结束后的文字" },
               { name: "disabled", type: "boolean", defaultValue: "false", desc: "是否禁用" },
-              { name: "autoStart", type: "boolean", defaultValue: "true", desc: "点击后是否自动开始" },
+              { name: "loading / loadingText", type: "boolean / string", defaultValue: "false / '发送中...'", desc: "异步发码加载态与提示文案，加载中禁止重复点击" },
+              { name: "autoStart", type: "boolean", defaultValue: "true", desc: "点击后是否自动开始倒计时；异步发码建议设为 false，接口成功后再调用 ref.start() 防误倒计时" },
               { name: "bgColor", type: "string", defaultValue: "''", desc: "背景色，空则无背景" },
               { name: "color", type: "string", defaultValue: "''", desc: "文字颜色，默认主色" },
               { name: "fontSize", type: "number", defaultValue: "0", desc: "文字大小，单位 rpx，0 表示按是否有背景自动取值" },
@@ -3203,7 +3226,7 @@ export const DOC_GROUPS: DocGroup[] = [
               { name: "modelValue", type: "string", defaultValue: "''", desc: "当前值，配合 v-model 使用" },
               { name: "maxlength", type: "number", defaultValue: "4", desc: "最大字符数" },
               { name: "dot", type: "boolean", defaultValue: "false", desc: "是否用圆点隐藏已输入字符" },
-              { name: "disabled", type: "boolean", defaultValue: "false", desc: "是否禁用" }
+              { name: "disabled", type: "boolean", defaultValue: "false", desc: "是否禁用（同步禁用隐藏输入框并置灰样式）" }
             ],
             events: [
               { name: "update:modelValue", desc: "用于 v-model 同步值" },

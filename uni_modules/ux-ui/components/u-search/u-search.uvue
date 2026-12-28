@@ -9,6 +9,10 @@
         :placeholder-style="placeholderStyle"
         :disabled="disabled"
         :confirm-type="confirmType"
+        :confirm-hold="confirmHold"
+        :adjust-position="adjustPosition"
+        :cursor-spacing="Number(cursorSpacing)"
+        :hold-keyboard="holdKeyboard"
         :maxlength="Number(maxlength)"
         :focus="focus"
         :style="inputStyle"
@@ -17,8 +21,10 @@
         @focus="onFocus"
         @blur="onBlur"
       />
-      <view v-if="showClear" class="u-search__clear" :style="clearWrapStyle" @click="onClear">
-        <text class="u-search__clear-icon" :style="clearIconStyle">{{ clearIcon }}</text>
+      <view v-if="showClear" class="u-search__clear" :style="clearHitStyle" @click.stop="onClear">
+        <view class="u-search__clear-dot" :style="clearDotStyle">
+          <text class="u-search__clear-icon" :style="clearIconStyle">{{ clearIcon }}</text>
+        </view>
       </view>
     </view>
     <text v-if="showAction" class="u-search__action" :style="actionTextStyle" @click="onAction">{{ actionText }}</text>
@@ -39,6 +45,10 @@ const props = defineProps({
   bgColor: { type: String, default: '' },
   shape: { type: String, default: 'round' },
   confirmType: { type: String, default: 'search' },
+  confirmHold: { type: Boolean, default: false },
+  adjustPosition: { type: Boolean, default: true },
+  cursorSpacing: { type: [Number, String], default: 30 },
+  holdKeyboard: { type: Boolean, default: false },
   inputAlign: { type: String, default: 'left' },
   clearabled: { type: Boolean, default: true },
   searchIcon: { type: String, default: 'search' },
@@ -62,7 +72,7 @@ const heightRpx = computed(() => {
   return ((isNaN(h) ? 32 : h) * 2) + 'rpx'
 })
 
-const showClear = computed(() => (props.clearable !== false && props.clearabled !== false) && String(props.modelValue) !== '')
+const showClear = computed(() => (props.clearable !== false && props.clearabled !== false) && !props.disabled && String(props.modelValue) !== '')
 
 const wrapStyle = computed(() => {
   return {
@@ -106,22 +116,29 @@ const inputStyle = computed(() => ({
   backgroundColor: 'transparent'
 }))
 
-const clearWrapStyle = computed(() => ({
-  width: '36rpx',
-  height: '36rpx',
+const clearHitStyle = computed(() => ({
+  width: '60rpx',
+  height: heightRpx.value,
+  alignItems: 'center',
+  justifyContent: 'center',
+  marginRight: '-10rpx',
+  flexShrink: '0'
+}))
+
+const clearDotStyle = computed(() => ({
+  width: '32rpx',
+  height: '32rpx',
   borderRadius: '999rpx',
   backgroundColor: theme.colorDisabled,
   alignItems: 'center',
-  justifyContent: 'center',
-  marginLeft: '8rpx',
-  flexShrink: '0'
+  justifyContent: 'center'
 }))
 
 const clearIconStyle = computed(() => ({
   color: '#ffffff',
-  fontSize: '22rpx',
+  fontSize: '20rpx',
   fontFamily: ICON_FONT_FAMILY,
-  lineHeight: '36rpx',
+  lineHeight: '32rpx',
   textAlign: 'center'
 }))
 
@@ -200,6 +217,11 @@ const onBlur = () => {
   min-width: 0;
 }
 .u-search__clear {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+.u-search__clear-dot {
   flex-direction: row;
   align-items: center;
   justify-content: center;

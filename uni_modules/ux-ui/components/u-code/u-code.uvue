@@ -14,6 +14,9 @@ const props = defineProps({
   changeText: { type: String, default: 'X秒重新获取' },
   endText: { type: String, default: '重新获取' },
   disabled: { type: Boolean, default: false },
+  loading: { type: Boolean, default: false },
+  loadingText: { type: String, default: '发送中...' },
+  /** 默认 true 兼容简单演示；异步发码场景建议设为 false，并在接口成功后再调用 ref.start()，避免发码失败误倒计时 */
   autoStart: { type: Boolean, default: true },
   bgColor: { type: String, default: '' },
   color: { type: String, default: '' },
@@ -35,15 +38,16 @@ const formatChange = (sec: number): string => {
   return props.changeText.replace(/[Xx]/g, String(sec))
 }
 const display = computed(() => {
+  if (props.loading && !running.value) return props.loadingText || '发送中...'
   if (running.value) return formatChange(left.value)
   if (ended.value) return props.endText
   return props.startText
 })
-const canGetCode = computed(() => !props.disabled && !running.value)
+const canGetCode = computed(() => !props.disabled && !props.loading && !running.value)
 const wrapStyle = computed(() => {
   const style: Record<string, string> = {
-    opacity: (props.disabled || running.value) ? 0.5 : 1,
-    minHeight: props.bgColor ? '56rpx' : 'auto',
+    opacity: (props.disabled || props.loading || running.value) ? '0.5' : '1',
+    minHeight: props.bgColor ? '56rpx' : '64rpx',
     flexShrink: '0',
     paddingLeft: props.bgColor ? '20rpx' : '16rpx',
     paddingRight: props.bgColor ? '20rpx' : '16rpx'
@@ -98,6 +102,7 @@ const reset = () => {
   left.value = 0
 }
 const onClick = () => {
+  if (!canGetCode.value) return
   emit('click')
   if (props.autoStart) start()
 }
@@ -108,7 +113,7 @@ onMounted(() => {
   }
 })
 onUnmounted(() => clearTimer())
-defineExpose({ start, reset, canGetCode })
+defineExpose({ start, reset, canGetCode, isRunning: running })
 </script>
 
 <style>

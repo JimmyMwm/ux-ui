@@ -16,9 +16,26 @@ export type FormRule = {
 
 export type FormRules = Record<string, FormRule | FormRule[]>
 
+export type FormValidateError = {
+  prop: string
+  message: string
+}
+
+export type FormValidateResult = {
+  valid: boolean
+  errors: FormValidateError[]
+  firstError: FormValidateError | null
+}
+
+export type FormValidateOptions = {
+  silentToast?: boolean
+}
+
 export type FormItemContext = {
   prop: string
-  validate: (trigger?: string) => Promise<boolean>
+  validate: (trigger?: string, options?: FormValidateOptions) => Promise<boolean>
+  getErrorMessage?: () => string
+  scrollIntoView?: (offsetTop?: number) => void
   clearValidate: () => void
   resetField: () => void
 }

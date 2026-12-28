@@ -88,7 +88,7 @@ const groupLabelColor = computed(() => {
 
 const wrapStyle = computed(() => {
   return {
-    marginRight: '20rpx',
+    marginRight: '16rpx',
     opacity: isDisabled.value ? 0.5 : 1
   }
 })
@@ -152,7 +152,10 @@ const onLabelClick = () => {
 .u-checkbox {
   flex-direction: row;
   align-items: center;
-  min-height: 48rpx;
+  min-height: 72rpx;
+  padding-top: 8rpx;
+  padding-bottom: 8rpx;
+  padding-right: 12rpx;
 }
 .u-checkbox__box {
   width: 40rpx;

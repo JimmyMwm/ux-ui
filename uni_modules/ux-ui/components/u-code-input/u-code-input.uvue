@@ -1,12 +1,13 @@
 <template>
-  <view class="u-code-input" @click="onFocus">
+  <view class="u-code-input" :style="wrapStyle" @click="onFocus">
     <view v-for="(ch, index) in boxes" :key="index" class="u-code-input__box" :style="boxStyle(index)">
       <text class="u-code-input__char" :style="charStyle">{{ displayChar(index) }}</text>
     </view>
     <input
       class="u-code-input__input"
       :value="modelValue"
-      :focus="focused"
+      :focus="focused && !disabled"
+      :disabled="disabled"
       :maxlength="maxlength"
       :type="inputType"
       :password="false"
@@ -33,6 +34,9 @@ const boxes = computed(() => {
   for (let i = 0; i < props.maxlength; i++) out.push('')
   return out
 })
+const wrapStyle = computed(() => ({
+  opacity: props.disabled ? '0.5' : '1'
+}))
 const displayChar = (index: number) => {
   const val = String(props.modelValue || '')
   if (index >= val.length) return ''
@@ -40,21 +44,28 @@ const displayChar = (index: number) => {
 }
 const boxStyle = (index: number) => {
   const val = String(props.modelValue || '')
-  const active = focused.value && index === val.length
+  const active = !props.disabled && focused.value && index === val.length
   return {
     borderWidth: '1px',
     borderStyle: 'solid',
     borderColor: active ? theme.colorPrimary : theme.colorBorder,
-    backgroundColor: theme.colorBgWhite
+    backgroundColor: props.disabled ? theme.colorDisabledBg : theme.colorBgWhite
   }
 }
-const charStyle = computed(() => ({ color: theme.colorText, fontSize: '36rpx' }))
+const charStyle = computed(() => ({
+  color: props.disabled ? theme.colorDisabled : theme.colorText,
+  fontSize: '36rpx'
+}))
+watch(() => props.disabled, (val) => {
+  if (val) focused.value = false
+})
 const onFocus = () => {
   if (props.disabled) return
   focused.value = true
   emit('focus')
 }
 const onInput = (e: any) => {
+  if (props.disabled) return
   let v = e && e.detail && (e.detail.value != null ? e.detail.value : e.detail.val)
   if (v == null) v = ''
   v = String(v).replace(/[^0-9]/g, '')

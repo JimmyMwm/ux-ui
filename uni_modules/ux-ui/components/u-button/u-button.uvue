@@ -42,7 +42,7 @@ const props = defineProps({
   iconColor: { type: String, default: '' },
   color: { type: String, default: '' },
   hover: { type: Boolean, default: true },
-  throttleTime: { type: [String, Number], default: 0 },
+  throttleTime: { type: [String, Number], default: 300 },
   customStyle: { type: Object, default: () => ({}) }
 })
 
@@ -69,21 +69,21 @@ const heightMap: Record<string, string> = {
   large: '100rpx',
   normal: '80rpx',
   small: '60rpx',
-  mini: '44rpx'
+  mini: '56rpx'
 }
 
 const fontMap: Record<string, string> = {
   large: '32rpx',
   normal: '28rpx',
   small: '24rpx',
-  mini: '20rpx'
+  mini: '22rpx'
 }
 
 const padMap: Record<string, string> = {
   large: '30rpx',
   normal: '24rpx',
-  small: '16rpx',
-  mini: '16rpx'
+  small: '18rpx',
+  mini: '20rpx'
 }
 
 const radius = computed(() => {
